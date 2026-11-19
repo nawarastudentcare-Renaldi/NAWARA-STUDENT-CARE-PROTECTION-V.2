@@ -1,0 +1,56 @@
+<?php
+
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordChangeController;
+use App\Http\Controllers\DashboardController;
+use Illuminate\Support\Facades\Route;
+
+Route::redirect('/', '/login');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'create'])
+        ->name('login');
+
+    Route::post('/login', [LoginController::class, 'store'])
+        ->name('login.store');
+});
+
+Route::middleware(['auth', 'password.changed'])->group(function () {
+
+    Route::get('/change-password', [PasswordChangeController::class, 'create'])
+        ->name('password.change');
+
+    Route::post('/change-password', [PasswordChangeController::class, 'store'])
+        ->name('password.change.store');
+
+    Route::post('/logout', [LoginController::class, 'destroy'])
+        ->name('logout');
+
+    Route::get('/dashboard', [DashboardController::class, 'redirectByRole'])
+        ->name('dashboard');
+
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/admin/dashboard', [DashboardController::class, 'admin'])
+            ->name('admin.dashboard');
+    });
+
+    Route::middleware('role:guru_bk')->group(function () {
+        Route::get('/guru-bk/dashboard', [DashboardController::class, 'guruBK'])
+            ->name('guru-bk.dashboard');
+    });
+
+    Route::middleware('role:student')->group(function () {
+        Route::get('/murid/dashboard', [DashboardController::class, 'student'])
+            ->name('student.dashboard');
+    });
+
+    Route::middleware('role:principal')->group(function () {
+        Route::get('/kepala-sekolah/dashboard', [DashboardController::class, 'principal'])
+            ->name('principal.dashboard');
+    });
+
+    Route::middleware('role:anti_bullying')->group(function () {
+        Route::get('/anti-bullying/dashboard', [DashboardController::class, 'antiBullying'])
+            ->name('anti-bullying.dashboard');
+    });
+});

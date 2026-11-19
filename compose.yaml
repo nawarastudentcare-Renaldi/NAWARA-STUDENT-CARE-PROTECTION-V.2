@@ -1,0 +1,17 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: nawara-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: nawara_v2
+      MYSQL_USER: nawara_user
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD belum diatur}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD belum diatur}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - nawara_mysql_data:/var/lib/mysql
+
+volumes:
+  nawara_mysql_data:

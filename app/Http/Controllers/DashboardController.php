@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\UserRole;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class DashboardController extends Controller
+{
+    public function redirectByRole(Request $request): RedirectResponse
+    {
+        $role = UserRole::tryFrom($request->user()->role);
+
+        return match ($role) {
+            UserRole::Admin => redirect()->route('admin.dashboard'),
+            UserRole::GuruBK => redirect()->route('guru-bk.dashboard'),
+            UserRole::Student => redirect()->route('student.dashboard'),
+            UserRole::Principal => redirect()->route('principal.dashboard'),
+            UserRole::AntiBullying => redirect()->route('anti-bullying.dashboard'),
+            default => abort(403),
+        };
+    }
+
+    public function admin(): View
+    {
+        return view('dashboards.admin');
+    }
+
+    public function guruBK(): View
+    {
+        return view('dashboards.guru-bk');
+    }
+
+    public function student(): View
+    {
+        return view('dashboards.student');
+    }
+
+    public function principal(): View
+    {
+        return view('dashboards.principal');
+    }
+
+    public function antiBullying(): View
+    {
+        return view('dashboards.anti-bullying');
+    }
+}
