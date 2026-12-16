@@ -81,7 +81,7 @@ class RoleDashboardAndProfileTest extends TestCase
             $this->actingAs($user)
                 ->get(route($role === 'admin' ? 'admin.dashboard' : 'guru-bk.dashboard'))
                 ->assertOk()
-                ->assertSee('Laporan & Rekapitulasi');
+                ->assertSee(route('admin.reports.index'), false);
         }
     }
 
