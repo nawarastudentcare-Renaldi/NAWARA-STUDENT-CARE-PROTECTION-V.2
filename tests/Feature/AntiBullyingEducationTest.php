@@ -175,7 +175,7 @@ class AntiBullyingEducationTest extends TestCase
             'category' => 'dampak',
             'target_grade' => 'VII',
             'content' => 'Guru BK membantu murid memahami dampak perundungan dan cara memperoleh dukungan yang tepat.',
-        ])->assertRedirect(route('admin.anti-bullying-education.index'));
+        ])->assertRedirect(route('guru-bk.anti-bullying-education.index'));
 
         $lesson->refresh();
         $this->assertSame('Materi Peran Guru BK Diperbarui', $lesson->title);
