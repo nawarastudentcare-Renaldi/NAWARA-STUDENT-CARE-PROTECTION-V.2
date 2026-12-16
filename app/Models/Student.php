@@ -9,8 +9,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Student extends Model
 {
     protected $fillable = [
-
-
         'nis',
         'gender',
         'date_of_birth',
@@ -35,7 +33,17 @@ class Student extends Model
         return $this->hasMany(StudentClassHistory::class);
     }
 
-    public function violations(): HasMany\n    {\n        return $this->hasMany(StudentViolation::class);\n    }\n\n    public function suspensions(): HasMany\n    {\n        return $this->hasMany(StudentSuspension::class);\n    }\n\n    public function storyConversations(): HasMany
+    public function violations(): HasMany
+    {
+        return $this->hasMany(StudentViolation::class);
+    }
+
+    public function suspensions(): HasMany
+    {
+        return $this->hasMany(StudentSuspension::class);
+    }
+
+    public function storyConversations(): HasMany
     {
         return $this->hasMany(StoryConversation::class);
     }
