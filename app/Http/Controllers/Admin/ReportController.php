@@ -45,8 +45,9 @@ class ReportController extends Controller
         $quiz = AntiBullyingQuizAttempt::query();
         $apply($quiz);
 
-        $violations = StudentViolation::query()->where('status', 'active');
-        $apply($violations);
+        $violations = StudentViolation::query()->where('status', 'active')
+            ->when($filters['date_from'] ?? null, fn ($q, $date) => $q->whereDate('incident_date', '>=', $date))
+            ->when($filters['date_to'] ?? null, fn ($q, $date) => $q->whereDate('incident_date', '<=', $date));
 
         $suspensions = StudentSuspension::query()->where('status', 'active');
         $apply($suspensions);
