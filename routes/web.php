@@ -46,6 +46,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:admin')->group(function () {
+        Route::post('/admin/ruang-cerita/{conversation}/identitas', [StoryConversationController::class, 'revealAnonymousIdentity'])->whereNumber('conversation')->name('admin.stories.identity.reveal');
         Route::get('/admin/personnel', [PersonnelController::class, 'index'])
             ->name('admin.personnel.index');
         Route::patch('/admin/personnel/{user}/profile', [PersonnelController::class, 'updateProfile'])
