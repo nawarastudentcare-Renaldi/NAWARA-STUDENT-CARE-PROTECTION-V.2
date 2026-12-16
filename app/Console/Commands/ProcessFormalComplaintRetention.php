@@ -74,11 +74,19 @@ class ProcessFormalComplaintRetention extends Command
                             return null;
                         }
 
-                        // Purge case-content audit payloads and stale reminders in the same transaction as case deletion.
+                        // Preserve the audit trail's event, actor, and timestamp while removing case-linked
+                        // identifiers and payloads that may contain sensitive student or case information.
                         AuditLog::query()
                             ->where('subject_type', FormalComplaint::class)
                             ->where('subject_id', $locked->id)
-                            ->delete();
+                            ->update([
+                                'subject_type' => null,
+                                'subject_id' => null,
+                                'old_values' => null,
+                                'new_values' => null,
+                                'ip_address' => null,
+                                'user_agent' => null,
+                            ]);
 
                         DB::table('notifications')
                             ->where('type', 'formal_complaint_retention_reminder')
