@@ -313,6 +313,13 @@ class FormalComplaintTest extends TestCase
             'assigned_at' => now(),
         ]);
 
+        $member->staffProfile->update(['employment_status' => 'inactive']);
+        $this->actingAs($member)->patch(route('anti-bullying.complaints.update', $assignment), [
+            'status' => 'in_progress',
+            'progress_note' => 'Petugas nonaktif tidak boleh memperbarui kasus.',
+        ])->assertForbidden();
+        $member->staffProfile->update(['employment_status' => 'active']);
+
         $assignment->forceFill(['ended_at' => now()])->save();
 
         $this->actingAs($member)->patch(route('anti-bullying.complaints.update', $assignment), [
