@@ -229,7 +229,7 @@
             <nav>
                 <a class="nav-link active" href="#beranda">Beranda</a>
                 <a class="nav-link" href="{{ route('admin.staff-accounts.index') }}">Manajemen Akun Petugas</a>
-                <a class="nav-link" href="#murid">Data Murid</a>
+                <a class="nav-link" href="{{ route('admin.students.index') }}">Data Murid</a>
                 <a class="nav-link" href="#personel">Personel</a>
                 <a class="nav-link" href="#kelas">Kelas & Tahun Ajaran</a>
                 <a class="nav-link" href="#pengaduan">Pengaduan</a>
@@ -264,7 +264,7 @@
                 <section class="module" id="murid">
                     <h3>Data Murid</h3>
                     <p>Data identitas, impor murid, status akun, dan penempatan kelas.</p>
-                    <span class="status">Dalam pengembangan</span>
+                    <a class="status" style="text-decoration:none" href="{{ route('admin.students.index') }}">Buka Data Murid →</a>
                 </section>
 
                 <section class="module" id="personel">
