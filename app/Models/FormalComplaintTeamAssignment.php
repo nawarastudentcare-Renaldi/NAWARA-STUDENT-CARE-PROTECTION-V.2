@@ -12,6 +12,9 @@ class FormalComplaintTeamAssignment extends Model
         'staff_profile_id',
         'assigned_by_user_id',
         'assigned_at',
+        'status',
+        'progress_note',
+        'last_updated_at',
         'ended_at',
     ];
 
@@ -19,6 +22,7 @@ class FormalComplaintTeamAssignment extends Model
     {
         return [
             'assigned_at' => 'datetime',
+            'last_updated_at' => 'datetime',
             'ended_at' => 'datetime',
         ];
     }
