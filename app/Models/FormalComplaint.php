@@ -23,6 +23,7 @@ class FormalComplaint extends Model
         'escalation_note',
         'resolved_at',
         'retention_expires_at',
+        'retention_reminder_sent_at',
     ];
 
     protected function casts(): array
@@ -32,6 +33,7 @@ class FormalComplaint extends Model
             'escalated_at' => 'datetime',
             'resolved_at' => 'datetime',
             'retention_expires_at' => 'datetime',
+            'retention_reminder_sent_at' => 'datetime',
         ];
     }
 
