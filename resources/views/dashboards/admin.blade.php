@@ -14,6 +14,7 @@
         ['label' => 'Edukasi Anti-Bullying', 'url' => route('admin.anti-bullying-education.index')],
         ['label' => 'Akses Identitas Anonim', 'url' => route('admin.stories.anonymous.index')],
         ['label' => 'Riwayat Audit', 'url' => route('admin.audit-logs.index')],
+        ['label' => 'Pelanggaran & Skorsing', 'url' => route('staff.discipline.index')],
     ],
     'modules' => [
         ['title' => 'Manajemen Akun Petugas', 'description' => 'Membuat, memperbarui, dan menonaktifkan akun petugas sesuai peran.', 'url' => route('admin.staff-accounts.index')],
@@ -26,5 +27,6 @@
         ['title' => 'Ruang Cerita Anonim', 'description' => 'Mengakses prosedur pembukaan identitas anonim dengan alasan dan pencatatan audit.', 'url' => route('admin.stories.anonymous.index')],
         ['title' => 'Edukasi Anti-Bullying', 'description' => 'Mengelola materi teks, poster ringan, kuis, dan hasil evaluasi.', 'url' => route('admin.anti-bullying-education.index')],
         ['title' => 'Riwayat Audit', 'description' => 'Menelusuri aktivitas dan perubahan data beserta nilai sebelum dan sesudahnya.', 'url' => route('admin.audit-logs.index')],
+        ['title' => 'Pelanggaran & Skorsing', 'description' => 'Memantau dan mengelola catatan poin, pembatalan poin, skorsing, dan tugas online murid.', 'url' => route('staff.discipline.index')],
     ],
 ])
