@@ -97,4 +97,21 @@ class ReportsAndNotificationsTest extends TestCase
         $this->actingAs($second)->post(route('notifications.read', $id))->assertRedirect('/notifikasi');
         $this->assertDatabaseMissing('notifications', ['id' => $id, 'read_at' => null]);
     }
+
+    public function test_admin_can_open_print_ready_report_and_non_admin_cannot(): void
+    {
+        $admin = $this->account('admin', 'admin-print-report');
+
+        $this->actingAs($admin)
+            ->get(route('admin.reports.print'))
+            ->assertOk()
+            ->assertSee('Cetak / Simpan sebagai PDF')
+            ->assertSee('Perlindungan privasi')
+            ->assertSee('SMP ISLAM AL AZHAR 52 BENGKULU');
+
+        $bk = $this->account('guru_bk', 'bk-print-report');
+        $this->actingAs($bk)->get(route('admin.reports.print'))->assertForbidden();
+    }
+
+
 }
