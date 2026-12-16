@@ -43,7 +43,7 @@ class AntiBullyingEducationController extends Controller
     public function create(): View
     {
         abort_unless(auth()->user()?->status === 'approved' && in_array(auth()->user()?->role, ['admin', 'guru_bk'], true), 403);
-        return view('admin.anti-bullying-education.form', ['lesson' => null, 'categories' => self::CATEGORIES]);
+        return view('admin.anti-bullying-education.form', ['lesson' => null, 'categories' => self::CATEGORIES, 'isAdmin' => auth()->user()->role === 'admin']);
     }
 
     public function store(Request $request): RedirectResponse
@@ -66,13 +66,13 @@ class AntiBullyingEducationController extends Controller
             if ($imagePath) Storage::disk('public')->delete($imagePath);
             throw $exception;
         }
-        return redirect()->route('admin.anti-bullying-education.index')->with('success', 'Materi edukasi berhasil disimpan sebagai draf.');
+        return redirect()->route($request->user()->role === 'admin' ? 'admin.anti-bullying-education.index' : 'guru-bk.anti-bullying-education.index')->with('success', 'Materi edukasi berhasil disimpan sebagai draf.');
     }
 
     public function edit(AntiBullyingLesson $lesson): View
     {
         abort_unless(auth()->user()?->status === 'approved' && in_array(auth()->user()?->role, ['admin', 'guru_bk'], true), 403);
-        return view('admin.anti-bullying-education.form', ['lesson' => $lesson, 'categories' => self::CATEGORIES]);
+        return view('admin.anti-bullying-education.form', ['lesson' => $lesson, 'categories' => self::CATEGORIES, 'isAdmin' => auth()->user()->role === 'admin']);
     }
 
     public function update(Request $request, AntiBullyingLesson $lesson): RedirectResponse
@@ -96,7 +96,7 @@ class AntiBullyingEducationController extends Controller
         }
 
         if ($newImagePath && $oldImagePath) Storage::disk('public')->delete($oldImagePath);
-        return redirect()->route('admin.anti-bullying-education.index')->with('success', 'Materi berhasil diperbarui.');
+        return redirect()->route($request->user()->role === 'admin' ? 'admin.anti-bullying-education.index' : 'guru-bk.anti-bullying-education.index')->with('success', 'Materi berhasil diperbarui.');
     }
 
     public function toggleStatus(Request $request, AntiBullyingLesson $lesson): RedirectResponse
@@ -107,7 +107,7 @@ class AntiBullyingEducationController extends Controller
         $lesson->updated_by_user_id = $request->user()->id;
         $lesson->save();
         $this->audit($request, $lesson, 'anti_bullying.lesson_status_changed', ['status' => $old], ['status' => $lesson->status]);
-        return back()->with('success', 'Status publikasi materi diperbarui.');
+        return redirect()->route($request->user()->role === 'admin' ? 'admin.anti-bullying-education.index' : 'guru-bk.anti-bullying-education.index')->with('success', 'Status publikasi materi diperbarui.');
     }
 
     public function studentIndex(Request $request): View
