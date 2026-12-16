@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\UserRole;
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\StaffAssignment;
+use App\Models\StaffPosition;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class PersonnelController extends Controller
+{
+    private const STAFF_ROLES = ['guru_bk', 'principal', 'anti_bullying'];
+
+    public function index(): View
+    {
+        $staff = User::query()->with(['staffProfile.assignments' => fn ($query) => $query->whereNull('end_date')->with('staffPosition')])
+            ->whereIn('role', self::STAFF_ROLES)->orderBy('name')->get();
+        $positions = StaffPosition::query()->where('is_active', true)->orderBy('name')->get();
+
+        return view('admin.personnel.index', compact('staff', 'positions'));
+    }
+
+    public function updateProfile(Request $request, User $user): RedirectResponse
+    {
+        abort_unless(in_array($user->role, self::STAFF_ROLES, true), 404);
+        $data = $request->validate([
+            'gender' => ['nullable', Rule::in(['L', 'P'])],
+            'join_date' => ['nullable', 'date'],
+            'employment_status' => ['required', Rule::in(['active', 'inactive', 'leave', 'retired'])],
+        ]);
+
+        DB::transaction(function () use ($request, $user, $data): void {
+            $profile = $user->staffProfile()->firstOrCreate(['user_id' => $user->id]);
+            $old = [
+                'gender' => $profile->gender,
+                'join_date' => $profile->join_date?->toDateString(),
+                'employment_status' => $profile->employment_status,
+            ];
+            $profile->update($data);
+            $this->audit($request, 'staff_profile.updated', $profile, $old, [
+                'gender' => $profile->gender,
+                'join_date' => $profile->join_date?->toDateString(),
+                'employment_status' => $profile->employment_status,
+            ]);
+        });
+
+        return back()->with('success', 'Profil personel berhasil diperbarui.');
+    }
+
+    public function storePosition(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100', 'unique:staff_positions,name'],
+            'code' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:staff_positions,code'],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $position = StaffPosition::create($data);
+        $this->audit($request, 'staff_position.created', $position, [], $data + ['is_active' => true]);
+
+        return back()->with('success', 'Jabatan berhasil ditambahkan.');
+    }
+
+    public function storeAssignment(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'staff_position_id' => ['required', 'integer', 'exists:staff_positions,id'],
+            'start_date' => ['required', 'date'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        DB::transaction(function () use ($request, $data): void {
+            $user = User::query()->lockForUpdate()->findOrFail($data['user_id']);
+            abort_unless(in_array($user->role, self::STAFF_ROLES, true) && $user->status === 'approved', 422, 'Pilih akun petugas aktif.');
+            $position = StaffPosition::query()->where('is_active', true)->findOrFail($data['staff_position_id']);
+            $profile = $user->staffProfile()->firstOrCreate(['user_id' => $user->id]);
+
+            $duplicate = StaffAssignment::query()->where('staff_profile_id', $profile->id)
+                ->where('staff_position_id', $position->id)->whereNull('end_date')->exists();
+            if ($duplicate) {
+                abort(422, 'Petugas sudah memiliki penugasan aktif pada jabatan ini.');
+            }
+
+            $assignment = StaffAssignment::create([
+                'staff_profile_id' => $profile->id,
+                'staff_position_id' => $position->id,
+                'assigned_by_user_id' => $request->user()->id,
+                'start_date' => $data['start_date'],
+                'notes' => $data['notes'] ?? null,
+            ]);
+            $this->audit($request, 'staff_assignment.created', $assignment, [], [
+                'user_id' => $user->id, 'staff_profile_id' => $profile->id,
+                'staff_position_id' => $position->id, 'start_date' => $assignment->start_date->toDateString(),
+                'notes' => $assignment->notes,
+            ]);
+        });
+
+        return back()->with('success', 'Penugasan personel berhasil ditetapkan.');
+    }
+
+    public function endAssignment(Request $request, StaffAssignment $assignment): RedirectResponse
+    {
+        abort_if($assignment->end_date !== null, 422, 'Penugasan ini sudah berakhir.');
+        $data = $request->validate(['end_date' => ['required', 'date', 'after_or_equal:'.$assignment->start_date->toDateString()]]);
+        DB::transaction(function () use ($request, $assignment, $data): void {
+            $before = ['end_date' => null];
+            $assignment->update(['end_date' => $data['end_date']]);
+            $this->audit($request, 'staff_assignment.ended', $assignment, $before, ['end_date' => $assignment->end_date->toDateString()]);
+        });
+
+        return back()->with('success', 'Penugasan diakhiri. Riwayat tetap tersimpan.');
+    }
+
+    private function audit(Request $request, string $event, $subject, array $old, array $new): void
+    {
+        AuditLog::create([
+            'actor_user_id' => $request->user()->id, 'event' => $event,
+            'subject_type' => $subject::class, 'subject_id' => $subject->id,
+            'old_values' => $old, 'new_values' => $new,
+            'ip_address' => $request->ip(), 'user_agent' => substr((string) $request->userAgent(), 0, 2000),
+        ]);
+    }
+}
