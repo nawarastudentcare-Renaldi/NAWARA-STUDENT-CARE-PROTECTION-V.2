@@ -259,4 +259,17 @@ class AdminStudentManagementTest extends TestCase
         $this->assertDatabaseCount('students', 0);
     }
 
+
+    public function test_student_records_have_explicit_one_year_alumni_retention_fields(): void
+    {
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumns('students', [
+            'alumni_at',
+            'alumni_retention_expires_at',
+        ]));
+
+        $casts = (new Student())->getCasts();
+        $this->assertSame('datetime', $casts['alumni_at']);
+        $this->assertSame('datetime', $casts['alumni_retention_expires_at']);
+    }
+
 }
