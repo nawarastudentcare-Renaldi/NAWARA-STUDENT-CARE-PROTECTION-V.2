@@ -270,6 +270,22 @@ class FormalComplaintTest extends TestCase
         ]);
         Storage::disk('local')->put($notEscalated->attachment_path, 'private evidence');
 
+        $resolved = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $counselor->id,
+            'reference_number' => 'NWR-ROLE-EVIDENCE-3',
+            'category' => 'lainnya',
+            'title' => 'Kasus sudah selesai',
+            'description' => 'Kepala Sekolah tidak lagi memiliki akses operasional setelah kasus selesai.',
+            'attachment_path' => 'formal-complaints/private/evidence-three.pdf',
+            'attachment_mime' => 'application/pdf',
+            'attachment_size' => 100,
+            'status' => 'resolved',
+            'resolved_at' => now(),
+            'retention_expires_at' => now()->addMonths(6),
+        ]);
+        Storage::disk('local')->put($resolved->attachment_path, 'private evidence');
+
         $escalated->teamAssignments()->create([
             'staff_profile_id' => $activeMember->staffProfile->id,
             'assigned_by_user_id' => $this->user('principal', 'principal-role-evidence')->id,
@@ -291,6 +307,11 @@ class FormalComplaintTest extends TestCase
         $principal = $this->user('principal', 'principal-evidence-access');
         $this->actingAs($principal)->get(route('principal.complaints.evidence', $escalated))->assertOk();
         $this->get(route('principal.complaints.evidence', $notEscalated))->assertForbidden();
+        $this->get(route('principal.complaints.evidence', $resolved))->assertForbidden();
+
+        $admin = $this->user('admin', 'admin-resolved-evidence-access');
+        $this->actingAs($admin)->get(route('admin.complaints.evidence', $resolved))->assertOk();
+        $this->get(route('admin.complaints.archive', $resolved))->assertOk();
 
         $this->actingAs($activeMember)->get(route('anti-bullying.complaints.evidence', $escalated))->assertOk();
         $this->actingAs($formerMember)->get(route('anti-bullying.complaints.evidence', $escalated))->assertForbidden();
