@@ -48,6 +48,13 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:admin')->group(function () {
+        Route::get('/admin/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'adminIndex'])->name('admin.anti-bullying-education.index');
+        Route::get('/admin/edukasi-anti-bullying/tambah', [AntiBullyingEducationController::class, 'create'])->name('admin.anti-bullying-education.create');
+        Route::post('/admin/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'store'])->name('admin.anti-bullying-education.store');
+        Route::get('/admin/edukasi-anti-bullying/{lesson}/edit', [AntiBullyingEducationController::class, 'edit'])->whereNumber('lesson')->name('admin.anti-bullying-education.edit');
+        Route::put('/admin/edukasi-anti-bullying/{lesson}', [AntiBullyingEducationController::class, 'update'])->whereNumber('lesson')->name('admin.anti-bullying-education.update');
+        Route::patch('/admin/edukasi-anti-bullying/{lesson}/status', [AntiBullyingEducationController::class, 'toggleStatus'])->whereNumber('lesson')->name('admin.anti-bullying-education.status');
+
         Route::get('/admin/pemantauan-pengaduan', [FormalComplaintController::class, 'adminMonitoringIndex'])->name('admin.complaints.monitoring');
         Route::get('/admin/konsultasi', [ConsultationController::class, 'adminIndex'])->name('admin.consultations.index');
         Route::get('/admin/pengaduan', [FormalComplaintController::class, 'adminIndex'])->name('admin.complaints.index');
@@ -116,6 +123,13 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:guru_bk')->group(function () {
+        Route::get('/guru-bk/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'adminIndex'])->name('guru-bk.anti-bullying-education.index');
+        Route::get('/guru-bk/edukasi-anti-bullying/tambah', [AntiBullyingEducationController::class, 'create'])->name('guru-bk.anti-bullying-education.create');
+        Route::post('/guru-bk/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'store'])->name('guru-bk.anti-bullying-education.store');
+        Route::get('/guru-bk/edukasi-anti-bullying/{lesson}/edit', [AntiBullyingEducationController::class, 'edit'])->whereNumber('lesson')->name('guru-bk.anti-bullying-education.edit');
+        Route::put('/guru-bk/edukasi-anti-bullying/{lesson}', [AntiBullyingEducationController::class, 'update'])->whereNumber('lesson')->name('guru-bk.anti-bullying-education.update');
+        Route::patch('/guru-bk/edukasi-anti-bullying/{lesson}/status', [AntiBullyingEducationController::class, 'toggleStatus'])->whereNumber('lesson')->name('guru-bk.anti-bullying-education.status');
+
         Route::get('/guru-bk/pengaduan', [FormalComplaintController::class, 'counselorIndex'])->name('guru-bk.complaints.index');
         Route::get('/guru-bk/pengaduan/{complaint}/bukti', [FormalComplaintController::class, 'downloadEvidence'])->whereNumber('complaint')->name('guru-bk.complaints.evidence');
         Route::get('/guru-bk/pengaduan/{complaint}/arsip', [FormalComplaintController::class, 'downloadCaseArchive'])->whereNumber('complaint')->name('guru-bk.complaints.archive');
@@ -133,6 +147,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:student')->group(function () {
+        Route::get('/murid/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'studentIndex'])->name('student.anti-bullying-education.index');
         Route::get('/murid/pengaduan', [FormalComplaintController::class, 'studentIndex'])->name('student.complaints.index');
         Route::post('/murid/pengaduan', [FormalComplaintController::class, 'studentStore'])->name('student.complaints.store');
         Route::get('/murid/konsultasi', [ConsultationController::class, 'studentIndex'])->name('student.consultations.index');
