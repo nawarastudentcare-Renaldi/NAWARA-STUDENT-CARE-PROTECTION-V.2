@@ -17,7 +17,7 @@ small,.muted{color:#697386}a{color:#102855}
 <h2>Riwayat Pesan</h2>
 @forelse($conversation->messages as $message)
 <div class="message">
-<strong>{{ $message->sender_user_id === $conversation->student?->user_id || $conversation->is_anonymous ? 'Murid' : ($message->sender?->name ?? 'Pengirim') }}</strong>
+<strong>{{ $message->sender?->role === 'student' ? ($conversation->is_anonymous ? 'Murid' : ($message->sender?->name ?? 'Murid')) : ($message->sender?->name ?? 'Pengirim') }}</strong>
 <p>{{ $message->message }}</p><small>{{ $message->created_at->format('d/m/Y H:i') }}</small>
 </div>
 @empty<p>Belum ada pesan.</p>@endforelse
