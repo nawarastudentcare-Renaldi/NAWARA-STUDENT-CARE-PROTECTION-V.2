@@ -10,6 +10,7 @@ use App\Models\StudentClassHistory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class AdminStudentManagementTest extends TestCase
