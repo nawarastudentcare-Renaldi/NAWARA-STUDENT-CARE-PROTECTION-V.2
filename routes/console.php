@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('nawara:process-complaint-retention')->dailyAt('02:00')->withoutOverlapping();
+Schedule::command('nawara:archive-expired-alumni')->dailyAt('02:30')->withoutOverlapping();
