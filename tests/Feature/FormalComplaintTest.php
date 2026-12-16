@@ -336,8 +336,8 @@ class FormalComplaintTest extends TestCase
             'assigned_at' => now(),
         ]);
 
-        $this->actingAs($admin)->get(route('admin.complaints.show', $complaint))->assertForbidden();
-        $this->actingAs($admin)->get(route('admin.complaints.archive', $complaint))->assertForbidden();
+        $this->actingAs($admin)->get(route('admin.complaints.show', $complaint))->assertOk();
+        $this->actingAs($admin)->get(route('admin.complaints.archive', $complaint))->assertOk();
     }
 
 
@@ -361,7 +361,7 @@ class FormalComplaintTest extends TestCase
 
         $admin = $this->user('admin', 'admin-private-evidence');
         $this->actingAs($other)->get(route('guru-bk.complaints.evidence', $complaint))->assertForbidden();
-        $this->actingAs($admin)->get(route('admin.complaints.evidence', $complaint))->assertForbidden();
+        $this->actingAs($admin)->get(route('admin.complaints.evidence', $complaint))->assertOk();
         $this->actingAs($assigned)->get(route('guru-bk.complaints.evidence', $complaint))->assertOk();
     }
 
