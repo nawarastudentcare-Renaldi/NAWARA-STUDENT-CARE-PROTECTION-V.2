@@ -13,7 +13,7 @@
 <p>{{ $notification->data['message'] ?? '' }}</p>
 <p class="muted">{{ $notification->created_at?->format('d/m/Y H:i') }} · {{ $notification->read_at ? 'Sudah dibaca' : 'Belum dibaca' }}</p>
 @if(!$notification->read_at)<form method="POST" action="{{ route('notifications.read', $notification->id) }}">@csrf<button type="submit">Buka dan tandai dibaca</button></form>
-@elseif(!empty($notification->data['url']))<a href="{{ $notification->data['url'] }}">Buka terkait</a>@endif
+@elseif(!empty($notification->data['url']) && is_string($notification->data['url']) && str_starts_with($notification->data['url'], '/') && !str_starts_with($notification->data['url'], '//'))<a href="{{ $notification->data['url'] }}">Buka terkait</a>@endif
 </article>
 @empty<p>Belum ada notifikasi.</p>@endforelse
 {{ $notifications->links() }}
