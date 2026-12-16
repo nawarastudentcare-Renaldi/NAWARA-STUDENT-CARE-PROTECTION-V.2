@@ -110,6 +110,7 @@ class FormalComplaintTest extends TestCase
         $student = $this->student();
         $counselor = $this->staff('guru_bk', 'bk-formal-escalate');
         $teamMember = $this->staff('anti_bullying', 'tim-formal-one');
+        $replacementMember = $this->staff('anti_bullying', 'tim-formal-replacement');
         $complaint = FormalComplaint::create([
             'student_id' => $student->student->id,
             'assigned_to_user_id' => $counselor->id,
@@ -135,6 +136,27 @@ class FormalComplaintTest extends TestCase
         $this->assertDatabaseHas('formal_complaint_team_assignments', [
             'formal_complaint_id' => $complaint->id,
             'staff_profile_id' => $teamMember->staffProfile->id,
+            'assigned_by_user_id' => $principal->id,
+            'ended_at' => null,
+        ]);
+
+        $firstAssignment = $complaint->teamAssignments()
+            ->where('staff_profile_id', $teamMember->staffProfile->id)
+            ->firstOrFail();
+
+        $this->actingAs($principal)->post(route('principal.complaints.team.assign', $complaint), [
+            'staff_profile_ids' => [$replacementMember->staffProfile->id],
+        ])->assertRedirect();
+
+        $this->assertNotNull($firstAssignment->fresh()->ended_at);
+        $this->assertDatabaseHas('formal_complaint_team_assignments', [
+            'formal_complaint_id' => $complaint->id,
+            'staff_profile_id' => $teamMember->staffProfile->id,
+            'assigned_by_user_id' => $principal->id,
+        ]);
+        $this->assertDatabaseHas('formal_complaint_team_assignments', [
+            'formal_complaint_id' => $complaint->id,
+            'staff_profile_id' => $replacementMember->staffProfile->id,
             'assigned_by_user_id' => $principal->id,
             'ended_at' => null,
         ]);
