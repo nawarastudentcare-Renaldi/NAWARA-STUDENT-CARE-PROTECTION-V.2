@@ -137,4 +137,42 @@ class AdminStaffAccountTest extends TestCase
         $this->assertSame(2, AuditLog::where('event', 'staff_account.status_changed')->count());
     }
 
+
+    public function test_staff_account_endpoints_cannot_modify_admin_or_student_accounts(): void
+    {
+        $adminActor = $this->makeUser('admin');
+        $protectedAdmin = User::forceCreate([
+            'name' => 'Admin Utama',
+            'username' => 'admin-utama',
+            'email' => 'admin-utama@example.test',
+            'role' => 'admin',
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+        $student = User::forceCreate([
+            'name' => 'Murid Uji',
+            'username' => 'murid-uji',
+            'email' => 'murid-uji@example.test',
+            'role' => 'student',
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+
+        $this->actingAs($adminActor)
+            ->get(route('admin.staff-accounts.edit', $protectedAdmin))
+            ->assertNotFound();
+        $this->put(route('admin.staff-accounts.update', $student), [
+            'name' => 'Nama Diubah',
+            'username' => 'murid-uji-baru',
+            'email' => 'murid-baru@example.test',
+        ])->assertNotFound();
+        $this->patch(route('admin.staff-accounts.status', $protectedAdmin))
+            ->assertNotFound();
+
+        $this->assertSame('Admin Utama', $protectedAdmin->fresh()->name);
+        $this->assertSame('Murid Uji', $student->fresh()->name);
+    }
+
 }
