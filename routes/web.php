@@ -63,6 +63,16 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             ->whereNumber('student')->name('admin.students.placement.store');
         Route::patch('/admin/students/{student}/placement/{history}/reason', [StudentController::class, 'updatePlacementReason'])
             ->whereNumber('student')->whereNumber('history')->name('admin.students.placement.reason');
+        Route::get('/admin/students/import', [StudentController::class, 'importForm'])
+            ->name('admin.students.import');
+        Route::get('/admin/students/import/template', [StudentController::class, 'downloadTemplate'])
+            ->name('admin.students.import.template');
+        Route::post('/admin/students/import/preview', [StudentController::class, 'previewImport'])
+            ->name('admin.students.import.preview');
+        Route::post('/admin/students/import/confirm', [StudentController::class, 'confirmImport'])
+            ->name('admin.students.import.confirm');
+        Route::get('/admin/students/import/credentials', [StudentController::class, 'credentials'])
+            ->name('admin.students.import.credentials');
     });
 
     Route::middleware('role:admin')->group(function () {
@@ -129,17 +139,6 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             ->name('admin.students.create');
         Route::post('/admin/students', [StudentController::class, 'store'])
             ->name('admin.students.store');
-
-        Route::get('/admin/students/import', [StudentController::class, 'importForm'])
-            ->name('admin.students.import');
-        Route::get('/admin/students/import/template', [StudentController::class, 'downloadTemplate'])
-            ->name('admin.students.import.template');
-        Route::post('/admin/students/import/preview', [StudentController::class, 'previewImport'])
-            ->name('admin.students.import.preview');
-        Route::post('/admin/students/import/confirm', [StudentController::class, 'confirmImport'])
-            ->name('admin.students.import.confirm');
-        Route::get('/admin/students/import/credentials', [StudentController::class, 'credentials'])
-            ->name('admin.students.import.credentials');
 
         Route::get('/admin/dashboard', [DashboardController::class, 'admin'])
             ->name('admin.dashboard');
