@@ -26,15 +26,15 @@ table{width:100%;border-collapse:collapse}
 th,td{border:1px solid #bbb;padding:7px 9px;text-align:left;font-size:11px}
 th{font-weight:700;background:#f5f6f8;color:#222}
 .note{margin-top:18px;padding-top:8px;border-top:1px solid #bbb;font-size:10px;color:#444}
-.signatures{display:grid;grid-template-columns:1fr 1fr;gap:45px;margin:30px 8px 10px;break-inside:avoid;page-break-inside:avoid}
+.signatures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:30px 4px 10px;break-inside:avoid;page-break-inside:avoid}
 .signature{text-align:center;font-size:11px}
 .signature .role{min-height:18px}
 .signature .space{height:68px}
 .signature .name{font-weight:700;text-decoration:underline}
 .signature .identity{font-size:10px;margin-top:2px}
-.foot{border-top:1px solid #bbb;margin-top:20px;padding-top:7px;color:#555;font-size:9px;display:flex;justify-content:space-between}
+.foot{border-top:1px solid #bbb;margin-top:20px;padding-top:7px;color:#555;font-size:9px;display:flex;justify-content:space-between;gap:12px}
 @media print{@page{size:A4;margin:13mm}body{background:#fff}.toolbar{display:none}.paper{max-width:none;margin:0;padding:0;box-shadow:none}.metric,table,.signatures{break-inside:avoid;page-break-inside:avoid}}
-@media(max-width:600px){.paper{padding:20px 14px}.metrics{grid-template-columns:repeat(2,1fr)}.metric:nth-child(2n){border-right:0}.signatures{gap:18px}}
+@media(max-width:600px){.paper{padding:20px 14px}.metrics{grid-template-columns:repeat(2,1fr)}.metric:nth-child(2n){border-right:0}.signatures{gap:8px}.signature{font-size:9px}.signature .name{font-size:9px}.foot{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -56,10 +56,11 @@ th{font-weight:700;background:#f5f6f8;color:#222}
 <h2>Rincian status pengaduan formal</h2><table><thead><tr><th>Status</th><th>Jumlah</th></tr></thead><tbody>@forelse($summary['complaint_statuses'] as $status=>$total)<tr><td>{{ str_replace('_',' ',ucfirst($status)) }}</td><td>{{ $total }}</td></tr>@empty<tr><td colspan="2">Tidak ada data.</td></tr>@endforelse</tbody></table>
 <h2>Rincian status konsultasi BK</h2><table><thead><tr><th>Status</th><th>Jumlah</th></tr></thead><tbody>@forelse($summary['consultation_statuses'] as $status=>$total)<tr><td>{{ ucfirst($status) }}</td><td>{{ $total }}</td></tr>@empty<tr><td colspan="2">Tidak ada data.</td></tr>@endforelse</tbody></table>
 <h2>Rincian status Ruang Cerita</h2><table><thead><tr><th>Status</th><th>Jumlah</th></tr></thead><tbody>@forelse($summary['story_statuses'] as $status=>$total)<tr><td>{{ str_replace('_',' ',ucfirst($status)) }}</td><td>{{ $total }}</td></tr>@empty<tr><td colspan="2">Tidak ada data.</td></tr>@endforelse</tbody></table>
-<div class="note"><strong>Catatan:</strong> Laporan ini memuat rekapitulasi data. Isi Ruang Cerita, identitas anonim, uraian pengaduan, identitas murid, dan catatan internal penanganan tidak ditampilkan.</div>
+<div class="note"><strong>Catatan:</strong> Rekapitulasi ini tidak memuat identitas murid maupun isi penanganan.</div>
 <section class="signatures">
-<div class="signature"><div class="role">Guru Bimbingan dan Konseling</div><div class="space"></div><div class="name">( ........................................ )</div><div class="identity">NIP. ....................................</div></div>
-<div class="signature"><div class="role">Kepala Sekolah</div><div class="space"></div><div class="name">( ........................................ )</div><div class="identity">NIP. ....................................</div></div>
+<div class="signature"><div class="role">Guru Bimbingan dan Konseling I</div><div class="space"></div><div class="name">( ................................ )</div><div class="identity">NIP. ............................</div></div>
+<div class="signature"><div class="role">Guru Bimbingan dan Konseling II</div><div class="space"></div><div class="name">( ................................ )</div><div class="identity">NIP. ............................</div></div>
+<div class="signature"><div class="role">Kepala Sekolah</div><div class="space"></div><div class="name">( ................................ )</div><div class="identity">NIP. ............................</div></div>
 </section>
 <footer class="foot"><span>NAWARA — Dokumen internal sekolah</span><span>Dicetak melalui sistem NAWARA</span></footer>
 </main>
