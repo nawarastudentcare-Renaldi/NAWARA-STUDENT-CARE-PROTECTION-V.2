@@ -127,6 +127,40 @@ class StudentDisciplineTest extends TestCase
         ]);
     }
 
+    public function test_student_cannot_view_or_submit_suspension_tasks_outside_the_suspension_period(): void
+    {
+        $student = $this->student('murid-di-luar-periode');
+        $counselor = $this->counselor('bk-di-luar-periode');
+
+        $suspension = StudentSuspension::create([
+            'student_id' => $student->student->id,
+            'created_by_user_id' => $counselor->id,
+            'starts_on' => now()->addDay()->toDateString(),
+            'ends_on' => now()->addDays(3)->toDateString(),
+            'internal_reason' => 'Alasan internal untuk memastikan tugas hanya aktif selama masa skorsing.',
+            'status' => 'active',
+        ]);
+        $task = $suspension->tasks()->create([
+            'created_by_user_id' => $counselor->id,
+            'title' => 'Tugas selama skorsing',
+            'instructions' => 'Kerjakan refleksi perilaku positif selama masa skorsing berlangsung.',
+            'status' => 'assigned',
+        ]);
+
+        $this->actingAs($student)->get(route('student.suspension-tasks.index'))
+            ->assertOk()
+            ->assertDontSee('Tugas selama skorsing');
+
+        $this->actingAs($student)->post(route('student.suspension-tasks.submit', $task), [
+            'student_response' => 'Saya akan menjaga perilaku dan menghormati semua teman di sekolah.',
+        ])->assertNotFound();
+
+        $this->assertDatabaseHas('suspension_tasks', [
+            'id' => $task->id,
+            'status' => 'assigned',
+        ]);
+    }
+
     public function test_student_cannot_access_staff_violation_records_or_other_students_suspension_tasks(): void
     {
         $first = $this->student('murid-pembatasan-a');
