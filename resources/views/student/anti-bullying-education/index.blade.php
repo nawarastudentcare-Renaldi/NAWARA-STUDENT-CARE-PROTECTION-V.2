@@ -56,6 +56,7 @@
         <p class="links"><a href="https://pusiknas.polri.go.id/detail_artikel/bullying_di_sekolah%3A_dari_perundungan_hingga_jerat_pembunuhan_berencana" target="_blank" rel="noopener noreferrer">Baca edukasi Pusiknas Polri tentang perundungan ↗</a></p>
     </section>
 
+    <p><a href="{{ route('student.anti-bullying-education.quiz') }}">Ikuti Kuis Pemahaman Anti-Bullying →</a></p>
     <h2>Materi untuk Dipelajari</h2>
     @forelse($lessons as $lesson)
         <article class="lesson">
