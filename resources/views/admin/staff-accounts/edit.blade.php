@@ -25,5 +25,7 @@ button{background:#102855;color:#fff;border:0;border-radius:8px;padding:13px 18p
 <div class="field"><label for="email">Email</label><input id="email" type="email" name="email" value="{{ old('email', $user->email) }}" maxlength="255"></div></div>
 <div class="grid"><div class="field"><label for="employee_number">Nomor pegawai</label><input id="employee_number" name="employee_number" value="{{ old('employee_number', $user->staffProfile?->employee_number) }}" maxlength="30"></div>
 <div class="field"><label for="phone">Nomor telepon</label><input id="phone" name="phone" value="{{ old('phone', $user->staffProfile?->phone) }}" maxlength="25"></div></div>
+<div class="grid"><div class="field"><label for="gender">Jenis kelamin</label><select id="gender" name="gender"><option value="">Belum diisi</option><option value="L" @selected(old('gender', $user->staffProfile?->gender) === 'L')>Laki-laki</option><option value="P" @selected(old('gender', $user->staffProfile?->gender) === 'P')>Perempuan</option></select></div>
+<div class="field"><label for="join_date">Tanggal bergabung</label><input id="join_date" type="date" name="join_date" value="{{ old('join_date', $user->staffProfile?->join_date?->format('Y-m-d')) }}"></div></div>
 <div class="actions"><button type="submit">Simpan Perubahan</button><a href="{{ route('admin.staff-accounts.index') }}">Batal</a></div>
 </form></section></main></body></html>
