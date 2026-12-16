@@ -38,6 +38,9 @@ class ArchiveExpiredAlumni extends Command
                         }
 
                         $archivedAt = now();
+                        $previousAccountStatus = $locked->user()->value('status');
+                        $locked->user()->update(['status' => 'inactive']);
+
                         $locked->forceFill([
                             'enrollment_status' => 'archived',
                             'alumni_archived_at' => $archivedAt,
@@ -51,10 +54,12 @@ class ArchiveExpiredAlumni extends Command
                             'old_values' => [
                                 'enrollment_status' => 'alumni',
                                 'alumni_retention_expires_at' => $locked->alumni_retention_expires_at->toIso8601String(),
+                                'account_status' => $previousAccountStatus,
                             ],
                             'new_values' => [
                                 'enrollment_status' => 'archived',
                                 'alumni_archived_at' => $archivedAt->toIso8601String(),
+                                'account_status' => 'inactive',
                                 'linked_records_preserved' => true,
                             ],
                             'created_at' => $archivedAt,
