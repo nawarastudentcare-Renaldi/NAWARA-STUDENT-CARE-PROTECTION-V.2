@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\StaffAccountController;
+use App\Http\Controllers\Admin\AcademicStructureController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordChangeController;
@@ -43,6 +44,19 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:admin')->group(function () {
+        Route::get('/admin/academic-structure', [AcademicStructureController::class, 'index'])
+            ->name('admin.academic-structure.index');
+        Route::post('/admin/academic-years', [AcademicStructureController::class, 'storeYear'])
+            ->name('admin.academic-years.store');
+        Route::patch('/admin/academic-years/{academicYear}/activate', [AcademicStructureController::class, 'activateYear'])
+            ->whereNumber('academicYear')->name('admin.academic-years.activate');
+        Route::post('/admin/classes', [AcademicStructureController::class, 'storeClass'])
+            ->name('admin.classes.store');
+        Route::put('/admin/classes/{schoolClass}', [AcademicStructureController::class, 'updateClass'])
+            ->whereNumber('schoolClass')->name('admin.classes.update');
+        Route::patch('/admin/classes/{schoolClass}/status', [AcademicStructureController::class, 'toggleClassStatus'])
+            ->whereNumber('schoolClass')->name('admin.classes.status');
+
         Route::get('/admin/staff-accounts', [StaffAccountController::class, 'index'])
             ->name('admin.staff-accounts.index');
         Route::get('/admin/staff-accounts/create', [StaffAccountController::class, 'create'])
