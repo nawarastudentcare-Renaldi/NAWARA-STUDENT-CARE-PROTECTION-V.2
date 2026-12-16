@@ -50,6 +50,7 @@
         <h2>Dashboard Murid</h2>
         <p>Selamat datang, {{ auth()->user()->name }}.</p>
         <p>Ruang aman untuk mendapatkan pendampingan dan perlindungan di sekolah.</p>
+        <p><a href="{{ route('student.stories.index') }}" style="display:inline-block;background:#102855;color:#fff;padding:12px 18px;border-radius:7px;text-decoration:none">Buka Ruang Cerita</a></p>
 
         <form method="POST" action="{{ route('logout') }}">
             @csrf
