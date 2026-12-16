@@ -8,9 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class StaffAssignment extends Model
 {
     protected $fillable = [
-
-
-
+        'staff_profile_id',
+        'staff_position_id',
+        'assigned_by_user_id',
         'start_date',
         'end_date',
         'notes',
