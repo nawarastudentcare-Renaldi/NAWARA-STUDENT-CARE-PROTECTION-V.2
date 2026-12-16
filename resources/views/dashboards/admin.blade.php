@@ -231,7 +231,7 @@
                 <a class="nav-link" href="{{ route('admin.staff-accounts.index') }}">Manajemen Akun Petugas</a>
                 <a class="nav-link" href="{{ route('admin.students.index') }}">Data Murid</a>
                 <a class="nav-link" href="#personel">Personel</a>
-                <a class="nav-link" href="#kelas">Kelas & Tahun Ajaran</a>
+                <a class="nav-link" href="{{ route('admin.academic-structure.index') }}">Kelas & Tahun Ajaran</a>
                 <a class="nav-link" href="#pengaduan">Pengaduan</a>
                 <a class="nav-link" href="#audit">Riwayat Audit</a>
             </nav>
@@ -276,7 +276,7 @@
                 <section class="module" id="kelas">
                     <h3>Kelas & Tahun Ajaran</h3>
                     <p>Pengaturan tahun ajaran, program, kapasitas, dan penempatan murid.</p>
-                    <span class="status">Dalam pengembangan</span>
+                    <a class="status" style="text-decoration:none" href="{{ route('admin.academic-structure.index') }}">Buka Kelas & Tahun Ajaran →</a>
                 </section>
 
                 <section class="module" id="pengaduan">
