@@ -57,6 +57,10 @@ class StaffAccountController extends Controller
             'initial_password' => ['required', 'string', 'min:8', 'max:100'],
             'employee_number' => ['nullable', 'string', 'max:30', 'unique:staff_profiles,employee_number'],
             'phone' => ['nullable', 'string', 'max:25'],
+            'gender' => ['nullable', Rule::in(['L', 'P'])],
+            'join_date' => ['nullable', 'date'],
+            'gender' => ['nullable', Rule::in(['L', 'P'])],
+            'join_date' => ['nullable', 'date'],
         ]);
 
         DB::transaction(function () use ($request, $validated): void {
@@ -75,6 +79,8 @@ class StaffAccountController extends Controller
             $user->staffProfile()->create([
                 'employee_number' => $validated['employee_number'] ?? null,
                 'phone' => $validated['phone'] ?? null,
+                'gender' => $validated['gender'] ?? null,
+                'join_date' => $validated['join_date'] ?? null,
             ]);
 
             AuditLog::create([
@@ -129,6 +135,8 @@ class StaffAccountController extends Controller
                 'email' => $user->email,
                 'employee_number' => $user->staffProfile?->employee_number,
                 'phone' => $user->staffProfile?->phone,
+                'gender' => $user->staffProfile?->gender,
+                'join_date' => $user->staffProfile?->join_date?->toDateString(),
             ];
 
             $user->fill([
@@ -143,6 +151,8 @@ class StaffAccountController extends Controller
                 [
                     'employee_number' => $validated['employee_number'] ?? null,
                     'phone' => $validated['phone'] ?? null,
+                    'gender' => $validated['gender'] ?? null,
+                    'join_date' => $validated['join_date'] ?? null,
                 ]
             );
 
@@ -158,6 +168,8 @@ class StaffAccountController extends Controller
                     'email' => $user->email,
                     'employee_number' => $validated['employee_number'] ?? null,
                     'phone' => $validated['phone'] ?? null,
+                    'gender' => $validated['gender'] ?? null,
+                    'join_date' => $validated['join_date'] ?? null,
                 ],
                 'ip_address' => $request->ip(),
                 'user_agent' => substr((string) $request->userAgent(), 0, 2000),
