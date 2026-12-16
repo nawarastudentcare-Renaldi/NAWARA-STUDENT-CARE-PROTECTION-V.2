@@ -147,6 +147,53 @@ class StoryConversationTest extends TestCase
         $this->assertSame('waiting_response', $conversation->fresh()->status);
     }
 
+
+    public function test_assigned_counselor_can_close_story_and_student_can_no_longer_reply(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-close');
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+
+        $this->actingAs($counselor)->post(route('guru-bk.stories.close', $conversation), [
+            'closing_note' => 'Percakapan selesai dan murid telah mendapat arahan.',
+        ])->assertRedirect(route('guru-bk.stories.show', $conversation));
+
+        $this->assertSame('closed', $conversation->fresh()->status);
+        $this->assertNotNull($conversation->fresh()->closed_at);
+        $this->assertDatabaseHas('audit_logs', [
+            'event' => 'story.closed',
+            'actor_user_id' => $counselor->id,
+            'subject_id' => $conversation->id,
+        ]);
+
+        $this->actingAs($student)->post(route('student.stories.reply', $conversation), [
+            'message' => 'Saya ingin mengirim pesan lagi.',
+        ])->assertForbidden();
+    }
+
+    public function test_counselor_cannot_close_another_counselors_story(): void
+    {
+        $student = $this->student();
+        $assigned = $this->counselor('bk-close-assigned');
+        $other = $this->counselor('bk-close-other');
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $assigned->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+
+        $this->actingAs($other)->post(route('guru-bk.stories.close', $conversation))
+            ->assertNotFound();
+
+        $this->assertNull($conversation->fresh()->closed_at);
+    }
+
     public function test_only_admin_can_reveal_anonymous_identity_and_access_is_audited(): void
     {
         $student = $this->student();
