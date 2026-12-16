@@ -86,7 +86,12 @@ class AntiBullyingEducationController extends Controller
 
     public function studentIndex(Request $request): View
     {
-        $grade = $request->user()->student?->grade;
+        $student = $request->user()->student;
+        $grade = $student?->classHistories()
+            ->where('status', 'active')
+            ->with('schoolClass')
+            ->latest('start_date')
+            ->first()?->schoolClass?->grade;
         $lessons = AntiBullyingLesson::query()
             ->where('status', 'published')
             ->where(function ($query) use ($grade) {
