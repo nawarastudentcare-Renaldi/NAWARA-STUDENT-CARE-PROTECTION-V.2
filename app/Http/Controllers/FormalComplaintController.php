@@ -265,7 +265,7 @@ class FormalComplaintController extends Controller
         }
 
         abort_unless(Storage::disk('local')->exists($complaint->attachment_path), 404);
-        $this->audit($request, $complaint, 'complaint.evidence_downloaded', null, [
+        $this->audit($request, $complaint, 'complaint.evidence_download_requested', null, [
             'reference_number' => $complaint->reference_number,
             'actor_role' => $user->role,
         ]);
@@ -283,7 +283,7 @@ class FormalComplaintController extends Controller
             abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
         }
 
-        $this->audit($request, $complaint, 'complaint.archive_downloaded', null, [
+        $this->audit($request, $complaint, 'complaint.archive_download_requested', null, [
             'reference_number' => $complaint->reference_number,
             'actor_role' => $request->user()->role,
         ]);
