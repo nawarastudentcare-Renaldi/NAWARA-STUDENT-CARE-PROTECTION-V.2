@@ -37,9 +37,11 @@ class ReportsAndNotificationsTest extends TestCase
             ->assertSee('Ruang Cerita')
             ->assertSee('Total poin aktif');
 
-        $this->actingAs($admin)->get(route('admin.reports.export'))
-            ->assertOk()
-            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        $export = $this->actingAs($admin)->get(route('admin.reports.export'));
+        $export->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        $this->assertStringContainsString('Pengaduan formal', $export->getContent());
+        $this->assertStringContainsString('Catatan privasi', $export->getContent());
+        $this->assertStringNotContainsString('description', $export->getContent());
     }
 
     public function test_non_admin_cannot_open_global_report(): void
