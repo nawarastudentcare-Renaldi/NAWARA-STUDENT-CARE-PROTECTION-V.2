@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\FormalComplaint;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class FormalComplaintTest extends TestCase
@@ -290,6 +292,29 @@ class FormalComplaintTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.complaints.show', $complaint))->assertForbidden();
         $this->actingAs($admin)->get(route('admin.complaints.archive', $complaint))->assertForbidden();
+    }
+
+
+    public function test_private_evidence_is_downloadable_only_by_assigned_case_handler(): void
+    {
+        Storage::fake('local');
+        $student = $this->student('murid-private-evidence');
+        $assigned = $this->staff('guru_bk', 'bk-private-evidence');
+        $other = $this->staff('guru_bk', 'bk-other-evidence');
+
+        $this->actingAs($student)->post(route('student.complaints.store'), [
+            'category' => 'lainnya',
+            'title' => 'Pengaduan dengan bukti',
+            'description' => 'Saya melampirkan bukti pendukung untuk ditinjau petugas.',
+            'attachment' => UploadedFile::fake()->create('bukti.pdf', 120, 'application/pdf'),
+        ])->assertRedirect();
+
+        $complaint = FormalComplaint::firstOrFail();
+        $this->assertNotNull($complaint->attachment_path);
+        Storage::disk('local')->assertExists($complaint->attachment_path);
+
+        $this->actingAs($other)->get(route('guru-bk.complaints.evidence', $complaint))->assertForbidden();
+        $this->actingAs($assigned)->get(route('guru-bk.complaints.evidence', $complaint))->assertOk();
     }
 
 }
