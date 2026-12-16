@@ -52,6 +52,17 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/admin/students', [StudentController::class, 'store'])
             ->name('admin.students.store');
 
+        Route::get('/admin/students/import', [StudentController::class, 'importForm'])
+            ->name('admin.students.import');
+        Route::get('/admin/students/import/template', [StudentController::class, 'downloadTemplate'])
+            ->name('admin.students.import.template');
+        Route::post('/admin/students/import/preview', [StudentController::class, 'previewImport'])
+            ->name('admin.students.import.preview');
+        Route::post('/admin/students/import/confirm', [StudentController::class, 'confirmImport'])
+            ->name('admin.students.import.confirm');
+        Route::get('/admin/students/import/credentials', [StudentController::class, 'credentials'])
+            ->name('admin.students.import.credentials');
+
         Route::get('/admin/dashboard', [DashboardController::class, 'admin'])
             ->name('admin.dashboard');
     });
