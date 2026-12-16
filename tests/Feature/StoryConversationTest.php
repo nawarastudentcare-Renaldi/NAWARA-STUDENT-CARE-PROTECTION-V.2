@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\StaffProfile;
 use App\Models\StoryConversation;
+use App\Models\StoryMessage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
