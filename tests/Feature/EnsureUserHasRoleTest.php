@@ -34,6 +34,8 @@ class EnsureUserHasRoleTest extends TestCase
         foreach ($this->dashboards as $role => $ownUrl) {
             $user = new User();
             $user->role = $role;
+            $user->status = 'approved';
+            $user->must_change_password = false;
 
             foreach ($this->dashboards as $otherRole => $otherUrl) {
                 if ($role === $otherRole) {
@@ -52,6 +54,8 @@ class EnsureUserHasRoleTest extends TestCase
         foreach ($this->dashboards as $role => $url) {
             $user = new User();
             $user->role = $role;
+            $user->status = 'approved';
+            $user->must_change_password = false;
 
             $this->actingAs($user)
                 ->get('/dashboard')
