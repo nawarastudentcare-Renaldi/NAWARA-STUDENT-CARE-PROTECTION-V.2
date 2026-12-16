@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\StaffAccountController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordChangeController;
 use App\Http\Controllers\DashboardController;
@@ -30,6 +31,13 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         ->name('dashboard');
 
     Route::middleware('role:admin')->group(function () {
+        Route::get('/admin/staff-accounts', [StaffAccountController::class, 'index'])
+            ->name('admin.staff-accounts.index');
+        Route::get('/admin/staff-accounts/create', [StaffAccountController::class, 'create'])
+            ->name('admin.staff-accounts.create');
+        Route::post('/admin/staff-accounts', [StaffAccountController::class, 'store'])
+            ->name('admin.staff-accounts.store');
+
         Route::get('/admin/dashboard', [DashboardController::class, 'admin'])
             ->name('admin.dashboard');
     });
