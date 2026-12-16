@@ -66,6 +66,17 @@ class ProcessFormalComplaintRetention extends Command
                             return;
                         }
 
+                        // Remove case-content audit payloads and stale reminders before deleting the case.
+                        AuditLog::query()
+                            ->where('subject_type', FormalComplaint::class)
+                            ->where('subject_id', $locked->id)
+                            ->delete();
+
+                        DB::table('notifications')
+                            ->where('type', 'formal_complaint_retention_reminder')
+                            ->where('data->formal_complaint_id', $locked->id)
+                            ->delete();
+
                         AuditLog::create([
                             'actor_user_id' => null,
                             'event' => 'complaint.retention_deleted',
