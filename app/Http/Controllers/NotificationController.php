@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use App\Support\InAppNotification;
 
 class NotificationController extends Controller
 {
@@ -28,9 +29,7 @@ class NotificationController extends Controller
         }
 
         $url = $item->data['url'] ?? '';
-        $allowed = is_string($url) && str_starts_with($url, '/') && !str_starts_with($url, '//');
-
-        return redirect($allowed ? $url : route('notifications.index'));
+        return redirect(InAppNotification::isSafeInternalUrl($url) ? $url : route('notifications.index'));
     }
 
     public function markAllRead(Request $request): RedirectResponse
