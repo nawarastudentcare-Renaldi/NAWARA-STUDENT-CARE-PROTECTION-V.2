@@ -28,6 +28,10 @@ class SchoolClass extends Model
     protected static function booted(): void
     {
         static::saving(function (SchoolClass $schoolClass): void {
+            if ($schoolClass->capacity === null) {
+                $schoolClass->capacity = self::MAX_CAPACITY;
+            }
+
             if ($schoolClass->capacity < 1 || $schoolClass->capacity > self::MAX_CAPACITY) {
                 throw ValidationException::withMessages([
                     'capacity' => 'Kapasitas kelas harus antara 1 sampai '.self::MAX_CAPACITY.' murid.',
