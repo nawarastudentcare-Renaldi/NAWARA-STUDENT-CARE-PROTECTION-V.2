@@ -158,6 +158,30 @@ class StoryConversationController extends Controller
         return view('admin.stories.anonymous-index', compact('conversations'));
     }
 
+    public function adminShow(Request $request, StoryConversation $conversation): View
+    {
+        abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
+
+        $conversation->load(['counselor.user', 'messages.sender']);
+        if (! $conversation->is_anonymous) {
+            $conversation->load('student.user');
+        }
+
+        AuditLog::create([
+            'actor_user_id' => $request->user()->id,
+            'event' => 'story.admin_viewed',
+            'subject_type' => StoryConversation::class,
+            'subject_id' => $conversation->id,
+            'old_values' => [],
+            'new_values' => ['is_anonymous' => (bool) $conversation->is_anonymous],
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'created_at' => now(),
+        ]);
+
+        return view('admin.stories.show', compact('conversation'));
+    }
+
     public function revealAnonymousIdentity(Request $request, StoryConversation $conversation): View
     {
         abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
