@@ -49,6 +49,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
 
     Route::middleware('role:admin')->group(function () {
         Route::get('/admin/pengaduan', [FormalComplaintController::class, 'adminIndex'])->name('admin.complaints.index');
+        Route::get('/admin/pengaduan/{complaint}/arsip', [FormalComplaintController::class, 'downloadCaseArchive'])->whereNumber('complaint')->name('admin.complaints.archive');
         Route::get('/admin/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorShow'])->whereNumber('complaint')->name('admin.complaints.show');
         Route::patch('/admin/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorUpdate'])->whereNumber('complaint')->name('admin.complaints.update');
         Route::post('/admin/pengaduan/{complaint}/eskalasi', [FormalComplaintController::class, 'counselorEscalate'])->whereNumber('complaint')->name('admin.complaints.escalate');
@@ -113,6 +114,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
 
     Route::middleware('role:guru_bk')->group(function () {
         Route::get('/guru-bk/pengaduan', [FormalComplaintController::class, 'counselorIndex'])->name('guru-bk.complaints.index');
+        Route::get('/guru-bk/pengaduan/{complaint}/arsip', [FormalComplaintController::class, 'downloadCaseArchive'])->whereNumber('complaint')->name('guru-bk.complaints.archive');
         Route::get('/guru-bk/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorShow'])->whereNumber('complaint')->name('guru-bk.complaints.show');
         Route::patch('/guru-bk/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorUpdate'])->whereNumber('complaint')->name('guru-bk.complaints.update');
         Route::post('/guru-bk/pengaduan/{complaint}/eskalasi', [FormalComplaintController::class, 'counselorEscalate'])->whereNumber('complaint')->name('guru-bk.complaints.escalate');
