@@ -91,7 +91,10 @@ class PersonnelController extends Controller
             $user = User::query()->lockForUpdate()->findOrFail($data['user_id']);
             abort_unless(in_array($user->role, self::STAFF_ROLES, true) && $user->status === 'approved', 422, 'Pilih akun petugas aktif.');
             $position = StaffPosition::query()->where('is_active', true)->findOrFail($data['staff_position_id']);
-            $profile = $user->staffProfile()->firstOrCreate(['user_id' => $user->id]);
+            $profile = $user->staffProfile()->firstOrCreate(
+                ['user_id' => $user->id],
+                ['employment_status' => 'active'],
+            );
             abort_unless($profile->employment_status === 'active', 422, 'Penugasan hanya dapat diberikan kepada personel dengan status kepegawaian aktif.');
 
             $duplicate = StaffAssignment::query()->where('staff_profile_id', $profile->id)
