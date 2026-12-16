@@ -49,7 +49,7 @@ class AntiBullyingEducationTest extends TestCase
         ]);
     }
 
-    public function test_student_can_read_published_education_and_malang_case_summary_but_not_drafts(): void
+    public function test_student_can_read_published_education_and_child_safe_malang_case_summary_but_not_drafts(): void
     {
         $student = $this->user('student', 'murid-edukasi-test');
         $student->student()->create([
@@ -80,16 +80,25 @@ class AntiBullyingEducationTest extends TestCase
         $this->actingAs($student)->get(route('student.anti-bullying-education.index'))
             ->assertOk()
             ->assertSee('Belajar Menjadi Saksi')
-            ->assertSee('Belajar dari pemberitaan di Malang')
+            ->assertSee('Belajar dari Kasus Perundungan di Malang')
+            ->assertSee('Pertanyaan refleksi')
+            ->assertSee('CNN Indonesia')
             ->assertDontSee('Materi Draf Rahasia');
     }
 
-    public function test_guru_bk_can_view_education_but_cannot_manage_material(): void
+    public function test_admin_and_counselors_can_open_the_education_reference_but_only_admin_can_manage_material(): void
     {
+        $admin = $this->user('admin', 'admin-edukasi-view');
         $bk = $this->user('guru_bk', 'bk-edukasi-viewer');
+
+        $this->actingAs($admin)->get(route('admin.anti-bullying-education.index'))
+            ->assertOk()
+            ->assertSee('Referensi Edukasi: Kasus Perundungan di Malang')
+            ->assertSee('Tambah Materi');
 
         $this->actingAs($bk)->get(route('guru-bk.anti-bullying-education.index'))
             ->assertOk()
+            ->assertSee('Referensi Edukasi: Kasus Perundungan di Malang')
             ->assertDontSee('Tambah Materi');
 
         $this->actingAs($bk)->get(route('admin.anti-bullying-education.create'))
