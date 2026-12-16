@@ -113,6 +113,40 @@ class StoryConversationTest extends TestCase
     }
 
 
+
+    public function test_student_and_assigned_counselor_can_exchange_messages(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-chat');
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+
+        $this->actingAs($counselor)->post(route('guru-bk.stories.reply', $conversation), [
+            'message' => 'Terima kasih sudah bercerita. Saya siap mendengarkan.',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('story_messages', [
+            'story_conversation_id' => $conversation->id,
+            'sender_user_id' => $counselor->id,
+        ]);
+        $this->assertSame('waiting_student', $conversation->fresh()->status);
+
+        $this->actingAs($student)->post(route('student.stories.reply', $conversation), [
+            'message' => 'Terima kasih, Bu.',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('story_messages', [
+            'story_conversation_id' => $conversation->id,
+            'sender_user_id' => $student->id,
+            'message' => 'Terima kasih, Bu.',
+        ]);
+        $this->assertSame('waiting_response', $conversation->fresh()->status);
+    }
+
     public function test_only_admin_can_reveal_anonymous_identity_and_access_is_audited(): void
     {
         $student = $this->student();
