@@ -53,6 +53,7 @@
         <p><a href="{{ route('student.consultations.index') }}" style="display:inline-block;background:#D9B64F;color:#102855;padding:12px 18px;border-radius:7px;text-decoration:none">Ajukan Konsultasi BK</a></p>
         <p><a href="{{ route('student.complaints.index') }}" style="display:inline-block;background:#102855;color:#fff;padding:12px 18px;border-radius:7px;text-decoration:none">Kirim / Pantau Pengaduan Formal</a></p>
         <p><a href="{{ route('student.stories.index') }}" style="display:inline-block;background:#102855;color:#fff;padding:12px 18px;border-radius:7px;text-decoration:none">Buka Ruang Cerita</a></p>
+        <p><a href="{{ route('student.anti-bullying-education.index') }}" style="display:inline-block;background:#D9B64F;color:#102855;padding:12px 18px;border-radius:7px;text-decoration:none">Belajar Edukasi Anti-Bullying</a></p>
 
         <form method="POST" action="{{ route('logout') }}">
             @csrf
