@@ -114,4 +114,23 @@ class ConsultationTest extends TestCase
 
         $this->assertSame('accepted', $consultation->fresh()->status);
     }
+    public function test_admin_can_open_read_only_consultation_monitoring(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-admin-monitor');
+        ConsultationRequest::create([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'topic' => 'Pemantauan admin',
+            'details' => 'Informasi konsultasi tidak boleh diubah oleh admin.',
+            'status' => 'pending',
+        ]);
+        $admin = $this->user('admin', 'admin-konsultasi-monitor');
+
+        $this->actingAs($admin)->get(route('admin.consultations.index'))
+            ->assertOk()
+            ->assertSee('Pemantauan Konsultasi BK')
+            ->assertSee('Pemantauan admin');
+    }
+
 }
