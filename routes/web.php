@@ -86,6 +86,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::patch('/admin/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorUpdate'])->whereNumber('complaint')->name('admin.complaints.update');
         Route::post('/admin/pengaduan/{complaint}/eskalasi', [FormalComplaintController::class, 'counselorEscalate'])->whereNumber('complaint')->name('admin.complaints.escalate');
         Route::get('/admin/ruang-cerita/anonim', [StoryConversationController::class, 'adminAnonymousIndex'])->name('admin.stories.anonymous.index');
+        Route::get('/admin/ruang-cerita/{conversation}', [StoryConversationController::class, 'adminShow'])->whereNumber('conversation')->name('admin.stories.show');
         Route::post('/admin/ruang-cerita/{conversation}/identitas', [StoryConversationController::class, 'revealAnonymousIdentity'])->whereNumber('conversation')->name('admin.stories.identity.reveal');
         Route::get('/admin/personnel', [PersonnelController::class, 'index'])
             ->name('admin.personnel.index');
