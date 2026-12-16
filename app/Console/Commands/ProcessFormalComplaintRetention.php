@@ -17,7 +17,8 @@ class ProcessFormalComplaintRetention extends Command
 
     public function handle(): int
     {
-        $reminderDeadline = now()->addDays(30);
+        $reminderCheckedAt = now();
+        $reminderDeadline = $reminderCheckedAt->copy()->addDays(30);
 
         FormalComplaint::query()
             ->whereNotNull('retention_expires_at')
@@ -26,9 +27,15 @@ class ProcessFormalComplaintRetention extends Command
             ->where('retention_expires_at', '<=', $reminderDeadline)
             ->chunkById(100, function ($complaints) {
                 foreach ($complaints as $complaint) {
-                    DB::transaction(function () use ($complaint) {
+                    DB::transaction(function () use ($complaint, $reminderCheckedAt, $reminderDeadline) {
                         $locked = FormalComplaint::query()->lockForUpdate()->find($complaint->id);
-                        if (!$locked || !$locked->retention_expires_at || $locked->retention_reminder_sent_at) {
+                        if (
+                            !$locked
+                            || !$locked->retention_expires_at
+                            || $locked->retention_reminder_sent_at
+                            || !$locked->retention_expires_at->gt($reminderCheckedAt)
+                            || $locked->retention_expires_at->gt($reminderDeadline)
+                        ) {
                             return;
                         }
 
