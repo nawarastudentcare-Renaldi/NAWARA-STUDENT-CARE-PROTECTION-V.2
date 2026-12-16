@@ -126,8 +126,7 @@ class StoryConversationController extends Controller
         abort_unless($request->user()->role === 'admin', 403);
 
         $conversations = StoryConversation::query()
-            ->where('is_anonymous', true)
-            ->with('counselor.user')
+            ->with(['counselor.user', 'student.user'])
             ->latest()
             ->paginate(15);
 
