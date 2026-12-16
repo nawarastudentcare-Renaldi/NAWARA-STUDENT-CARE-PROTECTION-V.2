@@ -39,6 +39,7 @@ class ArchiveExpiredAlumni extends Command
 
                         $archivedAt = now();
                         $locked->forceFill([
+                            'enrollment_status' => 'archived',
                             'alumni_archived_at' => $archivedAt,
                         ])->save();
 
@@ -52,6 +53,7 @@ class ArchiveExpiredAlumni extends Command
                                 'alumni_retention_expires_at' => $locked->alumni_retention_expires_at->toIso8601String(),
                             ],
                             'new_values' => [
+                                'enrollment_status' => 'archived',
                                 'alumni_archived_at' => $archivedAt->toIso8601String(),
                                 'linked_records_preserved' => true,
                             ],
