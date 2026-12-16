@@ -141,7 +141,7 @@ class StoryConversationController extends Controller
 
     public function adminAnonymousIndex(Request $request): View
     {
-        abort_unless($request->user()->role === 'admin', 403);
+        abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
 
         $conversations = StoryConversation::query()
             ->with('counselor.user')
@@ -160,7 +160,7 @@ class StoryConversationController extends Controller
 
     public function revealAnonymousIdentity(Request $request, StoryConversation $conversation): View
     {
-        abort_unless($request->user()->role === 'admin', 403);
+        abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
         abort_unless($conversation->is_anonymous, 422, 'Cerita ini tidak menggunakan mode anonim.');
 
         $data = $request->validate([
