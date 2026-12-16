@@ -49,8 +49,22 @@ class AntiBullyingEducationController extends Controller
     {
         abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
         $data = $this->validated($request);
-        $lesson = AntiBullyingLesson::create($data + ['status' => 'draft', 'created_by_user_id' => $request->user()->id]);
-        $this->audit($request, $lesson, 'anti_bullying.lesson_created', [], ['title' => $lesson->title, 'category' => $lesson->category, 'status' => $lesson->status]);
+        $imagePath = $request->file('image')?->store('anti-bullying-lessons', 'public');
+
+        try {
+            $lesson = AntiBullyingLesson::create($data + [
+                'status' => 'draft',
+                'created_by_user_id' => $request->user()->id,
+                'image_path' => $imagePath,
+            ]);
+            $this->audit($request, $lesson, 'anti_bullying.lesson_created', [], [
+                'title' => $lesson->title, 'category' => $lesson->category,
+                'status' => $lesson->status, 'has_image' => $imagePath !== null,
+            ]);
+        } catch (\\Throwable $exception) {
+            if ($imagePath) Storage::disk('public')->delete($imagePath);
+            throw $exception;
+        }
         return redirect()->route('admin.anti-bullying-education.index')->with('success', 'Materi edukasi berhasil disimpan sebagai draf.');
     }
 
@@ -64,11 +78,23 @@ class AntiBullyingEducationController extends Controller
     {
         abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
         $data = $this->validated($request);
-        $old = $lesson->only(['title', 'category', 'target_grade', 'content', 'status']);
-        $lesson->fill($data);
-        $lesson->updated_by_user_id = $request->user()->id;
-        $lesson->save();
-        $this->audit($request, $lesson, 'anti_bullying.lesson_updated', $old, $lesson->only(['title', 'category', 'target_grade', 'content', 'status']));
+        $oldImagePath = $lesson->image_path;
+        $newImagePath = $request->file('image')?->store('anti-bullying-lessons', 'public');
+        $old = $lesson->only(['title', 'category', 'target_grade', 'content', 'status', 'image_path']);
+
+        try {
+            $lesson->fill($data);
+            if ($newImagePath) $lesson->image_path = $newImagePath;
+            $lesson->updated_by_user_id = $request->user()->id;
+            $lesson->save();
+            $this->audit($request, $lesson, 'anti_bullying.lesson_updated', $old,
+                $lesson->only(['title', 'category', 'target_grade', 'content', 'status', 'image_path']));
+        } catch (\\Throwable $exception) {
+            if ($newImagePath) Storage::disk('public')->delete($newImagePath);
+            throw $exception;
+        }
+
+        if ($newImagePath && $oldImagePath) Storage::disk('public')->delete($oldImagePath);
         return redirect()->route('admin.anti-bullying-education.index')->with('success', 'Materi berhasil diperbarui.');
     }
 
@@ -196,6 +222,7 @@ class AntiBullyingEducationController extends Controller
             'category' => ['required', 'in:'.implode(',', array_keys(self::CATEGORIES))],
             'target_grade' => ['required', 'in:all,VII,VIII,IX'],
             'content' => ['required', 'string', 'min:30', 'max:30000'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:1536'],
         ]);
     }
 
