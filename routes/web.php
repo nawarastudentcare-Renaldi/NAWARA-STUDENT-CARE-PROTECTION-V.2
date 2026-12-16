@@ -49,6 +49,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:admin')->group(function () {
+        Route::get('/admin/audit-logs', [AuditLogController::class, 'index'])->name('admin.audit-logs.index');
         Route::get('/admin/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'adminIndex'])->name('admin.anti-bullying-education.index');
         Route::get('/admin/edukasi-anti-bullying/hasil-kuis', [AntiBullyingEducationController::class, 'quizResults'])->name('admin.anti-bullying-education.quiz-results');
         Route::get('/admin/edukasi-anti-bullying/tambah', [AntiBullyingEducationController::class, 'create'])->name('admin.anti-bullying-education.create');
