@@ -6,6 +6,8 @@ use App\Models\AntiBullyingLesson;
 use App\Models\AntiBullyingQuizAttempt;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AntiBullyingEducationTest extends TestCase
@@ -195,7 +197,7 @@ class AntiBullyingEducationTest extends TestCase
             ->assertSee('Belum ditempatkan');
     }
 
-}
+
     public function test_admin_can_upload_a_small_static_poster_but_video_is_rejected(): void
     {
         Storage::fake('public');
@@ -206,7 +208,7 @@ class AntiBullyingEducationTest extends TestCase
             'category' => 'dasar',
             'target_grade' => 'all',
             'content' => 'Materi ini menjelaskan pengertian perundungan dan cara mengenalinya secara aman.',
-            'image' => UploadedFile::fake()->image('poster.webp')->size(500),
+            'image' => UploadedFile::fake()->image('poster.jpg')->size(500),
         ])->assertRedirect(route('admin.anti-bullying-education.index'));
 
         $lesson = AntiBullyingLesson::where('title', 'Poster Mengenal Perundungan')->firstOrFail();
@@ -224,4 +226,4 @@ class AntiBullyingEducationTest extends TestCase
 
         $this->assertDatabaseMissing('anti_bullying_lessons', ['title' => 'Video Tidak Didukung']);
     }
-
+}
