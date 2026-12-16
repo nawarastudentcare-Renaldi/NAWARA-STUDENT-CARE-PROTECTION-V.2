@@ -1,137 +1,174 @@
 <?php
 
-namespace App\Http\Controllers;
+use App\Http\Controllers\Admin\StaffAccountController;
+use App\Http\Controllers\Admin\AcademicStructureController;
+use App\Http\Controllers\Admin\PersonnelController;
+use App\Http\Controllers\Admin\StudentController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordChangeController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ConsultationController;
+use App\Http\Controllers\FormalComplaintController;
+use App\Http\Controllers\StoryConversationController;
+use App\Http\Controllers\AntiBullyingEducationController;
+use Illuminate\Support\Facades\Route;
 
-use App\Models\AntiBullyingLesson;
-use App\Models\AuditLog;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\View\View;
+Route::redirect('/', '/login');
 
-class AntiBullyingEducationController extends Controller
-{
-    private const CATEGORIES = [
-        'dasar' => 'Mengenal Perundungan',
-        'dampak' => 'Dampak Perundungan',
-        'pencegahan' => 'Pencegahan',
-        'saksi' => 'Peran Saksi',
-        'digital' => 'Perundungan Digital',
-        'pelaporan' => 'Mencari Bantuan dan Melapor',
-    ];
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'create'])
+        ->name('login');
 
-    public function adminIndex(Request $request): View
-    {
-        abort_unless($request->user()->status === 'approved' && in_array($request->user()->role, ['admin', 'guru_bk'], true), 403);
+    Route::post('/login', [LoginController::class, 'store'])
+        ->name('login.store');
+});
 
-        return view('admin.anti-bullying-education.index', [
-            'lessons' => AntiBullyingLesson::query()->with('creator')->latest()->paginate(15),
-            'categories' => self::CATEGORIES,
-            'isAdmin' => $request->user()->role === 'admin',
-        ]);
-    }
+Route::middleware(['auth', 'password.changed'])->group(function () {
 
-    public function create(): View
-    {
-        return view('admin.anti-bullying-education.form', [
-            'lesson' => null, 'categories' => self::CATEGORIES,
-        ]);
-    }
+    Route::get('/change-password', [PasswordChangeController::class, 'create'])
+        ->name('password.change');
 
-    public function store(Request $request): RedirectResponse
-    {
-        $data = $this->validated($request);
-        $lesson = AntiBullyingLesson::create($data + [
-            'status' => 'draft',
-            'created_by_user_id' => $request->user()->id,
-        ]);
-        $this->audit($request, $lesson, 'anti_bullying.lesson_created', [], [
-            'title' => $lesson->title, 'category' => $lesson->category, 'status' => $lesson->status,
-        ]);
+    Route::post('/change-password', [PasswordChangeController::class, 'store'])
+        ->name('password.change.store');
 
-        return redirect()->route('admin.anti-bullying-education.index')
-            ->with('success', 'Materi edukasi berhasil disimpan sebagai draf.');
-    }
+    Route::post('/logout', [LoginController::class, 'destroy'])
+        ->name('logout');
 
-    public function edit(AntiBullyingLesson $lesson): View
-    {
-        return view('admin.anti-bullying-education.form', [
-            'lesson' => $lesson, 'categories' => self::CATEGORIES,
-        ]);
-    }
+    Route::get('/dashboard', [DashboardController::class, 'redirectByRole'])
+        ->name('dashboard');
 
-    public function update(Request $request, AntiBullyingLesson $lesson): RedirectResponse
-    {
-        $data = $this->validated($request);
-        $old = $lesson->only(['title', 'category', 'target_grade', 'content', 'status']);
-        $lesson->fill($data);
-        $lesson->updated_by_user_id = $request->user()->id;
-        $lesson->save();
-        $this->audit($request, $lesson, 'anti_bullying.lesson_updated', $old,
-            $lesson->only(['title', 'category', 'target_grade', 'content', 'status']));
+    Route::middleware('role:admin,guru_bk')->group(function () {
+        Route::get('/admin/students', [StudentController::class, 'index'])
+            ->name('admin.students.index');
+        Route::get('/admin/students/{student}/placement', [StudentController::class, 'placementForm'])
+            ->whereNumber('student')->name('admin.students.placement');
+        Route::post('/admin/students/{student}/placement', [StudentController::class, 'storePlacement'])
+            ->whereNumber('student')->name('admin.students.placement.store');
+        Route::patch('/admin/students/{student}/placement/{history}/reason', [StudentController::class, 'updatePlacementReason'])
+            ->whereNumber('student')->whereNumber('history')->name('admin.students.placement.reason');
+    });
 
-        return redirect()->route('admin.anti-bullying-education.index')
-            ->with('success', 'Materi berhasil diperbarui.');
-    }
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/admin/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'adminIndex'])->name('admin.anti-bullying-education.index');
+        Route::get('/admin/edukasi-anti-bullying/tambah', [AntiBullyingEducationController::class, 'create'])->name('admin.anti-bullying-education.create');
+        Route::post('/admin/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'store'])->name('admin.anti-bullying-education.store');
+        Route::get('/admin/edukasi-anti-bullying/{lesson}/edit', [AntiBullyingEducationController::class, 'edit'])->whereNumber('lesson')->name('admin.anti-bullying-education.edit');
+        Route::put('/admin/edukasi-anti-bullying/{lesson}', [AntiBullyingEducationController::class, 'update'])->whereNumber('lesson')->name('admin.anti-bullying-education.update');
+        Route::patch('/admin/edukasi-anti-bullying/{lesson}/status', [AntiBullyingEducationController::class, 'toggleStatus'])->whereNumber('lesson')->name('admin.anti-bullying-education.status');
 
-    public function toggleStatus(Request $request, AntiBullyingLesson $lesson): RedirectResponse
-    {
-        $old = $lesson->status;
-        $lesson->status = $old === 'published' ? 'draft' : 'published';
-        $lesson->updated_by_user_id = $request->user()->id;
-        $lesson->save();
-        $this->audit($request, $lesson, 'anti_bullying.lesson_status_changed',
-            ['status' => $old], ['status' => $lesson->status]);
+        Route::get('/admin/pemantauan-pengaduan', [FormalComplaintController::class, 'adminMonitoringIndex'])->name('admin.complaints.monitoring');
+        Route::get('/admin/konsultasi', [ConsultationController::class, 'adminIndex'])->name('admin.consultations.index');
+        Route::get('/admin/pengaduan', [FormalComplaintController::class, 'adminIndex'])->name('admin.complaints.index');
+        Route::get('/admin/pengaduan/{complaint}/bukti', [FormalComplaintController::class, 'downloadEvidence'])->whereNumber('complaint')->name('admin.complaints.evidence');
+        Route::get('/admin/pengaduan/{complaint}/arsip', [FormalComplaintController::class, 'downloadCaseArchive'])->whereNumber('complaint')->name('admin.complaints.archive');
+        Route::get('/admin/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorShow'])->whereNumber('complaint')->name('admin.complaints.show');
+        Route::patch('/admin/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorUpdate'])->whereNumber('complaint')->name('admin.complaints.update');
+        Route::post('/admin/pengaduan/{complaint}/eskalasi', [FormalComplaintController::class, 'counselorEscalate'])->whereNumber('complaint')->name('admin.complaints.escalate');
+        Route::get('/admin/ruang-cerita/anonim', [StoryConversationController::class, 'adminAnonymousIndex'])->name('admin.stories.anonymous.index');
+        Route::post('/admin/ruang-cerita/{conversation}/identitas', [StoryConversationController::class, 'revealAnonymousIdentity'])->whereNumber('conversation')->name('admin.stories.identity.reveal');
+        Route::get('/admin/personnel', [PersonnelController::class, 'index'])
+            ->name('admin.personnel.index');
+        Route::patch('/admin/personnel/{user}/profile', [PersonnelController::class, 'updateProfile'])
+            ->whereNumber('user')->name('admin.personnel.profile.update');
+        Route::post('/admin/personnel/positions', [PersonnelController::class, 'storePosition'])
+            ->name('admin.personnel.positions.store');
+        Route::post('/admin/personnel/assignments', [PersonnelController::class, 'storeAssignment'])
+            ->name('admin.personnel.assignments.store');
+        Route::patch('/admin/personnel/assignments/{assignment}/end', [PersonnelController::class, 'endAssignment'])
+            ->whereNumber('assignment')->name('admin.personnel.assignments.end');
 
-        return back()->with('success', 'Status publikasi materi diperbarui.');
-    }
+        Route::get('/admin/academic-structure', [AcademicStructureController::class, 'index'])
+            ->name('admin.academic-structure.index');
+        Route::post('/admin/academic-years', [AcademicStructureController::class, 'storeYear'])
+            ->name('admin.academic-years.store');
+        Route::patch('/admin/academic-years/{academicYear}/activate', [AcademicStructureController::class, 'activateYear'])
+            ->whereNumber('academicYear')->name('admin.academic-years.activate');
+        Route::post('/admin/classes', [AcademicStructureController::class, 'storeClass'])
+            ->name('admin.classes.store');
+        Route::put('/admin/classes/{schoolClass}', [AcademicStructureController::class, 'updateClass'])
+            ->whereNumber('schoolClass')->name('admin.classes.update');
+        Route::patch('/admin/classes/{schoolClass}/status', [AcademicStructureController::class, 'toggleClassStatus'])
+            ->whereNumber('schoolClass')->name('admin.classes.status');
 
-    public function studentIndex(Request $request): View
-    {
-        $student = $request->user()->student;
-        $grade = $student?->classHistories()
-            ->where('status', 'active')
-            ->with('schoolClass')
-            ->latest('start_date')
-            ->first()?->schoolClass?->grade;
-        $lessons = AntiBullyingLesson::query()
-            ->where('status', 'published')
-            ->where(function ($query) use ($grade) {
-                $query->where('target_grade', 'all');
-                if ($grade) {
-                    $query->orWhere('target_grade', $grade);
-                }
-            })
-            ->latest()
-            ->get();
+        Route::get('/admin/staff-accounts', [StaffAccountController::class, 'index'])
+            ->name('admin.staff-accounts.index');
+        Route::get('/admin/staff-accounts/create', [StaffAccountController::class, 'create'])
+            ->name('admin.staff-accounts.create');
+        Route::post('/admin/staff-accounts', [StaffAccountController::class, 'store'])
+            ->name('admin.staff-accounts.store');
+        Route::get('/admin/staff-accounts/{user}/edit', [StaffAccountController::class, 'edit'])
+            ->whereNumber('user')->name('admin.staff-accounts.edit');
+        Route::put('/admin/staff-accounts/{user}', [StaffAccountController::class, 'update'])
+            ->whereNumber('user')->name('admin.staff-accounts.update');
+        Route::patch('/admin/staff-accounts/{user}/status', [StaffAccountController::class, 'toggleStatus'])
+            ->whereNumber('user')->name('admin.staff-accounts.status');
 
-        return view('student.anti-bullying-education.index', [
-            'lessons' => $lessons,
-            'categories' => self::CATEGORIES,
-        ]);
-    }
+        Route::get('/admin/students/create', [StudentController::class, 'create'])
+            ->name('admin.students.create');
+        Route::post('/admin/students', [StudentController::class, 'store'])
+            ->name('admin.students.store');
 
-    private function validated(Request $request): array
-    {
-        return $request->validate([
-            'title' => ['required', 'string', 'max:180'],
-            'category' => ['required', 'in:'.implode(',', array_keys(self::CATEGORIES))],
-            'target_grade' => ['required', 'in:all,VII,VIII,IX'],
-            'content' => ['required', 'string', 'min:30', 'max:30000'],
-        ]);
-    }
+        Route::get('/admin/students/import', [StudentController::class, 'importForm'])
+            ->name('admin.students.import');
+        Route::get('/admin/students/import/template', [StudentController::class, 'downloadTemplate'])
+            ->name('admin.students.import.template');
+        Route::post('/admin/students/import/preview', [StudentController::class, 'previewImport'])
+            ->name('admin.students.import.preview');
+        Route::post('/admin/students/import/confirm', [StudentController::class, 'confirmImport'])
+            ->name('admin.students.import.confirm');
+        Route::get('/admin/students/import/credentials', [StudentController::class, 'credentials'])
+            ->name('admin.students.import.credentials');
 
-    private function audit(Request $request, AntiBullyingLesson $lesson, string $event, array $old, array $new): void
-    {
-        AuditLog::create([
-            'actor_user_id' => $request->user()->id,
-            'event' => $event,
-            'subject_type' => AntiBullyingLesson::class,
-            'subject_id' => $lesson->id,
-            'old_values' => $old,
-            'new_values' => $new,
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-            'created_at' => now(),
-        ]);
-    }
-}
+        Route::get('/admin/dashboard', [DashboardController::class, 'admin'])
+            ->name('admin.dashboard');
+    });
+
+    Route::middleware('role:guru_bk')->group(function () {
+        Route::get('/guru-bk/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'adminIndex'])->name('guru-bk.anti-bullying-education.index');
+
+        Route::get('/guru-bk/pengaduan', [FormalComplaintController::class, 'counselorIndex'])->name('guru-bk.complaints.index');
+        Route::get('/guru-bk/pengaduan/{complaint}/bukti', [FormalComplaintController::class, 'downloadEvidence'])->whereNumber('complaint')->name('guru-bk.complaints.evidence');
+        Route::get('/guru-bk/pengaduan/{complaint}/arsip', [FormalComplaintController::class, 'downloadCaseArchive'])->whereNumber('complaint')->name('guru-bk.complaints.archive');
+        Route::get('/guru-bk/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorShow'])->whereNumber('complaint')->name('guru-bk.complaints.show');
+        Route::patch('/guru-bk/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorUpdate'])->whereNumber('complaint')->name('guru-bk.complaints.update');
+        Route::post('/guru-bk/pengaduan/{complaint}/eskalasi', [FormalComplaintController::class, 'counselorEscalate'])->whereNumber('complaint')->name('guru-bk.complaints.escalate');
+        Route::get('/guru-bk/konsultasi', [ConsultationController::class, 'counselorIndex'])->name('guru-bk.consultations.index');
+        Route::post('/guru-bk/konsultasi/{consultation}/tanggapan', [ConsultationController::class, 'counselorRespond'])->whereNumber('consultation')->name('guru-bk.consultations.respond');
+        Route::get('/guru-bk/ruang-cerita', [StoryConversationController::class, 'counselorIndex'])->name('guru-bk.stories.index');
+        Route::get('/guru-bk/ruang-cerita/{conversation}', [StoryConversationController::class, 'counselorShow'])->whereNumber('conversation')->name('guru-bk.stories.show');
+        Route::post('/guru-bk/ruang-cerita/{conversation}/pesan', [StoryConversationController::class, 'counselorReply'])->whereNumber('conversation')->name('guru-bk.stories.reply');
+        Route::post('/guru-bk/ruang-cerita/{conversation}/tutup', [StoryConversationController::class, 'counselorClose'])->whereNumber('conversation')->name('guru-bk.stories.close');
+        Route::get('/guru-bk/dashboard', [DashboardController::class, 'guruBK'])
+            ->name('guru-bk.dashboard');
+    });
+
+    Route::middleware('role:student')->group(function () {
+        Route::get('/murid/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'studentIndex'])->name('student.anti-bullying-education.index');
+        Route::get('/murid/pengaduan', [FormalComplaintController::class, 'studentIndex'])->name('student.complaints.index');
+        Route::post('/murid/pengaduan', [FormalComplaintController::class, 'studentStore'])->name('student.complaints.store');
+        Route::get('/murid/konsultasi', [ConsultationController::class, 'studentIndex'])->name('student.consultations.index');
+        Route::post('/murid/konsultasi', [ConsultationController::class, 'studentStore'])->name('student.consultations.store');
+        Route::get('/murid/ruang-cerita', [StoryConversationController::class, 'studentIndex'])->name('student.stories.index');
+        Route::post('/murid/ruang-cerita', [StoryConversationController::class, 'studentStore'])->name('student.stories.store');
+        Route::get('/murid/ruang-cerita/{conversation}', [StoryConversationController::class, 'studentShow'])->whereNumber('conversation')->name('student.stories.show');
+        Route::post('/murid/ruang-cerita/{conversation}/pesan', [StoryConversationController::class, 'studentReply'])->whereNumber('conversation')->name('student.stories.reply');
+        Route::get('/murid/dashboard', [DashboardController::class, 'student'])
+            ->name('student.dashboard');
+    });
+
+    Route::middleware('role:principal')->group(function () {
+        Route::get('/kepala-sekolah/pengaduan/{complaint}/bukti', [FormalComplaintController::class, 'downloadEvidence'])->whereNumber('complaint')->name('principal.complaints.evidence');
+        Route::get('/kepala-sekolah/pengaduan', [FormalComplaintController::class, 'principalIndex'])->name('principal.complaints.index');
+        Route::post('/kepala-sekolah/pengaduan/{complaint}/tim', [FormalComplaintController::class, 'principalAssignTeam'])->whereNumber('complaint')->name('principal.complaints.team.assign');
+        Route::get('/kepala-sekolah/dashboard', [DashboardController::class, 'principal'])
+            ->name('principal.dashboard');
+    });
+
+    Route::middleware('role:anti_bullying')->group(function () {
+        Route::get('/anti-bullying/kasus/{complaint}/bukti', [FormalComplaintController::class, 'downloadEvidence'])->whereNumber('complaint')->name('anti-bullying.complaints.evidence');
+        Route::get('/anti-bullying/kasus', [FormalComplaintController::class, 'antiBullyingIndex'])->name('anti-bullying.complaints.index');
+        Route::patch('/anti-bullying/penugasan/{assignment}', [FormalComplaintController::class, 'antiBullyingUpdate'])->whereNumber('assignment')->name('anti-bullying.complaints.update');
+        Route::get('/anti-bullying/dashboard', [DashboardController::class, 'antiBullying'])
+            ->name('anti-bullying.dashboard');
+    });
+});
