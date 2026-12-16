@@ -21,11 +21,12 @@ class AntiBullyingEducationController extends Controller
 
     public function adminIndex(Request $request): View
     {
-        abort_unless($request->user()->status === 'approved', 403);
+        abort_unless($request->user()->status === 'approved' && in_array($request->user()->role, ['admin', 'guru_bk'], true), 403);
 
         return view('admin.anti-bullying-education.index', [
             'lessons' => AntiBullyingLesson::query()->with('creator')->latest()->paginate(15),
             'categories' => self::CATEGORIES,
+            'isAdmin' => $request->user()->role === 'admin',
         ]);
     }
 
