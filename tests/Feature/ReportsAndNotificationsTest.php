@@ -39,7 +39,7 @@ class ReportsAndNotificationsTest extends TestCase
 
         $export = $this->actingAs($admin)->get(route('admin.reports.export'));
         $export->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
-        $this->assertStringContainsString('Pengaduan formal', $export->getContent());
+        $this->assertStringContainsString('Pengaduan formal', $export->streamedContent());
         $this->assertStringContainsString('Catatan privasi', $export->getContent());
         $this->assertStringNotContainsString('description', $export->getContent());
     }
