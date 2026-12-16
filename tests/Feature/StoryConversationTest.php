@@ -246,6 +246,34 @@ class StoryConversationTest extends TestCase
         $this->assertDatabaseCount('story_identity_access_logs', 0);
     }
 
+    public function test_inactive_counselor_cannot_view_reply_to_or_close_an_assigned_story(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-inactive-assigned');
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+
+        $counselor->staffProfile->update(['employment_status' => 'inactive']);
+
+        $this->actingAs($counselor)->get(route('guru-bk.stories.show', $conversation))
+            ->assertNotFound();
+
+        $this->actingAs($counselor)->post(route('guru-bk.stories.reply', $conversation), [
+            'message' => 'Balasan oleh petugas yang sudah tidak aktif.',
+        ])->assertNotFound();
+
+        $this->actingAs($counselor)->post(route('guru-bk.stories.close', $conversation), [
+            'closing_note' => 'Penutupan oleh petugas yang sudah tidak aktif.',
+        ])->assertNotFound();
+
+        $this->assertDatabaseCount('story_messages', 0);
+        $this->assertNull($conversation->fresh()->closed_at);
+    }
+
     public function test_inactive_counselor_cannot_be_selected_for_new_story(): void
     {
         $student = $this->student();
