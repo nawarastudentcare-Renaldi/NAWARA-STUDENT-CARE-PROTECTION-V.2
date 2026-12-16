@@ -112,6 +112,59 @@ class StoryConversationTest extends TestCase
             ->assertDontSee($student->name);
     }
 
+
+    public function test_only_admin_can_reveal_anonymous_identity_and_access_is_audited(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-identity');
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+
+        $this->actingAs($counselor)->post(route('admin.stories.identity.reveal', $conversation), [
+            'reason' => 'Perlu pemeriksaan keselamatan murid.',
+        ])->assertForbidden();
+
+        $admin = $this->user('admin', 'admin-identity');
+        $this->actingAs($admin)->post(route('admin.stories.identity.reveal', $conversation), [
+            'reason' => 'Perlu pemeriksaan keselamatan murid.',
+        ])->assertOk()->assertSee($student->name);
+
+        $this->assertDatabaseHas('story_identity_access_logs', [
+            'story_conversation_id' => $conversation->id,
+            'accessed_by_user_id' => $admin->id,
+            'reason' => 'Perlu pemeriksaan keselamatan murid.',
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'event' => 'story.identity_revealed',
+            'actor_user_id' => $admin->id,
+            'subject_id' => $conversation->id,
+        ]);
+    }
+
+    public function test_admin_cannot_reveal_identity_without_a_specific_reason(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-identity-reason');
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+        $admin = $this->user('admin', 'admin-no-reason');
+
+        $this->actingAs($admin)->from(route('admin.stories.anonymous.index'))
+            ->post(route('admin.stories.identity.reveal', $conversation), [
+                'reason' => 'Urgent',
+            ])->assertSessionHasErrors('reason');
+
+        $this->assertDatabaseCount('story_identity_access_logs', 0);
+    }
+
     public function test_inactive_counselor_cannot_be_selected_for_new_story(): void
     {
         $student = $this->student();
