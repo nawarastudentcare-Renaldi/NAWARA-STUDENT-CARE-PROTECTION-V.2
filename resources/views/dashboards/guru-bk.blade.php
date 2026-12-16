@@ -50,6 +50,7 @@
         <h2>Dashboard Guru BK</h2>
         <p>Selamat datang, {{ auth()->user()->name }}.</p>
         <p>Panel layanan Bimbingan dan Konseling SMP Islam Al Azhar 52 Bengkulu.</p>
+        <p><a href="{{ route('guru-bk.stories.index') }}" style="display:inline-block;background:#D9B64F;color:#102855;padding:12px 18px;border-radius:7px;text-decoration:none">Ruang Cerita Masuk</a></p>
         <p><a href="{{ route('admin.students.index') }}" style="display:inline-block;background:#102855;color:#fff;padding:12px 18px;border-radius:7px;text-decoration:none">Data Murid & Penempatan Kelas</a></p>
 
         <form method="POST" action="{{ route('logout') }}">
