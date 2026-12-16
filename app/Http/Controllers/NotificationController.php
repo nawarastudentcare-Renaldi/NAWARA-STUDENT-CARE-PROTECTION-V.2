@@ -27,8 +27,8 @@ class NotificationController extends Controller
             $item->markAsRead();
         }
 
-        $url = $item->data['url'] ?? route('notifications.index');
-        $allowed = str_starts_with($url, '/') && !str_starts_with($url, '//');
+        $url = $item->data['url'] ?? '';
+        $allowed = is_string($url) && str_starts_with($url, '/') && !str_starts_with($url, '//');
 
         return redirect($allowed ? $url : route('notifications.index'));
     }
