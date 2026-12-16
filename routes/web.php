@@ -52,6 +52,13 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/admin/students', [StudentController::class, 'store'])
             ->name('admin.students.store');
 
+        Route::get('/admin/students/{student}/placement', [StudentController::class, 'placementForm'])
+            ->whereNumber('student')->name('admin.students.placement');
+        Route::post('/admin/students/{student}/placement', [StudentController::class, 'storePlacement'])
+            ->whereNumber('student')->name('admin.students.placement.store');
+        Route::patch('/admin/students/{student}/placement/{history}/reason', [StudentController::class, 'updatePlacementReason'])
+            ->whereNumber('student')->whereNumber('history')->name('admin.students.placement.reason');
+
         Route::get('/admin/students/import', [StudentController::class, 'importForm'])
             ->name('admin.students.import');
         Route::get('/admin/students/import/template', [StudentController::class, 'downloadTemplate'])
