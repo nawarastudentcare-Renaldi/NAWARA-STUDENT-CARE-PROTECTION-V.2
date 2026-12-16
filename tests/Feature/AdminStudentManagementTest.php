@@ -141,4 +141,60 @@ class AdminStudentManagementTest extends TestCase
 
         $this->assertDatabaseMissing('users', ['username' => 'murid_kedua']);
     }
+
+    public function test_admin_can_preview_and_confirm_csv_import_with_one_time_credentials(): void
+    {
+        $admin = $this->makeUser('admin');
+        $this->makeClass('bilingual', 40);
+
+        $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\\n"
+            . "Murid Impor;NIS-CSV-01;murid_csv01;L;2013-05-10;bilingual;VII B;2026/2027\\n";
+
+        $response = $this->actingAs($admin)
+            ->post(route('admin.students.import.preview'), [
+                'file' => UploadedFile::fake()->createWithContent('murid.csv', $csv),
+            ]);
+
+        $response->assertOk()->assertViewHas('validCount', 1)->assertViewHas('invalidCount', 0);
+        $this->assertDatabaseMissing('students', ['nis' => 'NIS-CSV-01']);
+
+        $this->post(route('admin.students.import.confirm'))
+            ->assertRedirect(route('admin.students.import.credentials'));
+
+        $student = Student::where('nis', 'NIS-CSV-01')->firstOrFail();
+        $user = $student->user;
+
+        $this->assertSame('approved', $user->status);
+        $this->assertTrue($user->must_change_password);
+        $this->assertSame('import', $student->classHistories()->firstOrFail()->placement_method);
+        $this->assertDatabaseHas('audit_logs', [
+            'event' => 'student.imported',
+            'subject_id' => $student->id,
+        ]);
+
+        $this->get(route('admin.students.import.credentials'))
+            ->assertOk()
+            ->assertSee('murid_csv01')
+            ->assertSee('Kata Sandi Awal');
+    }
+
+    public function test_import_preview_rejects_duplicate_nis_inside_file(): void
+    {
+        $admin = $this->makeUser('admin');
+        $this->makeClass('bilingual', 40);
+
+        $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\\n"
+            . "Murid Satu;NIS-DUP-01;murid_satu;L;;bilingual;VII B;2026/2027\\n"
+            . "Murid Dua;NIS-DUP-01;murid_dua;P;;bilingual;VII B;2026/2027\\n";
+
+        $this->actingAs($admin)
+            ->post(route('admin.students.import.preview'), [
+                'file' => UploadedFile::fake()->createWithContent('murid.csv', $csv),
+            ])
+            ->assertOk()
+            ->assertViewHas('invalidCount', 1);
+
+        $this->assertDatabaseCount('students', 0);
+    }
+
 }
