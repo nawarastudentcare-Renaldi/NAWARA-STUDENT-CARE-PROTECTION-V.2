@@ -273,11 +273,11 @@ class FormalComplaintTest extends TestCase
     {
         $principal = $this->user('principal', 'principal-inactive-case');
         $principal->forceFill(['status' => 'inactive'])->save();
-        $this->actingAs($principal)->get(route('principal.complaints.index'))->assertForbidden();
+        $this->actingAs($principal)->get(route('principal.complaints.index'))->assertUnauthorized();
 
         $member = $this->staff('anti_bullying', 'team-inactive-case');
         $member->forceFill(['status' => 'inactive'])->save();
-        $this->actingAs($member)->get(route('anti-bullying.complaints.index'))->assertForbidden();
+        $this->actingAs($member)->get(route('anti-bullying.complaints.index'))->assertUnauthorized();
     }
 
     public function test_admin_cannot_open_complaints_assigned_to_another_handler(): void
