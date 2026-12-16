@@ -1,16 +1,16 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Models\\AuditLog;
-use App\\Models\\StaffProfile;
-use App\\Models\\StoryConversation;
-use App\\Models\\StoryMessage;
-use App\\Models\\User;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\View\\View;
+use App\Models\AuditLog;
+use App\Models\StaffProfile;
+use App\Models\StoryConversation;
+use App\Models\StoryMessage;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class StoryConversationController extends Controller
 {
@@ -54,14 +54,14 @@ class StoryConversationController extends Controller
             ->firstOrFail();
 
         $conversation = DB::transaction(function () use ($request, $student, $counselor, $data) {
-            $conversation = StoryConversation::query()->create([
+            $conversation = StoryConversation::query()->forceCreate([
                 'student_id' => $student->id,
                 'counselor_staff_profile_id' => $counselor->id,
                 'is_anonymous' => (bool) $data['is_anonymous'],
                 'status' => 'waiting_response',
             ]);
 
-            $conversation->messages()->create([
+            StoryMessage::query()->create([
                 'sender_user_id' => $request->user()->id,
                 'message' => $data['message'],
             ]);
