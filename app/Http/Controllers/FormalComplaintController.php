@@ -439,16 +439,26 @@ class FormalComplaintController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $complaint, $data) {
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless(
+                $actor->role === UserRole::Principal->value
+                && $actor->status === 'approved',
+                403
+            );
+
             $locked = FormalComplaint::query()->lockForUpdate()->findOrFail($complaint->id);
-            abort_unless($locked->status === 'escalated', 403);
+            abort_unless($locked->status === 'escalated' && $locked->escalated_at !== null, 403);
 
             $profiles = StaffProfile::query()
                 ->whereIn('id', $data['staff_profile_ids'])
-                ->where('employment_status', 'active')
-                ->whereHas('user', fn ($q) => $q
-                    ->where('role', UserRole::AntiBullying->value)
-                    ->where('status', 'approved'))
-                ->get();
+                ->lockForUpdate()
+                ->get()
+                ->filter(fn (StaffProfile $profile) => $profile->employment_status === 'active'
+                    && $profile->user()
+                        ->where('role', UserRole::AntiBullying->value)
+                        ->where('status', 'approved')
+                        ->exists())
+                ->values();
 
             abort_unless($profiles->count() === count($data['staff_profile_ids']), 422);
 
