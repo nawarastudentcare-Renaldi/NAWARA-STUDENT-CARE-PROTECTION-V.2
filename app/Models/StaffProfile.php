@@ -14,6 +14,7 @@ class StaffProfile extends Model
         'gender',
         'phone',
         'join_date',
+        'employment_status',
 
     ];
 
