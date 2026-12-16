@@ -20,7 +20,7 @@ class PersonnelController extends Controller
 
     public function index(): View
     {
-        $staff = User::query()->with(['staffProfile.assignments' => fn ($query) => $query->whereNull('end_date')->with('staffPosition')])
+        $staff = User::query()->with(['staffProfile.assignments' => fn ($query) => $query->with('staffPosition')->orderByDesc('start_date')])
             ->whereIn('role', self::STAFF_ROLES)->orderBy('name')->get();
         $positions = StaffPosition::query()->where('is_active', true)->orderBy('name')->get();
 
