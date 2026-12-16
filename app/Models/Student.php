@@ -22,6 +22,7 @@ class Student extends Model
             'date_of_birth' => 'date',
             'alumni_at' => 'datetime',
             'alumni_retention_expires_at' => 'datetime',
+            'alumni_archived_at' => 'datetime',
         ];
     }
 
