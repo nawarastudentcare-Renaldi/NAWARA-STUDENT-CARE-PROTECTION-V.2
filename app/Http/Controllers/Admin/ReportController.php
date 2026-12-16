@@ -95,12 +95,29 @@ class ReportController extends Controller
         return response()->streamDownload(function () use ($summary, $filters) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Laporan NAWARA', 'Nilai'], ';');
-            fputcsv($out, ['Periode mulai', $filters['date_from'] ?? 'Semua'], ';');
-            fputcsv($out, ['Periode akhir', $filters['date_to'] ?? 'Semua'], ';');
-            foreach ($summary as $key => $value) {
-                fputcsv($out, [$key, is_array($value) ? json_encode($value, JSON_UNESCAPED_UNICODE) : $value], ';');
+            fputcsv($out, ['Laporan & Rekapitulasi NAWARA', 'Jumlah / Keterangan'], ';');
+            fputcsv($out, ['Periode mulai', $filters['date_from'] ?? 'Semua tanggal'], ';');
+            fputcsv($out, ['Periode akhir', $filters['date_to'] ?? 'Semua tanggal'], ';');
+            fputcsv($out, ['Tanggal ekspor', now()->format('d-m-Y H:i:s')], ';');
+            fputcsv($out, ['Pengaduan formal', $summary['complaint_total']], ';');
+            foreach ($summary['complaint_statuses'] as $status => $total) {
+                fputcsv($out, ['  Status pengaduan - ' . str_replace('_', ' ', ucfirst($status)), $total], ';');
             }
+            fputcsv($out, ['Konsultasi BK', $summary['consultation_total']], ';');
+            foreach ($summary['consultation_statuses'] as $status => $total) {
+                fputcsv($out, ['  Status konsultasi - ' . ucfirst($status), $total], ';');
+            }
+            fputcsv($out, ['Ruang Cerita (jumlah percakapan)', $summary['story_total']], ';');
+            foreach ($summary['story_statuses'] as $status => $total) {
+                fputcsv($out, ['  Status Ruang Cerita - ' . str_replace('_', ' ', ucfirst($status)), $total], ';');
+            }
+            fputcsv($out, ['Percobaan kuis edukasi anti-bullying', $summary['quiz_attempts']], ';');
+            fputcsv($out, ['Rata-rata skor kuis', $summary['quiz_average']], ';');
+            fputcsv($out, ['Catatan pelanggaran aktif pada periode', $summary['violation_records']], ';');
+            fputcsv($out, ['Total poin pelanggaran aktif pada periode', $summary['active_violation_points']], ';');
+            fputcsv($out, ['Skorsing yang sedang berlangsung saat ekspor', $summary['active_suspensions']], ';');
+            fputcsv($out, [], ';');
+            fputcsv($out, ['Catatan privasi', 'Ekspor hanya berisi rekapitulasi. Isi cerita, identitas anonim, uraian kasus, identitas murid, dan catatan internal tidak disertakan.'], ';');
             fclose($out);
         }, 'laporan-ringkasan-nawara-' . now()->format('Ymd-His') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
