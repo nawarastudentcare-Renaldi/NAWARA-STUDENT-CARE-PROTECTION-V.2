@@ -11,6 +11,7 @@ class Student extends Model
     protected $fillable = [
 
 
+        'nis',
         'gender',
         'date_of_birth',
         'program',
