@@ -194,6 +194,46 @@ class StoryConversationTest extends TestCase
         $this->assertNull($conversation->fresh()->closed_at);
     }
 
+    public function test_admin_can_read_all_story_messages_without_automatically_revealing_anonymous_identity(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-admin-story-read');
+        $admin = $this->user('admin', 'admin-story-read');
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+        StoryMessage::query()->forceCreate([
+            'story_conversation_id' => $conversation->id,
+            'sender_user_id' => $student->id,
+            'message' => 'ISI CERITA ANONIM YANG HANYA BOLEH DIBACA PETUGAS.',
+        ]);
+        StoryMessage::query()->forceCreate([
+            'story_conversation_id' => $conversation->id,
+            'sender_user_id' => $counselor->id,
+            'message' => 'Saya siap membantu dan mendengarkan.',
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.stories.show', $conversation))
+            ->assertOk()
+            ->assertSee('ISI CERITA ANONIM YANG HANYA BOLEH DIBACA PETUGAS.')
+            ->assertSee('Saya siap membantu dan mendengarkan.')
+            ->assertSee('Murid Anonim')
+            ->assertDontSee($student->name);
+
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $admin->id,
+            'event' => 'story.admin_viewed',
+            'subject_id' => $conversation->id,
+        ]);
+        $this->assertDatabaseMissing('story_identity_access_logs', [
+            'accessed_by_user_id' => $admin->id,
+            'story_conversation_id' => $conversation->id,
+        ]);
+    }
+
     public function test_only_admin_can_reveal_anonymous_identity_and_access_is_audited(): void
     {
         $student = $this->student();
