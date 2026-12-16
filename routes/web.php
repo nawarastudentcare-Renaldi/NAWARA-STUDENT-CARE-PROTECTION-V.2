@@ -42,6 +42,13 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         ->name('dashboard');
 
     Route::middleware('role:admin,guru_bk')->group(function () {
+        Route::get('/pembinaan/pelanggaran', [StudentDisciplineController::class, 'index'])->name('staff.discipline.index');
+        Route::get('/pembinaan/pelanggaran/{student}', [StudentDisciplineController::class, 'show'])->whereNumber('student')->name('staff.discipline.show');
+        Route::post('/pembinaan/pelanggaran/{student}', [StudentDisciplineController::class, 'storeViolation'])->whereNumber('student')->name('staff.discipline.violations.store');
+        Route::patch('/pembinaan/pelanggaran/{student}/catatan/{violation}/batalkan', [StudentDisciplineController::class, 'revokeViolation'])->whereNumber('student')->whereNumber('violation')->name('staff.discipline.violations.revoke');
+        Route::post('/pembinaan/pelanggaran/{student}/skorsing', [StudentDisciplineController::class, 'storeSuspension'])->whereNumber('student')->name('staff.discipline.suspensions.store');
+        Route::patch('/pembinaan/pelanggaran/{student}/skorsing/{suspension}/batalkan', [StudentDisciplineController::class, 'cancelSuspension'])->whereNumber('student')->whereNumber('suspension')->name('staff.discipline.suspensions.cancel');
+        Route::patch('/pembinaan/skorsing/{suspension}/tugas/{task}/periksa', [StudentDisciplineController::class, 'reviewTask'])->whereNumber('suspension')->whereNumber('task')->name('staff.discipline.tasks.review');
         Route::get('/admin/students', [StudentController::class, 'index'])
             ->name('admin.students.index');
         Route::get('/admin/students/{student}/placement', [StudentController::class, 'placementForm'])
@@ -149,6 +156,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:student')->group(function () {
+        Route::get('/murid/tugas-skorsing', [StudentDisciplineController::class, 'studentTasks'])->name('student.suspension-tasks.index');
+        Route::post('/murid/tugas-skorsing/{task}', [StudentDisciplineController::class, 'submitTask'])->whereNumber('task')->name('student.suspension-tasks.submit');
         Route::get('/murid/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'studentIndex'])->name('student.anti-bullying-education.index');
         Route::get('/murid/edukasi-anti-bullying/kuis', [AntiBullyingEducationController::class, 'quiz'])->name('student.anti-bullying-education.quiz');
         Route::post('/murid/edukasi-anti-bullying/kuis', [AntiBullyingEducationController::class, 'submitQuiz'])->name('student.anti-bullying-education.quiz.submit');
