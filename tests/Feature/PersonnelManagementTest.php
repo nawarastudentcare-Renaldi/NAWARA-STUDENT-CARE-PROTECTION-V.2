@@ -147,6 +147,27 @@ class PersonnelManagementTest extends TestCase
         $this->assertSame('2026-12-16', $audit->new_values['end_date']);
     }
 
+
+    public function test_personnel_with_inactive_employment_status_cannot_receive_assignment(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-inactive-personnel');
+        $staff = $this->makeUser('guru_bk', 'bk-inactive-personnel');
+        $staff->staffProfile()->create(['employment_status' => 'leave']);
+        $position = StaffPosition::create([
+            'name' => 'Petugas Cuti',
+            'code' => 'petugas_cuti',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.personnel.assignments.store'), [
+            'user_id' => $staff->id,
+            'staff_position_id' => $position->id,
+            'start_date' => '2026-12-16',
+        ])->assertStatus(422);
+
+        $this->assertDatabaseCount('staff_assignments', 0);
+    }
+
     public function test_assignment_rejects_non_staff_users(): void
     {
         $admin = $this->makeUser('admin', 'admin-reject');
