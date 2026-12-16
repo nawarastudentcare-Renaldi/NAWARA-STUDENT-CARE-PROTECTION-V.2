@@ -67,7 +67,7 @@ class StudentController extends Controller
                 abort(422, 'Program murid harus sama dengan program kelas.');
             }
 
-            if ($class->capacity > SchoolClass::MAX_CAPACITY || $class->activeStudentCount() >= SchoolClass::MAX_CAPACITY) {
+            if ($class->capacity > SchoolClass::MAX_CAPACITY || $class->activeStudentCount() >= min((int) $class->capacity, SchoolClass::MAX_CAPACITY)) {
                 abort(422, 'Kelas sudah mencapai batas maksimum 40 murid.');
             }
 
