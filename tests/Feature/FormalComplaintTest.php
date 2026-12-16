@@ -320,7 +320,7 @@ class FormalComplaintTest extends TestCase
         $this->actingAs($member)->get(route('anti-bullying.complaints.index'))->assertUnauthorized();
     }
 
-    public function test_admin_cannot_open_complaints_assigned_to_another_handler(): void
+    public function test_admin_can_open_and_export_complaints_assigned_to_another_handler(): void
     {
         $student = $this->student('student-private-case');
         $admin = $this->user('admin', 'admin-not-assigned');
@@ -341,7 +341,7 @@ class FormalComplaintTest extends TestCase
     }
 
 
-    public function test_private_evidence_is_downloadable_only_by_assigned_case_handler(): void
+    public function test_admin_and_assigned_handler_can_download_private_evidence(): void
     {
         Storage::fake('local');
         $student = $this->student('murid-private-evidence');
@@ -425,7 +425,9 @@ class FormalComplaintTest extends TestCase
             ->assertSee('Perkembangan Tim Anti-Bullying')
             ->assertSee('Pendampingan awal telah dilakukan');
 
-        $this->actingAs($admin)->get(route('admin.complaints.show', $complaint))->assertForbidden();
+        $this->actingAs($admin)->get(route('admin.complaints.show', $complaint))
+            ->assertOk()
+            ->assertSee('Mode pemantauan Admin');
         $this->actingAs($admin)->post(route('principal.complaints.team.assign', $complaint), [
             'staff_profile_ids' => [$teamMember->staffProfile->id],
         ])->assertForbidden();
