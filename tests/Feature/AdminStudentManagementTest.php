@@ -82,11 +82,11 @@ class AdminStudentManagementTest extends TestCase
         $this->assertArrayNotHasKey('initial_password', $audit->new_values);
     }
 
-    public function test_non_admin_cannot_access_student_management(): void
+    public function test_guru_bk_can_access_student_list_but_not_admin_student_creation(): void
     {
-        $this->actingAs($this->makeUser('guru_bk'))
-            ->get(route('admin.students.index'))
-            ->assertForbidden();
+        $bk = $this->makeUser('guru_bk');
+        $this->actingAs($bk)->get(route('admin.students.index'))->assertOk();
+        $this->post(route('admin.students.store'), [])->assertForbidden();
     }
 
     public function test_student_program_must_match_selected_class_program(): void
