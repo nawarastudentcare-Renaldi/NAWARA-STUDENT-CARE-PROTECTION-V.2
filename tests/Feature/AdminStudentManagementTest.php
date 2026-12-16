@@ -431,7 +431,7 @@ class AdminStudentManagementTest extends TestCase
         $this->assertNotNull($student->alumni_archived_at);
         $this->assertDatabaseHas('students', ['id' => $student->id, 'nis' => 'NIS-ALUMNI-EXPIRED']);
         $this->assertDatabaseHas('student_class_histories', ['id' => $history->id]);
-        $this->assertDatabaseHas('users', ['id' => $studentUser->id, 'status' => 'approved']);
+        $this->assertDatabaseHas('users', ['id' => $studentUser->id, 'status' => 'inactive']);
         $this->assertDatabaseHas('audit_logs', [
             'event' => 'student.alumni_archived',
             'subject_type' => Student::class,
