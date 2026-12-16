@@ -31,6 +31,15 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'redirectByRole'])
         ->name('dashboard');
 
+    Route::middleware('role:admin,guru_bk')->group(function () {
+        Route::get('/admin/students/{student}/placement', [StudentController::class, 'placementForm'])
+            ->whereNumber('student')->name('admin.students.placement');
+        Route::post('/admin/students/{student}/placement', [StudentController::class, 'storePlacement'])
+            ->whereNumber('student')->name('admin.students.placement.store');
+        Route::patch('/admin/students/{student}/placement/{history}/reason', [StudentController::class, 'updatePlacementReason'])
+            ->whereNumber('student')->whereNumber('history')->name('admin.students.placement.reason');
+    });
+
     Route::middleware('role:admin')->group(function () {
         Route::get('/admin/staff-accounts', [StaffAccountController::class, 'index'])
             ->name('admin.staff-accounts.index');
@@ -51,13 +60,6 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             ->name('admin.students.create');
         Route::post('/admin/students', [StudentController::class, 'store'])
             ->name('admin.students.store');
-
-        Route::get('/admin/students/{student}/placement', [StudentController::class, 'placementForm'])
-            ->whereNumber('student')->name('admin.students.placement');
-        Route::post('/admin/students/{student}/placement', [StudentController::class, 'storePlacement'])
-            ->whereNumber('student')->name('admin.students.placement.store');
-        Route::patch('/admin/students/{student}/placement/{history}/reason', [StudentController::class, 'updatePlacementReason'])
-            ->whereNumber('student')->whereNumber('history')->name('admin.students.placement.reason');
 
         Route::get('/admin/students/import', [StudentController::class, 'importForm'])
             ->name('admin.students.import');
