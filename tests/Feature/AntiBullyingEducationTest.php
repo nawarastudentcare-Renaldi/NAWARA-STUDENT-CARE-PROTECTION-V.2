@@ -38,7 +38,7 @@ class AntiBullyingEducationTest extends TestCase
             'category' => 'dampak',
             'target_grade' => 'all',
             'content' => 'Perundungan dapat membuat korban merasa takut, kehilangan rasa aman, dan kesulitan mengikuti kegiatan belajar.',
-        ])->assertRedirect(route('guru-bk.anti-bullying-education.index'));
+         ] )->assertRedirect(route('admin.anti-bullying-education.index'));
 
         $lesson = AntiBullyingLesson::firstOrFail();
         $this->assertSame('draft', $lesson->status);
@@ -165,7 +165,7 @@ class AntiBullyingEducationTest extends TestCase
             'category' => 'pencegahan',
             'target_grade' => 'all',
             'content' => 'Guru BK membantu murid mengenali perundungan, mencari bantuan, dan membangun lingkungan sekolah yang aman.',
-        ])->assertRedirect(route('admin.anti-bullying-education.index'));
+         ] )->assertRedirect(route('guru-bk.anti-bullying-education.index'));
 
         $lesson = AntiBullyingLesson::where('title', 'Materi Peran Guru BK')->firstOrFail();
         $this->assertSame($bk->id, $lesson->created_by_user_id);
