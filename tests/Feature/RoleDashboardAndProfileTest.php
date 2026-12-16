@@ -41,7 +41,7 @@ class RoleDashboardAndProfileTest extends TestCase
                 ->assertOk()
                 ->assertSee('NAWARA')
                 ->assertSee('Profil Akun')
-                ->assertSee('Laporan & Rekapitulasi', false);
+                ;
         }
     }
 
@@ -72,4 +72,18 @@ class RoleDashboardAndProfileTest extends TestCase
 
         $this->actingAs($user)->get(route('profile.show'))->assertForbidden();
     }
+
+    public function test_admin_and_guru_bk_dashboards_show_report_navigation(): void
+    {
+        foreach (['admin', 'guru_bk'] as $role) {
+            $user = $this->makeUser($role, 'report-nav-' . $role);
+
+            $this->actingAs($user)
+                ->get(route($role === 'admin' ? 'admin.dashboard' : 'guru-bk.dashboard'))
+                ->assertOk()
+                ->assertSee('Laporan &amp; Rekapitulasi');
+        }
+    }
+
+
 }
