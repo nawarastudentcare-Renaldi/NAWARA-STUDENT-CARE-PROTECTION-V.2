@@ -51,7 +51,9 @@
         <p>Selamat datang, {{ auth()->user()->name }}.</p>
         <p>Panel penanganan kasus yang ditugaskan kepada Tim Anti-Bullying.</p>
 
-        <p><a href="{{ route('anti-bullying.complaints.index') }}" style="display:inline-block;background:#D9B64F;color:#102855;padding:12px 18px;border-radius:7px;text-decoration:none">Kasus yang Ditugaskan</a></p>\n\n        <form method="POST" action="{{ route('logout') }}">
+        <p><a href="{{ route('anti-bullying.complaints.index') }}" style="display:inline-block;background:#D9B64F;color:#102855;padding:12px 18px;border-radius:7px;text-decoration:none">Kasus yang Ditugaskan</a></p>
+
+        <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button type="submit">Keluar</button>
         </form>
