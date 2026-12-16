@@ -236,6 +236,7 @@
                 <a class="nav-link" href="{{ route('admin.complaints.monitoring') }}">Pemantauan Semua Pengaduan</a>
                 <a class="nav-link" href="{{ route('admin.complaints.index') }}">Pengaduan yang Ditugaskan</a>
                 <a class="nav-link" href="{{ route('admin.consultations.index') }}">Pemantauan Konsultasi</a>
+                <a class="nav-link" href="{{ route('admin.anti-bullying-education.index') }}">Edukasi Anti-Bullying</a>
                 <a class="nav-link" href="#audit">Riwayat Audit</a>
             </nav>
 
@@ -310,6 +311,12 @@
                     <h3>Penanganan Pengaduan Ditugaskan</h3>
                     <p>Admin dapat menjalankan fungsi petugas pengganti hanya untuk kasus yang sah ditugaskan kepadanya.</p>
                     <a class="status" style="text-decoration:none" href="{{ route('admin.complaints.index') }}">Buka Kasus Ditugaskan →</a>
+                </section>
+
+                <section class="module" id="edukasi-anti-bullying">
+                    <h3>Edukasi Anti-Bullying</h3>
+                    <p>Kelola materi pencegahan, dampak perundungan, studi pembelajaran, dan edukasi untuk murid.</p>
+                    <a class="status" style="text-decoration:none" href="{{ route('admin.anti-bullying-education.index') }}">Buka Edukasi Anti-Bullying →</a>
                 </section>
 
                 <section class="module" id="audit">
