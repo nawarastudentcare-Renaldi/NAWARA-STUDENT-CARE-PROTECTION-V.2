@@ -119,4 +119,277 @@ class StudentController extends Controller
         return redirect()->route('admin.students.index')
             ->with('success', 'Data murid dan akun berhasil dibuat. Akun aktif dan wajib mengganti kata sandi saat login pertama.');
     }
+
+    public function importForm(): View
+    {
+        return view('admin.students.import');
+    }
+
+    public function downloadTemplate(): \\Symfony\\Component\\HttpFoundation\\StreamedResponse
+    {
+        $headers = ['nama', 'nis', 'username', 'jenis_kelamin', 'tanggal_lahir', 'program', 'kelas', 'tahun_ajaran'];
+        $sample = ['Ahmad Contoh', '2026001', 'ahmad_2026', 'L', '2013-05-10', 'bilingual', 'VII Bilingual 1', '2026/2027'];
+
+        return response()->streamDownload(function () use ($headers, $sample): void {
+            $output = fopen('php://output', 'w');
+            fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
+            fputcsv($output, $headers, ';');
+            fputcsv($output, $sample, ';');
+            fclose($output);
+        }, 'template-impor-murid.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function previewImport(Request $request): View|RedirectResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,csv,txt', 'max:5120'],
+        ]);
+
+        try {
+            $rows = $this->readImportFile($request->file('file')->getRealPath(), $request->file('file')->getClientOriginalExtension());
+        } catch (\\Throwable $exception) {
+            return back()->withErrors(['file' => 'Berkas tidak dapat dibaca. Pastikan menggunakan template NAWARA dan format XLSX atau CSV.']);
+        }
+
+        if (count($rows) < 2) {
+            return back()->withErrors(['file' => 'Berkas belum memiliki baris data murid.']);
+        }
+
+        $headers = array_map(fn ($value) => strtolower(trim((string) $value)), array_shift($rows));
+        $required = ['nama', 'nis', 'username', 'jenis_kelamin', 'tanggal_lahir', 'program', 'kelas', 'tahun_ajaran'];
+        if (array_diff($required, $headers)) {
+            return back()->withErrors(['file' => 'Kolom wajib tidak lengkap. Unduh dan gunakan template NAWARA.']);
+        }
+
+        $seenNis = [];
+        $seenUsername = [];
+        $preview = [];
+
+        foreach ($rows as $index => $values) {
+            if (count(array_filter($values, fn ($value) => trim((string) $value) !== '')) === 0) {
+                continue;
+            }
+
+            $data = [];
+            foreach ($required as $field) {
+                $position = array_search($field, $headers, true);
+                $data[$field] = trim((string) ($values[$position] ?? ''));
+            }
+
+            $errors = [];
+            if ($data['nama'] === '' || mb_strlen($data['nama']) > 255) $errors[] = 'Nama wajib diisi (maks. 255 karakter).';
+            if ($data['nis'] === '' || mb_strlen($data['nis']) > 30) $errors[] = 'NIS wajib diisi (maks. 30 karakter).';
+            if ($data['username'] === '' || !preg_match('/^[A-Za-z0-9_-]{1,50}$/', $data['username'])) $errors[] = 'Username hanya boleh berisi huruf, angka, garis bawah, atau tanda hubung.';
+            if (User::where('username', $data['username'])->exists() || isset($seenUsername[$data['username']])) $errors[] = 'Username sudah digunakan atau duplikat dalam file.';
+            if (Student::where('nis', $data['nis'])->exists() || isset($seenNis[$data['nis']])) $errors[] = 'NIS sudah terdaftar atau duplikat dalam file.';
+            if (!in_array(strtoupper($data['jenis_kelamin']), ['L', 'P'], true)) $errors[] = 'Jenis kelamin harus L atau P.';
+            if ($data['tanggal_lahir'] !== '' && (!strtotime($data['tanggal_lahir']) || strtotime($data['tanggal_lahir']) >= strtotime('today'))) $errors[] = 'Tanggal lahir tidak valid.';
+            if (!in_array($data['program'], ['bilingual', 'regular'], true)) $errors[] = 'Program harus bilingual atau regular.';
+
+            $class = SchoolClass::query()->with('academicYear')
+                ->where('name', $data['kelas'])
+                ->where('program', $data['program'])
+                ->whereHas('academicYear', fn ($query) => $query->where('name', $data['tahun_ajaran']))
+                ->where('status', 'active')
+                ->first();
+
+            if (!$class) {
+                $errors[] = 'Kelas aktif tidak ditemukan atau program/tahun ajaran tidak cocok.';
+            } elseif ($class->activeStudentCount() >= min((int) $class->capacity, SchoolClass::MAX_CAPACITY)) {
+                $errors[] = 'Kelas sudah penuh.';
+            }
+
+            $seenNis[$data['nis']] = true;
+            $seenUsername[$data['username']] = true;
+            $preview[] = ['row' => $index + 2, 'data' => $data, 'errors' => $errors, 'valid' => count($errors) === 0];
+        }
+
+        if (!$preview) {
+            return back()->withErrors(['file' => 'Tidak ditemukan baris data yang dapat diproses.']);
+        }
+
+        $request->session()->put('student_import_preview', $preview);
+
+        return view('admin.students.import-preview', [
+            'preview' => $preview,
+            'validCount' => collect($preview)->where('valid', true)->count(),
+            'invalidCount' => collect($preview)->where('valid', false)->count(),
+        ]);
+    }
+
+    public function confirmImport(Request $request): RedirectResponse
+    {
+        $preview = $request->session()->get('student_import_preview');
+        if (!is_array($preview) || count($preview) === 0) {
+            return redirect()->route('admin.students.import')->withErrors(['file' => 'Pratinjau impor tidak ditemukan. Silakan unggah ulang.']);
+        }
+
+        if (collect($preview)->contains(fn ($row) => !$row['valid'])) {
+            return redirect()->route('admin.students.import')
+                ->withErrors(['file' => 'Perbaiki seluruh baris bermasalah pada file Excel, lalu unggah ulang.']);
+        }
+
+        $credentials = [];
+
+        DB::transaction(function () use ($request, $preview, &$credentials): void {
+            $classIds = collect($preview)->map(function ($row) {
+                $data = $row['data'];
+                return SchoolClass::query()
+                    ->where('name', $data['kelas'])
+                    ->where('program', $data['program'])
+                    ->whereHas('academicYear', fn ($query) => $query->where('name', $data['tahun_ajaran']))
+                    ->value('id');
+            })->unique()->filter()->values();
+
+            $classes = SchoolClass::query()->whereIn('id', $classIds)->lockForUpdate()->get()->keyBy('id');
+            $incomingCounts = [];
+
+            foreach ($preview as $row) {
+                $data = $row['data'];
+                $class = SchoolClass::query()->with('academicYear')
+                    ->where('name', $data['kelas'])
+                    ->where('program', $data['program'])
+                    ->whereHas('academicYear', fn ($query) => $query->where('name', $data['tahun_ajaran']))
+                    ->firstOrFail();
+
+                $incomingCounts[$class->id] = ($incomingCounts[$class->id] ?? 0) + 1;
+                if ($class->status !== 'active'
+                    || $class->capacity > SchoolClass::MAX_CAPACITY
+                    || $class->activeStudentCount() + $incomingCounts[$class->id] > min((int) $class->capacity, SchoolClass::MAX_CAPACITY)) {
+                    throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                        'file' => 'Kapasitas kelas berubah atau tidak mencukupi. Unggah ulang dan periksa pratinjau.',
+                    ]);
+                }
+
+                if (User::where('username', $data['username'])->exists() || Student::where('nis', $data['nis'])->exists()) {
+                    throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                        'file' => 'Ada username atau NIS yang sudah digunakan. Unggah ulang untuk memperbarui validasi.',
+                    ]);
+                }
+
+                $password = \\Illuminate\\Support\\Str::random(16);
+                $user = new User();
+                $user->forceFill([
+                    'name' => $data['nama'],
+                    'username' => $data['username'],
+                    'role' => UserRole::Student->value,
+                    'status' => 'approved',
+                    'password' => $password,
+                    'must_change_password' => true,
+                ]);
+                $user->save();
+
+                $student = $user->student()->create([
+                    'nis' => $data['nis'],
+                    'gender' => strtoupper($data['jenis_kelamin']),
+                    'date_of_birth' => $data['tanggal_lahir'] !== '' ? $data['tanggal_lahir'] : null,
+                    'program' => $data['program'],
+                    'enrollment_status' => 'active',
+                ]);
+
+                $student->classHistories()->create([
+                    'school_class_id' => $class->id,
+                    'start_date' => now()->toDateString(),
+                    'placement_method' => 'import',
+                    'status' => 'active',
+                ]);
+
+                $credentials[] = ['name' => $data['nama'], 'nis' => $data['nis'], 'username' => $data['username'], 'password' => $password];
+                AuditLog::create([
+                    'actor_user_id' => $request->user()->id,
+                    'event' => 'student.imported',
+                    'subject_type' => Student::class,
+                    'subject_id' => $student->id,
+                    'new_values' => [
+                        'name' => $user->name,
+                        'username' => $user->username,
+                        'nis' => $student->nis,
+                        'program' => $student->program,
+                        'school_class_id' => $class->id,
+                        'placement_method' => 'import',
+                        'account_status' => 'approved',
+                        'must_change_password' => true,
+                    ],
+                    'ip_address' => $request->ip(),
+                    'user_agent' => substr((string) $request->userAgent(), 0, 2000),
+                ]);
+            }
+        });
+
+        $request->session()->forget('student_import_preview');
+        $request->session()->put('student_import_credentials', $credentials);
+
+        return redirect()->route('admin.students.import.credentials');
+    }
+
+    public function credentials(Request $request): View
+    {
+        $credentials = $request->session()->pull('student_import_credentials', []);
+        abort_if(empty($credentials), 404);
+
+        return view('admin.students.import-credentials', compact('credentials'));
+    }
+
+    private function readImportFile(string $path, string $extension): array
+    {
+        if (strtolower($extension) === 'csv' || strtolower($extension) === 'txt') {
+            $handle = fopen($path, 'r');
+            $first = fgets($handle);
+            rewind($handle);
+            $delimiter = substr_count((string) $first, ';') > substr_count((string) $first, ',') ? ';' : ',';
+            $rows = [];
+            while (($row = fgetcsv($handle, 0, $delimiter)) !== false) $rows[] = $row;
+            fclose($handle);
+            if (isset($rows[0][0])) $rows[0][0] = preg_replace('/^\\xEF\\xBB\\xBF/', '', $rows[0][0]);
+            return $rows;
+        }
+
+        if (!class_exists(\\ZipArchive::class)) {
+            throw new \\RuntimeException('PHP ZIP extension is required to read XLSX.');
+        }
+
+        $zip = new \\ZipArchive();
+        if ($zip->open($path) !== true) throw new \\RuntimeException('Invalid XLSX file.');
+
+        $sharedStrings = [];
+        $sharedXml = $zip->getFromName('xl/sharedStrings.xml');
+        if ($sharedXml !== false) {
+            $xml = simplexml_load_string($sharedXml);
+            foreach ($xml->si as $item) {
+                $text = '';
+                foreach ($item->xpath('.//*[local-name()="t"]') ?: [] as $part) $text .= (string) $part;
+                $sharedStrings[] = $text;
+            }
+        }
+
+        $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        if ($sheetXml === false) throw new \\RuntimeException('Worksheet not found.');
+
+        $xml = simplexml_load_string($sheetXml);
+        if (!$xml) throw new \\RuntimeException('Invalid worksheet XML.');
+
+        $rows = [];
+        foreach ($xml->sheetData->row ?? [] as $row) {
+            $values = [];
+            foreach ($row->c ?? [] as $cell) {
+                preg_match('/^([A-Z]+)/', (string) $cell['r'], $matches);
+                $column = 0;
+                foreach (str_split($matches[1] ?? 'A') as $letter) $column = $column * 26 + ord($letter) - 64;
+                $column--;
+                $type = (string) $cell['t'];
+                $value = (string) ($cell->v ?? '');
+                if ($type === 's') $value = $sharedStrings[(int) $value] ?? '';
+                elseif ($type === 'inlineStr') $value = implode('', array_map('strval', $cell->is->t ?? []));
+                $values[$column] = $value;
+            }
+            if ($values) {
+                ksort($values);
+                $rows[] = array_replace(array_fill(0, max(array_keys($values)) + 1, ''), $values);
+            }
+        }
+
+        return $rows;
+    }
+
 }
