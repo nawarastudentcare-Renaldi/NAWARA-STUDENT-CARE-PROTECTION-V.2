@@ -37,6 +37,12 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             ->name('admin.staff-accounts.create');
         Route::post('/admin/staff-accounts', [StaffAccountController::class, 'store'])
             ->name('admin.staff-accounts.store');
+        Route::get('/admin/staff-accounts/{user}/edit', [StaffAccountController::class, 'edit'])
+            ->whereNumber('user')->name('admin.staff-accounts.edit');
+        Route::put('/admin/staff-accounts/{user}', [StaffAccountController::class, 'update'])
+            ->whereNumber('user')->name('admin.staff-accounts.update');
+        Route::patch('/admin/staff-accounts/{user}/status', [StaffAccountController::class, 'toggleStatus'])
+            ->whereNumber('user')->name('admin.staff-accounts.status');
 
         Route::get('/admin/dashboard', [DashboardController::class, 'admin'])
             ->name('admin.dashboard');
