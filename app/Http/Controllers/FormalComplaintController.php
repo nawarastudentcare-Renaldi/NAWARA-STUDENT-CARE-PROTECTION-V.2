@@ -279,7 +279,7 @@ class FormalComplaintController extends Controller
 
         return view('admin.complaints.monitoring', [
             'complaints' => FormalComplaint::query()
-                ->with(['student.user', 'assignee'])
+                ->with(['student.user', 'assignee', 'teamAssignments.staffProfile.user'])
                 ->latest()
                 ->paginate(20),
         ]);
