@@ -89,6 +89,21 @@ class AdminStudentManagementTest extends TestCase
         $this->post(route('admin.students.store'), [])->assertForbidden();
     }
 
+    public function test_guru_bk_can_open_student_import_tools(): void
+    {
+        $bk = $this->makeUser('guru_bk');
+
+        $this->actingAs($bk)
+            ->get(route('admin.students.import'))
+            ->assertOk()
+            ->assertSee('Impor');
+
+        $this->get(route('admin.students.import.template'))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+    }
+
+
     public function test_student_program_must_match_selected_class_program(): void
     {
         $admin = $this->makeUser('admin');
