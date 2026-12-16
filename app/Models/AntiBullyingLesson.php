@@ -9,7 +9,7 @@ class AntiBullyingLesson extends Model
 {
     protected $fillable = [
         'title', 'category', 'target_grade', 'content', 'status',
-        'created_by_user_id', 'updated_by_user_id',
+        'created_by_user_id', 'updated_by_user_id', 'image_path',
     ];
 
     public function creator(): BelongsTo
