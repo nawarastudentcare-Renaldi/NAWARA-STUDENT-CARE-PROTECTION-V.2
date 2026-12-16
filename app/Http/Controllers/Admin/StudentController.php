@@ -266,6 +266,7 @@ class StudentController extends Controller
 
     public function updatePlacementReason(Request $request, Student $student, \App\Models\StudentClassHistory $history): RedirectResponse
     {
+        abort_unless($request->user()->role === 'guru_bk', 403);
         $validated = $request->validate(['reason' => ['nullable', 'string', 'max:1000']]);
         abort_unless((int) $history->student_id === (int) $student->id && $history->status === 'active', 404);
 
