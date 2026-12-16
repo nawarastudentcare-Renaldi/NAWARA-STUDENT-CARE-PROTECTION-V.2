@@ -265,6 +265,10 @@ class FormalComplaintController extends Controller
         }
 
         abort_unless(Storage::disk('local')->exists($complaint->attachment_path), 404);
+        $this->audit($request, $complaint, 'complaint.evidence_downloaded', null, [
+            'reference_number' => $complaint->reference_number,
+            'actor_role' => $user->role,
+        ]);
         $extension = pathinfo($complaint->attachment_path, PATHINFO_EXTENSION);
         return Storage::disk('local')->download(
             $complaint->attachment_path,
@@ -278,6 +282,11 @@ class FormalComplaintController extends Controller
         if ($request->user()->role === UserRole::GuruBK->value) {
             abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
         }
+
+        $this->audit($request, $complaint, 'complaint.archive_downloaded', null, [
+            'reference_number' => $complaint->reference_number,
+            'actor_role' => $request->user()->role,
+        ]);
 
         $filename = 'NAWARA-' . $complaint->reference_number . '.csv';
 
