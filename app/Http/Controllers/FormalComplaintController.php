@@ -131,7 +131,8 @@ class FormalComplaintController extends Controller
             abort_if($locked->status === 'escalated', 409);
             $old = $locked->only(['status', 'public_summary', 'internal_notes', 'resolved_at', 'retention_expires_at']);
             $locked->fill($data);
-            $locked->resolved_at = $data['status'] === 'resolved' ? now() : null;\n            $locked->retention_expires_at = $data['status'] === 'resolved' ? now()->addMonths(6) : null;
+            $locked->resolved_at = $data['status'] === 'resolved' ? now() : null;
+            $locked->retention_expires_at = $data['status'] === 'resolved' ? now()->addMonths(6) : null;
             $locked->save();
             $this->audit($request, $locked, 'complaint.updated', $old,
                 $locked->only(['status', 'public_summary', 'internal_notes', 'resolved_at', 'retention_expires_at']));
