@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\AntiBullyingLesson;
 use App\Models\AntiBullyingQuizAttempt;
+use App\Models\AcademicYear;
+use App\Models\SchoolClass;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -226,4 +228,56 @@ class AntiBullyingEducationTest extends TestCase
 
         $this->assertDatabaseMissing('anti_bullying_lessons', ['title' => 'Video Tidak Didukung']);
     }
+
+    public function test_student_only_sees_published_material_for_their_grade_or_all_grades(): void
+    {
+        $studentUser = $this->user('student', 'murid-kelas-vii');
+        $student = $studentUser->student()->create([
+            'nis' => 'NIS-KELAS-VII',
+            'gender' => 'L',
+            'program' => 'regular',
+            'enrollment_status' => 'active',
+        ]);
+        $year = AcademicYear::forceCreate([
+            'name' => '2026/2027',
+            'start_date' => '2026-07-01',
+            'end_date' => '2027-06-30',
+            'status' => 'active',
+        ]);
+        $class = SchoolClass::forceCreate([
+            'academic_year_id' => $year->id,
+            'name' => 'VII Reguler 1',
+            'grade_level' => 'VII',
+            'program' => 'regular',
+            'capacity' => 40,
+            'status' => 'active',
+        ]);
+        $student->classHistories()->create([
+            'school_class_id' => $class->id,
+            'start_date' => '2026-07-01',
+            'placement_method' => 'manual',
+            'status' => 'active',
+        ]);
+
+        $admin = $this->user('admin', 'admin-grade-filter');
+        foreach ([
+            ['title' => 'Materi Kelas VII', 'target_grade' => 'VII'],
+            ['title' => 'Materi Kelas VIII', 'target_grade' => 'VIII'],
+            ['title' => 'Materi Semua Kelas', 'target_grade' => 'all'],
+        ] as $item) {
+            AntiBullyingLesson::create($item + [
+                'category' => 'dasar',
+                'content' => 'Materi edukasi yang sesuai dengan sasaran tingkat kelas murid.',
+                'status' => 'published',
+                'created_by_user_id' => $admin->id,
+            ]);
+        }
+
+        $this->actingAs($studentUser)->get(route('student.anti-bullying-education.index'))
+            ->assertOk()
+            ->assertSee('Materi Kelas VII')
+            ->assertSee('Materi Semua Kelas')
+            ->assertDontSee('Materi Kelas VIII');
+    }
+
 }
