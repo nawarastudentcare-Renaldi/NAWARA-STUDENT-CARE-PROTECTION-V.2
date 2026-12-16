@@ -121,6 +121,105 @@ class StudentController extends Controller
             ->with('success', 'Data murid dan akun berhasil dibuat. Akun aktif dan wajib mengganti kata sandi saat login pertama.');
     }
 
+    public function placementForm(Student $student): View
+    {
+        $student->load(['user', 'classHistories' => fn ($query) => $query->where('status', 'active')->with('schoolClass')]);
+        $currentHistory = $student->classHistories->first();
+        $classes = SchoolClass::query()->with('academicYear')
+            ->where('status', 'active')->where('program', $student->program)
+            ->orderBy('grade_level')->orderBy('name')->get()
+            ->map(function (SchoolClass $class): SchoolClass {
+                $class->setAttribute('active_student_count', $class->activeStudentCount());
+                return $class;
+            });
+
+        return view('admin.students.placement', compact('student', 'currentHistory', 'classes'));
+    }
+
+    public function storePlacement(Request $request, Student $student): RedirectResponse
+    {
+        $validated = $request->validate([
+            'school_class_id' => ['required', 'integer', 'exists:school_classes,id'],
+            'reason' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        DB::transaction(function () use ($request, $student, $validated): void {
+            $student = Student::query()->lockForUpdate()->findOrFail($student->id);
+            $target = SchoolClass::query()->lockForUpdate()->findOrFail($validated['school_class_id']);
+            $current = $student->classHistories()->where('status', 'active')->lockForUpdate()->first();
+
+            if ($student->enrollment_status !== 'active') {
+                abort(422, 'Hanya murid aktif yang dapat ditempatkan atau dipindahkan.');
+            }
+            if ($target->status !== 'active' || $target->program !== $student->program) {
+                abort(422, 'Kelas tujuan tidak aktif atau berbeda jalur program. Jalur program murid tidak dapat diubah.');
+            }
+            if ($current && (int) $current->school_class_id === (int) $target->id) {
+                abort(422, 'Murid sudah berada di kelas tersebut.');
+            }
+            if ($target->capacity > SchoolClass::MAX_CAPACITY || $target->activeStudentCount() >= min((int) $target->capacity, SchoolClass::MAX_CAPACITY)) {
+                abort(422, 'Kelas tujuan sudah mencapai kapasitas maksimum 40 murid.');
+            }
+
+            $oldValues = [
+                'school_class_id' => $current?->school_class_id,
+                'reason' => $current?->reason,
+                'status' => $current?->status,
+            ];
+            if ($current) {
+                $current->update(['status' => 'inactive', 'end_date' => now()->toDateString()]);
+            }
+
+            $history = $student->classHistories()->create([
+                'school_class_id' => $target->id,
+                'start_date' => now()->toDateString(),
+                'placement_method' => 'manual',
+                'status' => 'active',
+                'reason' => $validated['reason'] ?? null,
+            ]);
+
+            AuditLog::create([
+                'actor_user_id' => $request->user()->id,
+                'event' => $current ? 'student.class_transferred' : 'student.class_placed',
+                'subject_type' => Student::class,
+                'subject_id' => $student->id,
+                'old_values' => $oldValues,
+                'new_values' => [
+                    'school_class_id' => $target->id,
+                    'history_id' => $history->id,
+                    'reason' => $history->reason,
+                    'status' => 'active',
+                ],
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 2000),
+            ]);
+        });
+
+        return redirect()->route('admin.students.index')->with('success', 'Penempatan atau mutasi kelas berhasil disimpan dan dicatat dalam audit.');
+    }
+
+    public function updatePlacementReason(Request $request, Student $student, \App\Models\StudentClassHistory $history): RedirectResponse
+    {
+        $validated = $request->validate(['reason' => ['nullable', 'string', 'max:1000']]);
+        abort_unless((int) $history->student_id === (int) $student->id && $history->status === 'active', 404);
+
+        $before = $history->reason;
+        $history->update(['reason' => $validated['reason'] ?? null]);
+
+        AuditLog::create([
+            'actor_user_id' => $request->user()->id,
+            'event' => 'student.class_reason_updated',
+            'subject_type' => Student::class,
+            'subject_id' => $student->id,
+            'old_values' => ['history_id' => $history->id, 'reason' => $before],
+            'new_values' => ['history_id' => $history->id, 'reason' => $history->reason],
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 2000),
+        ]);
+
+        return redirect()->route('admin.students.placement', $student)->with('success', 'Catatan internal penempatan berhasil diperbarui.');
+    }
+
     public function importForm(): View
     {
         return view('admin.students.import');
@@ -165,6 +264,7 @@ class StudentController extends Controller
         $seenNis = [];
         $seenUsername = [];
         $incomingCounts = [];
+        $initialCounts = SchoolClass::query()->where('status', 'active')->get()->keyBy('id')->map(fn (SchoolClass $class) => $class->activeStudentCount())->all();
         $preview = [];
 
         foreach ($rows as $index => $values) {
