@@ -1,0 +1,74 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class RoleDashboardAndProfileTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function makeUser(string $role, string $username): User
+    {
+        return User::forceCreate([
+            'name' => 'Pengguna ' . $username,
+            'username' => $username,
+            'email' => $username . '@example.test',
+            'role' => $role,
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+    }
+
+    public function test_each_approved_role_can_open_its_own_dashboard(): void
+    {
+        $routes = [
+            'admin' => 'admin.dashboard',
+            'guru_bk' => 'guru-bk.dashboard',
+            'student' => 'student.dashboard',
+            'principal' => 'principal.dashboard',
+            'anti_bullying' => 'anti-bullying.dashboard',
+        ];
+
+        foreach ($routes as $role => $routeName) {
+            $user = $this->makeUser($role, 'role-' . $role);
+
+            $this->actingAs($user)
+                ->get(route($routeName))
+                ->assertOk()
+                ->assertSee('NAWARA')
+                ->assertSee('Profil Akun');
+        }
+    }
+
+    public function test_user_can_only_see_their_own_profile_information(): void
+    {
+        $user = $this->makeUser('student', 'murid-profile');
+
+        $this->actingAs($user)
+            ->get(route('profile.show'))
+            ->assertOk()
+            ->assertSee('Pengguna murid-profile')
+            ->assertSee('murid-profile')
+            ->assertSee('murid-profile@example.test')
+            ->assertDontSee('Password12345');
+    }
+
+    public function test_unapproved_user_cannot_open_profile(): void
+    {
+        $user = User::forceCreate([
+            'name' => 'Akun Menunggu',
+            'username' => 'akun-menunggu-profile',
+            'email' => 'menunggu@example.test',
+            'role' => 'student',
+            'status' => 'pending',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+
+        $this->actingAs($user)->get(route('profile.show'))->assertUnauthorized();
+    }
+}
