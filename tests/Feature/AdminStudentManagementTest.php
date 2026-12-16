@@ -359,4 +359,44 @@ class AdminStudentManagementTest extends TestCase
         ])->assertForbidden();
     }
 
+
+    public function test_guru_bk_can_filter_alumni_and_admin_can_monitor_alumni_list(): void
+    {
+        $bk = $this->makeUser('guru_bk');
+        $activeUser = $this->makeUser('student');
+        $activeUser->student()->create([
+            'nis' => 'NIS-AKTIF-FILTER',
+            'gender' => 'L',
+            'program' => 'bilingual',
+            'enrollment_status' => 'active',
+        ]);
+        $alumniUser = User::forceCreate([
+            'name' => 'Alumni Terdata',
+            'username' => 'alumni-terdata',
+            'email' => 'alumni-terdata@example.test',
+            'role' => 'student',
+            'status' => 'inactive',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+        $alumniUser->student()->create([
+            'nis' => 'NIS-ALUMNI-FILTER',
+            'gender' => 'P',
+            'program' => 'regular',
+            'enrollment_status' => 'alumni',
+        ]);
+
+        $this->actingAs($bk)
+            ->get(route('admin.students.index', ['status' => 'alumni']))
+            ->assertOk()
+            ->assertSee('Alumni Terdata')
+            ->assertDontSee('NIS-AKTIF-FILTER');
+
+        $admin = $this->makeUser('admin');
+        $this->actingAs($admin)
+            ->get(route('admin.students.index', ['status' => 'alumni']))
+            ->assertOk()
+            ->assertSee('Alumni Terdata');
+    }
+
 }
