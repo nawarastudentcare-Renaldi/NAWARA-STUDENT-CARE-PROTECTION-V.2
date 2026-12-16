@@ -8,8 +8,8 @@
 @media(max-width:600px){main{padding:0 14px;margin:22px auto}header{padding:18px}}
 </style></head><body>
 <header><strong>NAWARA</strong><small>STUDENT CARE &amp; PROTECTION</small></header>
-<main><a class="back" href="{{ route('admin.dashboard') }}">← Kembali ke Dashboard</a>
-<div class="heading" style="margin-top:20px"><h1>Manajemen Data Murid</h1><div style="display:flex;gap:9px;flex-wrap:wrap"><a class="button" href="{{ route('admin.students.import') }}">Impor Excel</a><a class="button" href="{{ route('admin.students.create') }}">+ Tambah Murid</a></div></div>
+<main><a class="back" href="{{ auth()->user()->role === 'guru_bk' ? route('guru-bk.dashboard') : route('admin.dashboard') }}">← Kembali ke Dashboard</a>
+<div class="heading" style="margin-top:20px"><h1>Manajemen Data Murid</h1>@if(auth()->user()->role === 'admin')<div style="display:flex;gap:9px;flex-wrap:wrap"><a class="button" href="{{ route('admin.students.import') }}">Impor Excel</a><a class="button" href="{{ route('admin.students.create') }}">+ Tambah Murid</a></div>@endif</div>
 @if(session('success'))<div class="notice" role="status">{{ session('success') }}</div>@endif
 <section class="panel"><div class="table-wrap"><table><thead><tr><th>Nama</th><th>NIS</th><th>Username</th><th>Program</th><th>Kelas Aktif</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
 @forelse($students as $student)
