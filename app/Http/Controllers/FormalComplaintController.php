@@ -116,7 +116,7 @@ class FormalComplaintController extends Controller
 
                 return $complaint;
             });
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             if ($attachmentPath) {
                 Storage::disk('local')->delete($attachmentPath);
             }
