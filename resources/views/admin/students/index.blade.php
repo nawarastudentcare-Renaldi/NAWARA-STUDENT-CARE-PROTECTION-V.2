@@ -16,7 +16,7 @@
 <tr><td>{{ $student->user?->name ?? '—' }}</td><td>{{ $student->nis }}</td><td>{{ $student->user?->username ?? '—' }}</td><td>{{ $student->program === 'bilingual' ? 'Bilingual' : 'Reguler' }}</td><td>{{ $student->classHistories->first()?->schoolClass?->name ?? 'Belum ditempatkan' }}</td><td><span class="pill">{{ $student->enrollment_status === 'active' ? 'Aktif' : ucfirst($student->enrollment_status) }}</span></td><td>@if(auth()->user()->role === 'guru_bk')
 <a href="{{ route('admin.students.placement', $student) }}" style="color:#102855;font-weight:bold">Tempatkan / Mutasi</a>
 @else
-<span class="muted">Pemantauan</span>
+<a href="{{ route('admin.students.placement', $student) }}" style="color:#697386;font-weight:bold">Lihat Pemetaan</a>
 @endif
 @if(auth()->user()->role === 'guru_bk' && $student->enrollment_status === 'active')
 <form method="POST" action="{{ route('admin.students.alumni', $student) }}" style="margin-top:8px" onsubmit="return confirm('Jadikan murid ini alumni? Akunnya akan dinonaktifkan dan masa retensi satu tahun dimulai.');">
