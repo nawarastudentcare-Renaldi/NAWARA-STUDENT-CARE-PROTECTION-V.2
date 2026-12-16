@@ -153,10 +153,15 @@ class FormalComplaintController extends Controller
     public function counselorShow(Request $request, FormalComplaint $complaint): View
     {
         $this->authorizeCaseHandler($request);
-        abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
+        $isAdminReadOnly = $request->user()->role === UserRole::Admin->value
+            && $complaint->assigned_to_user_id !== $request->user()->id;
+        if ($request->user()->role === UserRole::GuruBK->value || $request->user()->role === UserRole::Admin->value && !$isAdminReadOnly) {
+            abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
+        }
 
         return view('guru-bk.complaints.show', [
             'complaint' => $complaint->load('student.user', 'teamAssignments.staffProfile.user'),
+            'isAdminReadOnly' => $isAdminReadOnly,
         ]);
     }
 
@@ -245,7 +250,9 @@ class FormalComplaintController extends Controller
 
         if (in_array($user->role, [UserRole::Admin->value, UserRole::GuruBK->value], true)) {
             $this->authorizeCaseHandler($request);
-            abort_unless($complaint->assigned_to_user_id === $user->id, 403);
+            if ($user->role === UserRole::GuruBK->value) {
+                abort_unless($complaint->assigned_to_user_id === $user->id, 403);
+            }
         } elseif ($user->role === UserRole::Principal->value) {
             abort_unless($complaint->status === 'escalated', 403);
         } elseif ($user->role === UserRole::AntiBullying->value) {
@@ -268,7 +275,9 @@ class FormalComplaintController extends Controller
     public function downloadCaseArchive(Request $request, FormalComplaint $complaint)
     {
         $this->authorizeCaseHandler($request);
-        abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
+        if ($request->user()->role === UserRole::GuruBK->value) {
+            abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
+        }
 
         $filename = 'NAWARA-' . $complaint->reference_number . '.csv';
 
