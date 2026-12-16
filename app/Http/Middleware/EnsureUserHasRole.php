@@ -16,7 +16,7 @@ class EnsureUserHasRole
     ): Response {
         $user = $request->user();
 
-        if (!$user) {
+        if (!$user || $user->status !== 'approved') {
             abort(401);
         }
 
