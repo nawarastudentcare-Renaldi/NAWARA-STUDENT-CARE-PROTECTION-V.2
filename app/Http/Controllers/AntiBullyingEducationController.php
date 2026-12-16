@@ -114,7 +114,7 @@ class AntiBullyingEducationController extends Controller
     {
         abort_unless($request->user()->role === 'student' && $request->user()->status === 'approved' && $request->user()->student, 403);
         $student = $request->user()->student;
-        $grade = $student->classHistories()->where('status', 'active')->with('schoolClass')->latest('start_date')->first()?->schoolClass?->grade;
+        $grade = $student->classHistories()->where('status', 'active')->with('schoolClass')->latest('start_date')->first()?->schoolClass?->grade_level;
         $lessons = AntiBullyingLesson::query()->where('status', 'published')
             ->where(function ($query) use ($grade) {
                 $query->where('target_grade', 'all');
