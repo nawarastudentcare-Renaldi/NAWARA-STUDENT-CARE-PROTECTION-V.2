@@ -42,13 +42,13 @@ class AntiBullyingEducationController extends Controller
 
     public function create(): View
     {
-        abort_unless(auth()->user()?->role === 'admin' && auth()->user()?->status === 'approved', 403);
+        abort_unless(auth()->user()?->status === 'approved' && in_array(auth()->user()?->role, ['admin', 'guru_bk'], true), 403);
         return view('admin.anti-bullying-education.form', ['lesson' => null, 'categories' => self::CATEGORIES]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
+        abort_unless($request->user()->status === 'approved' && in_array($request->user()->role, ['admin', 'guru_bk'], true), 403);
         $data = $this->validated($request);
         $imagePath = $request->file('image')?->store('anti-bullying-lessons', 'public');
 
@@ -71,13 +71,13 @@ class AntiBullyingEducationController extends Controller
 
     public function edit(AntiBullyingLesson $lesson): View
     {
-        abort_unless(auth()->user()?->role === 'admin' && auth()->user()?->status === 'approved', 403);
+        abort_unless(auth()->user()?->status === 'approved' && in_array(auth()->user()?->role, ['admin', 'guru_bk'], true), 403);
         return view('admin.anti-bullying-education.form', ['lesson' => $lesson, 'categories' => self::CATEGORIES]);
     }
 
     public function update(Request $request, AntiBullyingLesson $lesson): RedirectResponse
     {
-        abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
+        abort_unless($request->user()->status === 'approved' && in_array($request->user()->role, ['admin', 'guru_bk'], true), 403);
         $data = $this->validated($request);
         $oldImagePath = $lesson->image_path;
         $newImagePath = $request->file('image')?->store('anti-bullying-lessons', 'public');
@@ -101,7 +101,7 @@ class AntiBullyingEducationController extends Controller
 
     public function toggleStatus(Request $request, AntiBullyingLesson $lesson): RedirectResponse
     {
-        abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
+        abort_unless($request->user()->status === 'approved' && in_array($request->user()->role, ['admin', 'guru_bk'], true), 403);
         $old = $lesson->status;
         $lesson->status = $old === 'published' ? 'draft' : 'published';
         $lesson->updated_by_user_id = $request->user()->id;
@@ -171,7 +171,7 @@ class AntiBullyingEducationController extends Controller
 
     public function quizResults(Request $request): View
     {
-        abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
+        abort_unless($request->user()->status === 'approved' && in_array($request->user()->role, ['admin', 'guru_bk'], true), 403);
 
         $attempts = AntiBullyingQuizAttempt::query()->with('user.student')
             ->latest('completed_at')->paginate(25);
