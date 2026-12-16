@@ -6,7 +6,6 @@ use App\Models\AuditLog;
 use App\Models\StaffProfile;
 use App\Models\StoryConversation;
 use App\Models\StoryIdentityAccessLog;
-use App\Models\StoryMessage;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -111,7 +110,7 @@ class StoryConversationController extends Controller
                 'sender_user_id' => $request->user()->id,
                 'message' => $data['message'],
             ]);
-            $conversation->update(['status' => 'waiting_response']);
+            $conversation->forceFill(['status' => 'waiting_response'])->save();
         });
 
         return back()->with('success', 'Pesan berhasil dikirim.');
@@ -208,11 +207,11 @@ class StoryConversationController extends Controller
         $data = $request->validate(['message' => ['required', 'string', 'min:1', 'max:10000']]);
 
         DB::transaction(function () use ($request, $conversation, $data) {
-            $conversation->messages()->create([
+            $conversation->messages()->forceCreate([
                 'sender_user_id' => $request->user()->id,
                 'message' => $data['message'],
             ]);
-            $conversation->update(['status' => 'waiting_student']);
+            $conversation->forceFill(['status' => 'waiting_student'])->save();
         });
 
         return back()->with('success', 'Balasan berhasil dikirim.');
