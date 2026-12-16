@@ -273,9 +273,9 @@ class AdminStudentManagementTest extends TestCase
     }
 
 
-    public function test_admin_can_mark_student_as_alumni_and_preserve_history(): void
+    public function test_guru_bk_can_mark_student_as_alumni_and_preserve_history(): void
     {
-        $admin = $this->makeUser('admin');
+        $bk = $this->makeUser('guru_bk');
         $studentUser = User::forceCreate([
             'name' => 'Murid Lulus',
             'username' => 'murid-lulus',
@@ -299,7 +299,7 @@ class AdminStudentManagementTest extends TestCase
             'status' => 'active',
         ]);
 
-        $this->actingAs($admin)
+        $this->actingAs($bk)
             ->post(route('admin.students.alumni', $student))
             ->assertRedirect(route('admin.students.index'))
             ->assertSessionHas('success');
@@ -315,16 +315,16 @@ class AdminStudentManagementTest extends TestCase
         $this->assertSame('inactive', $history->status);
         $this->assertSame('2026-07-01', $history->start_date->toDateString());
         $this->assertDatabaseHas('audit_logs', [
-            'actor_user_id' => $admin->id,
+            'actor_user_id' => $bk->id,
             'event' => 'student.marked_as_alumni',
             'subject_id' => $student->id,
         ]);
     }
 
-    public function test_guru_bk_cannot_mark_student_as_alumni(): void
+    public function test_admin_cannot_mark_student_as_alumni(): void
     {
-        $counselor = $this->makeUser('guru_bk');
-        $this->actingAs($counselor)
+        $admin = $this->makeUser('admin');
+        $this->actingAs($admin)
             ->post('/admin/students/1/alumni')
             ->assertForbidden();
     }
