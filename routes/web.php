@@ -32,6 +32,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         ->name('dashboard');
 
     Route::middleware('role:admin,guru_bk')->group(function () {
+        Route::get('/admin/students', [StudentController::class, 'index'])
+            ->name('admin.students.index');
         Route::get('/admin/students/{student}/placement', [StudentController::class, 'placementForm'])
             ->whereNumber('student')->name('admin.students.placement');
         Route::post('/admin/students/{student}/placement', [StudentController::class, 'storePlacement'])
@@ -54,8 +56,6 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::patch('/admin/staff-accounts/{user}/status', [StaffAccountController::class, 'toggleStatus'])
             ->whereNumber('user')->name('admin.staff-accounts.status');
 
-        Route::get('/admin/students', [StudentController::class, 'index'])
-            ->name('admin.students.index');
         Route::get('/admin/students/create', [StudentController::class, 'create'])
             ->name('admin.students.create');
         Route::post('/admin/students', [StudentController::class, 'store'])
