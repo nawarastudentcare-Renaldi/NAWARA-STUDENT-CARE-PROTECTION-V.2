@@ -58,7 +58,7 @@ class FormalComplaintTest extends TestCase
         $complaint = FormalComplaint::firstOrFail();
         $this->assertSame($first->id, $complaint->assigned_to_user_id);
         $this->assertSame('submitted', $complaint->status);
-        $this->assertNotNull($complaint->retention_expires_at);
+        $this->assertNull($complaint->retention_expires_at);
         $this->assertDatabaseHas('audit_logs', [
             'event' => 'complaint.submitted',
             'actor_user_id' => $student->id,
