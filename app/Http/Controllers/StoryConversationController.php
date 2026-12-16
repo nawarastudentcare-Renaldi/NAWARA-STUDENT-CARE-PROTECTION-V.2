@@ -126,9 +126,16 @@ class StoryConversationController extends Controller
         abort_unless($request->user()->role === 'admin', 403);
 
         $conversations = StoryConversation::query()
-            ->with(['counselor.user', 'student.user'])
+            ->with('counselor.user')
             ->latest()
             ->paginate(15);
+
+        // Do not even load the student relation for anonymous stories.
+        $conversations->getCollection()->each(function (StoryConversation $conversation) {
+            if (! $conversation->is_anonymous) {
+                $conversation->load('student.user');
+            }
+        });
 
         return view('admin.stories.anonymous-index', compact('conversations'));
     }
