@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AntiBullyingLesson;
+use App\Models\AntiBullyingQuizAttempt;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -117,7 +118,7 @@ class AntiBullyingEducationTest extends TestCase
         $admin = $this->user('admin', 'admin-kuis-monitor');
         $this->actingAs($admin)->get(route('admin.anti-bullying-education.quiz-results'))
             ->assertOk()
-            ->assertSee('Murid murid-kuis-test')
+            ->assertSee('Nama murid-kuis-test')
             ->assertSee('5/5');
     }
 
@@ -162,4 +163,36 @@ class AntiBullyingEducationTest extends TestCase
         $this->actingAs($bk)->get(route('admin.anti-bullying-education.create'))
             ->assertForbidden();
     }
+    public function test_assessment_average_uses_latest_attempt_per_student(): void
+    {
+        $student = $this->user('student', 'murid-latest-score');
+        $student->student()->create([
+            'nis' => 'NIS-LATEST-SCORE',
+            'gender' => 'L',
+            'program' => 'regular',
+            'enrollment_status' => 'active',
+        ]);
+
+        AntiBullyingQuizAttempt::create([
+            'user_id' => $student->id,
+            'score' => 1,
+            'total_questions' => 5,
+            'answers' => [],
+            'completed_at' => now()->subMinute(),
+        ]);
+        AntiBullyingQuizAttempt::create([
+            'user_id' => $student->id,
+            'score' => 5,
+            'total_questions' => 5,
+            'answers' => [],
+            'completed_at' => now(),
+        ]);
+
+        $admin = $this->user('admin', 'admin-latest-score');
+        $this->actingAs($admin)->get(route('admin.anti-bullying-education.quiz-results'))
+            ->assertOk()
+            ->assertSee('100.0%')
+            ->assertSee('Belum ditempatkan');
+    }
+
 }
