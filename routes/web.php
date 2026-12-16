@@ -109,6 +109,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/guru-bk/ruang-cerita', [StoryConversationController::class, 'counselorIndex'])->name('guru-bk.stories.index');
         Route::get('/guru-bk/ruang-cerita/{conversation}', [StoryConversationController::class, 'counselorShow'])->whereNumber('conversation')->name('guru-bk.stories.show');
         Route::post('/guru-bk/ruang-cerita/{conversation}/pesan', [StoryConversationController::class, 'counselorReply'])->whereNumber('conversation')->name('guru-bk.stories.reply');
+        Route::post('/guru-bk/ruang-cerita/{conversation}/tutup', [StoryConversationController::class, 'counselorClose'])->whereNumber('conversation')->name('guru-bk.stories.close');
         Route::get('/guru-bk/dashboard', [DashboardController::class, 'guruBK'])
             ->name('guru-bk.dashboard');
     });
