@@ -265,11 +265,13 @@ class AdminStudentManagementTest extends TestCase
         $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumns('students', [
             'alumni_at',
             'alumni_retention_expires_at',
+            'alumni_archived_at',
         ]));
 
         $casts = (new Student())->getCasts();
         $this->assertSame('datetime', $casts['alumni_at']);
         $this->assertSame('datetime', $casts['alumni_retention_expires_at']);
+        $this->assertSame('datetime', $casts['alumni_archived_at']);
     }
 
 
@@ -398,5 +400,60 @@ class AdminStudentManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Alumni Terdata');
     }
+
+
+    public function test_expired_alumni_are_archived_without_deleting_student_or_class_history(): void
+    {
+        $studentUser = $this->makeUser('student');
+        $student = $studentUser->student()->create([
+            'nis' => 'NIS-ALUMNI-EXPIRED',
+            'gender' => 'L',
+            'program' => 'bilingual',
+            'enrollment_status' => 'alumni',
+            'alumni_at' => now()->subYears(2),
+            'alumni_retention_expires_at' => now()->subYear(),
+        ]);
+        $class = $this->makeClass();
+        $history = $student->classHistories()->create([
+            'school_class_id' => $class->id,
+            'start_date' => '2025-07-01',
+            'end_date' => '2026-06-30',
+            'placement_method' => 'manual',
+            'status' => 'inactive',
+        ]);
+
+        $this->artisan('nawara:archive-expired-alumni')->assertExitCode(0);
+
+        $student->refresh();
+        $this->assertSame('archived', $student->enrollment_status);
+        $this->assertNotNull($student->alumni_archived_at);
+        $this->assertDatabaseHas('students', ['id' => $student->id, 'nis' => 'NIS-ALUMNI-EXPIRED']);
+        $this->assertDatabaseHas('student_class_histories', ['id' => $history->id]);
+        $this->assertDatabaseHas('users', ['id' => $studentUser->id, 'status' => 'approved']);
+        $this->assertDatabaseHas('audit_logs', [
+            'event' => 'student.alumni_archived',
+            'subject_type' => Student::class,
+            'subject_id' => $student->id,
+        ]);
+    }
+
+    public function test_alumni_with_unexpired_retention_are_not_archived(): void
+    {
+        $studentUser = $this->makeUser('student');
+        $student = $studentUser->student()->create([
+            'nis' => 'NIS-ALUMNI-RECENT',
+            'gender' => 'P',
+            'program' => 'regular',
+            'enrollment_status' => 'alumni',
+            'alumni_at' => now()->subMonths(6),
+            'alumni_retention_expires_at' => now()->addMonths(6),
+        ]);
+
+        $this->artisan('nawara:archive-expired-alumni')->assertExitCode(0);
+
+        $this->assertSame('alumni', $student->fresh()->enrollment_status);
+        $this->assertNull($student->fresh()->alumni_archived_at);
+    }
+
 
 }
