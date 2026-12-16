@@ -32,14 +32,16 @@ class AdminStudentManagementTest extends TestCase
 
     private function makeClass(string $program = 'bilingual', int $capacity = 40): SchoolClass
     {
-        $year = AcademicYear::firstOrCreate(
-            ['name' => '2026/2027'],
-            [
+        $year = AcademicYear::query()->where('name', '2026/2027')->first();
+
+        if (! $year) {
+            $year = AcademicYear::forceCreate([
+                'name' => '2026/2027',
                 'start_date' => '2026-07-01',
                 'end_date' => '2027-06-30',
                 'status' => 'active',
-            ]
-        );
+            ]);
+        }
 
         return SchoolClass::forceCreate([
             'academic_year_id' => $year->id,
