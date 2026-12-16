@@ -147,7 +147,7 @@ class ReportsAndNotificationsTest extends TestCase
             ->get(route('admin.reports.print'))
             ->assertOk()
             ->assertSee('Cetak / Simpan sebagai PDF')
-            ->assertSee('Perlindungan privasi')
+            ->assertSee('Catatan:')
             ->assertSee('SMP ISLAM AL AZHAR 52 BENGKULU');
 
         $bk = $this->account('guru_bk', 'bk-print-report');
