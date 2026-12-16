@@ -323,4 +323,28 @@ class FormalComplaintTest extends TestCase
         $this->actingAs($assigned)->get(route('guru-bk.complaints.evidence', $complaint))->assertOk();
     }
 
+
+    public function test_student_sees_public_case_summary_but_never_internal_notes(): void
+    {
+        $student = $this->student('student-summary-private');
+        $counselor = $this->staff('guru_bk', 'bk-summary-private');
+        FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $counselor->id,
+            'reference_number' => 'NWR-TEST-SUMMARY',
+            'category' => 'lainnya',
+            'title' => 'Ringkasan tindak lanjut',
+            'description' => 'Murid perlu melihat perkembangan tanpa membuka catatan internal petugas.',
+            'status' => 'in_review',
+            'public_summary' => 'Guru BK sedang melakukan tindak lanjut.',
+            'internal_notes' => 'CATATAN INTERNAL RAHASIA PETUGAS',
+            'assigned_at' => now(),
+        ]);
+
+        $this->actingAs($student)->get(route('student.complaints.index'))
+            ->assertOk()
+            ->assertSee('Guru BK sedang melakukan tindak lanjut.')
+            ->assertDontSee('CATATAN INTERNAL RAHASIA PETUGAS');
+    }
+
 }
