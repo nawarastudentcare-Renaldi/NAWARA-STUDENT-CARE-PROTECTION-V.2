@@ -140,7 +140,7 @@ class PersonnelManagementTest extends TestCase
 
         $this->assertDatabaseHas('staff_assignments', [
             'id' => $assignment->id,
-            'end_date' => '2026-12-16',
+            'end_date' => '2026-12-16 00:00:00',
         ]);
         $audit = AuditLog::where('event', 'staff_assignment.ended')->firstOrFail();
         $this->assertNull($audit->old_values['end_date']);
