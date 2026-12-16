@@ -347,4 +347,27 @@ class FormalComplaintTest extends TestCase
             ->assertDontSee('CATATAN INTERNAL RAHASIA PETUGAS');
     }
 
+    public function test_admin_can_monitor_all_complaints_but_only_open_assigned_cases_for_handling(): void
+    {
+        $student = $this->student('student-admin-monitor');
+        $counselor = $this->staff('guru_bk', 'bk-admin-monitor-complaint');
+        $admin = $this->user('admin', 'admin-monitor-complaint');
+        $complaint = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $counselor->id,
+            'reference_number' => 'NWR-ADMIN-MONITOR',
+            'category' => 'lainnya',
+            'title' => 'Pemantauan lintas petugas',
+            'description' => 'Admin dapat melihat status tanpa mengambil alih penugasan.',
+            'status' => 'submitted',
+            'assigned_at' => now(),
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.complaints.monitoring'))
+            ->assertOk()
+            ->assertSee('NWR-ADMIN-MONITOR')
+            ->assertSee('Pemantauan saja');
+        $this->actingAs($admin)->get(route('admin.complaints.show', $complaint))->assertForbidden();
+    }
+
 }
