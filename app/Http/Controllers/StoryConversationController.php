@@ -1,0 +1,160 @@
+<?php
+
+namespace App\\Http\\Controllers;
+
+use App\\Models\\AuditLog;
+use App\\Models\\StaffProfile;
+use App\\Models\\StoryConversation;
+use App\\Models\\StoryMessage;
+use App\\Models\\User;
+use Illuminate\\Http\\RedirectResponse;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\View\\View;
+
+class StoryConversationController extends Controller
+{
+    public function studentIndex(Request $request): View
+    {
+        $student = $request->user()->student;
+        abort_unless($student && $student->enrollment_status === 'active', 403);
+
+        $conversations = StoryConversation::query()
+            ->where('student_id', $student->id)
+            ->with(['counselor.user', 'messages' => fn ($query) => $query->latest()->limit(1)])
+            ->latest()
+            ->paginate(10);
+
+        $counselors = User::query()
+            ->where('role', 'guru_bk')
+            ->where('status', 'approved')
+            ->whereHas('staffProfile', fn ($query) => $query->where('employment_status', 'active'))
+            ->with('staffProfile')
+            ->orderBy('name')
+            ->get();
+
+        return view('student.stories.index', compact('conversations', 'counselors'));
+    }
+
+    public function studentStore(Request $request): RedirectResponse
+    {
+        $student = $request->user()->student;
+        abort_unless($student && $student->enrollment_status === 'active', 403);
+
+        $data = $request->validate([
+            'counselor_staff_profile_id' => ['required', 'integer', 'exists:staff_profiles,id'],
+            'is_anonymous' => ['required', 'boolean'],
+            'message' => ['required', 'string', 'min:5', 'max:10000'],
+        ]);
+
+        $counselor = StaffProfile::query()
+            ->whereKey($data['counselor_staff_profile_id'])
+            ->where('employment_status', 'active')
+            ->whereHas('user', fn ($query) => $query->where('role', 'guru_bk')->where('status', 'approved'))
+            ->firstOrFail();
+
+        $conversation = DB::transaction(function () use ($request, $student, $counselor, $data) {
+            $conversation = StoryConversation::query()->create([
+                'student_id' => $student->id,
+                'counselor_staff_profile_id' => $counselor->id,
+                'is_anonymous' => (bool) $data['is_anonymous'],
+                'status' => 'waiting_response',
+            ]);
+
+            $conversation->messages()->create([
+                'sender_user_id' => $request->user()->id,
+                'message' => $data['message'],
+            ]);
+
+            AuditLog::create([
+                'actor_user_id' => $request->user()->id,
+                'event' => 'story.created',
+                'subject_type' => StoryConversation::class,
+                'subject_id' => $conversation->id,
+                'old_values' => [],
+                'new_values' => [
+                    'is_anonymous' => (bool) $data['is_anonymous'],
+                    'counselor_staff_profile_id' => $counselor->id,
+                ],
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'created_at' => now(),
+            ]);
+
+            return $conversation;
+        });
+
+        return redirect()->route('student.stories.show', $conversation)
+            ->with('success', 'Cerita berhasil dikirim. Guru BK pilihanmu akan menerima cerita ini.');
+    }
+
+    public function studentShow(Request $request, StoryConversation $conversation): View
+    {
+        $student = $request->user()->student;
+        abort_unless($student && $conversation->student_id === $student->id, 404);
+
+        $conversation->load(['counselor.user', 'messages.sender']);
+        return view('student.stories.show', compact('conversation'));
+    }
+
+    public function studentReply(Request $request, StoryConversation $conversation): RedirectResponse
+    {
+        $student = $request->user()->student;
+        abort_unless($student && $conversation->student_id === $student->id, 404);
+        abort_if($conversation->closed_at, 403, 'Percakapan ini sudah ditutup.');
+
+        $data = $request->validate(['message' => ['required', 'string', 'min:1', 'max:10000']]);
+
+        DB::transaction(function () use ($request, $conversation, $data) {
+            $conversation->messages()->create([
+                'sender_user_id' => $request->user()->id,
+                'message' => $data['message'],
+            ]);
+            $conversation->update(['status' => 'waiting_response']);
+        });
+
+        return back()->with('success', 'Pesan berhasil dikirim.');
+    }
+
+    public function counselorIndex(Request $request): View
+    {
+        $profile = $request->user()->staffProfile;
+        abort_unless($request->user()->role === 'guru_bk' && $profile && $profile->employment_status === 'active', 403);
+
+        $conversations = StoryConversation::query()
+            ->where('counselor_staff_profile_id', $profile->id)
+            ->with(['student.user', 'messages' => fn ($query) => $query->latest()->limit(1)])
+            ->latest()
+            ->paginate(15);
+
+        return view('guru-bk.stories.index', compact('conversations'));
+    }
+
+    public function counselorShow(Request $request, StoryConversation $conversation): View
+    {
+        $profile = $request->user()->staffProfile;
+        abort_unless($request->user()->role === 'guru_bk' && $profile && $conversation->counselor_staff_profile_id === $profile->id, 404);
+
+        $conversation->load(['student.user', 'messages.sender']);
+        return view('guru-bk.stories.show', compact('conversation'));
+    }
+
+    public function counselorReply(Request $request, StoryConversation $conversation): RedirectResponse
+    {
+        $profile = $request->user()->staffProfile;
+        abort_unless($request->user()->role === 'guru_bk' && $profile && $conversation->counselor_staff_profile_id === $profile->id, 404);
+        abort_if($conversation->closed_at, 403, 'Percakapan ini sudah ditutup.');
+
+        $data = $request->validate(['message' => ['required', 'string', 'min:1', 'max:10000']]);
+
+        DB::transaction(function () use ($request, $conversation, $data) {
+            $conversation->messages()->create([
+                'sender_user_id' => $request->user()->id,
+                'message' => $data['message'],
+            ]);
+            $conversation->update(['status' => 'waiting_student']);
+        });
+
+        return back()->with('success', 'Balasan berhasil dikirim.');
+    }
+}
