@@ -61,7 +61,7 @@ class StoryConversationController extends Controller
                 'status' => 'waiting_response',
             ]);
 
-            StoryMessage::query()->create([
+            $conversation->messages()->forceCreate([
                 'sender_user_id' => $request->user()->id,
                 'message' => $data['message'],
             ]);
