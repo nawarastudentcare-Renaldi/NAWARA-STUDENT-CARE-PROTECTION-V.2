@@ -9,7 +9,7 @@
 </style></head><body>
 <header><strong>NAWARA</strong><small>STUDENT CARE &amp; PROTECTION</small></header>
 <main><a class="back" href="{{ route('admin.dashboard') }}">← Kembali ke Dashboard</a>
-<div class="heading" style="margin-top:20px"><h1>Manajemen Data Murid</h1><a class="button" href="{{ route('admin.students.create') }}">+ Tambah Murid</a></div>
+<div class="heading" style="margin-top:20px"><h1>Manajemen Data Murid</h1><div style="display:flex;gap:9px;flex-wrap:wrap"><a class="button" href="{{ route('admin.students.import') }}">Impor Excel</a><a class="button" href="{{ route('admin.students.create') }}">+ Tambah Murid</a></div></div>
 @if(session('success'))<div class="notice" role="status">{{ session('success') }}</div>@endif
 <section class="panel"><div class="table-wrap"><table><thead><tr><th>Nama</th><th>NIS</th><th>Username</th><th>Program</th><th>Kelas Aktif</th><th>Status</th></tr></thead><tbody>
 @forelse($students as $student)
