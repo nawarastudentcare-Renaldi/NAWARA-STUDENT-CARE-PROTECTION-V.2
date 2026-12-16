@@ -86,6 +86,19 @@ class ConsultationController extends Controller
             ->with('success', 'Permohonan konsultasi berhasil dikirim.');
     }
 
+
+    public function adminIndex(Request $request): View
+    {
+        abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
+
+        $requests = ConsultationRequest::query()
+            ->with(['student.user', 'counselor.user'])
+            ->latest()
+            ->paginate(20);
+
+        return view('admin.consultations.index', compact('requests'));
+    }
+
     public function counselorIndex(Request $request): View
     {
         $profile = $request->user()->staffProfile;
