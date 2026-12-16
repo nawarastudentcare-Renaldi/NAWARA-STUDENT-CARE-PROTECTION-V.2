@@ -33,6 +33,7 @@
         <p><a href="https://www.cnnindonesia.com/nasional/20261129083710-12-1432820/fakta-fakta-kasus-bully-berujung-maut-siswi-di-malang" target="_blank" rel="noopener noreferrer">CNN Indonesia ↗</a> · <a href="https://pusiknas.polri.go.id/detail_artikel/bullying_di_sekolah%3A_dari_perundungan_hingga_jerat_pembunuhan_berencana" target="_blank" rel="noopener noreferrer">Pusiknas Polri ↗</a></p>
     </section>
     <h2>Materi Sekolah</h2>
+    @if($isAdmin)<p><a class="btn" href="{{ route('admin.anti-bullying-education.quiz-results') }}">Lihat Hasil Kuis Murid</a></p>@endif
     @forelse($lessons as $lesson)
         <article class="item">
             <h3>{{ $lesson->title }}</h3>
