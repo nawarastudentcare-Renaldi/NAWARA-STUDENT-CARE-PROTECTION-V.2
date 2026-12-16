@@ -265,7 +265,7 @@ class StudentController extends Controller
                 $incomingCounts[$class->id] = ($incomingCounts[$class->id] ?? 0) + 1;
                 if ($class->status !== 'active'
                     || $class->capacity > SchoolClass::MAX_CAPACITY
-                    || $class->activeStudentCount() + $incomingCounts[$class->id] > min((int) $class->capacity, SchoolClass::MAX_CAPACITY)) {
+                    || $initialCounts[$class->id] + $incomingCounts[$class->id] > min((int) $class->capacity, SchoolClass::MAX_CAPACITY)) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
                         'file' => 'Kapasitas kelas berubah atau tidak mencukupi. Unggah ulang dan periksa pratinjau.',
                     ]);
