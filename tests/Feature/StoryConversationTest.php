@@ -226,6 +226,31 @@ class StoryConversationTest extends TestCase
         ]);
     }
 
+    public function test_inactive_admin_cannot_list_or_reveal_anonymous_identity(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-inactive-admin-identity');
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+        $admin = $this->user('admin', 'admin-inactive-identity');
+        $admin->forceFill(['status' => 'inactive'])->save();
+
+        $this->actingAs($admin)->get(route('admin.stories.anonymous.index'))->assertForbidden();
+        $this->actingAs($admin)->post(route('admin.stories.identity.reveal', $conversation), [
+            'reason' => 'Pemeriksaan keselamatan yang memerlukan akses identitas.',
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('story_identity_access_logs', 0);
+        $this->assertDatabaseMissing('audit_logs', [
+            'event' => 'story.identity_revealed',
+            'subject_id' => $conversation->id,
+        ]);
+    }
+
     public function test_admin_cannot_reveal_identity_without_a_specific_reason(): void
     {
         $student = $this->student();
