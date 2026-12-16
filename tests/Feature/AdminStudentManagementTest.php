@@ -103,6 +103,48 @@ class AdminStudentManagementTest extends TestCase
             ->assertHeader('content-type', 'text/csv; charset=UTF-8');
     }
 
+    public function test_guru_bk_can_place_and_transfer_students_with_audit(): void
+    {
+        $bk = $this->makeUser('guru_bk');
+        $oldClass = $this->makeClass('bilingual');
+        $targetClass = $this->makeClass('bilingual');
+
+        $studentUser = $this->makeUser('student');
+        $student = $studentUser->student()->create([
+            'nis' => 'NIS-BK-PLACEMENT',
+            'gender' => 'P',
+            'program' => 'bilingual',
+            'enrollment_status' => 'active',
+        ]);
+        $oldHistory = $student->classHistories()->create([
+            'school_class_id' => $oldClass->id,
+            'start_date' => '2026-07-01',
+            'placement_method' => 'manual',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($bk)
+            ->get(route('admin.students.placement', $student))
+            ->assertOk();
+
+        $this->post(route('admin.students.placement.store', $student), [
+            'school_class_id' => $targetClass->id,
+            'reason' => 'Penyesuaian pembinaan oleh Guru BK.',
+        ])->assertRedirect(route('admin.students.index'));
+
+        $this->assertDatabaseHas('student_class_histories', [
+            'id' => $oldHistory->id,
+            'status' => 'inactive',
+        ]);
+        $newHistory = $student->classHistories()->where('status', 'active')->firstOrFail();
+        $this->assertSame($targetClass->id, $newHistory->school_class_id);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $bk->id,
+            'event' => 'student.class_transferred',
+            'subject_id' => $student->id,
+        ]);
+    }
+
 
     public function test_student_program_must_match_selected_class_program(): void
     {
