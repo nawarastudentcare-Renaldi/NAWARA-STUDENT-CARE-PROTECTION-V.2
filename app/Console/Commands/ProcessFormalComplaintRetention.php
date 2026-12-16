@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\FormalComplaint;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class ProcessFormalComplaintRetention extends Command
@@ -66,7 +67,10 @@ class ProcessFormalComplaintRetention extends Command
                             return;
                         }
 
-                        // Remove case-content audit payloads and stale reminders before deleting the case.
+                        // Remove private evidence, case-content audit payloads and stale reminders before deleting the case.
+                        if ($locked->attachment_path) {
+                            Storage::disk('local')->delete($locked->attachment_path);
+                        }
                         AuditLog::query()
                             ->where('subject_type', FormalComplaint::class)
                             ->where('subject_id', $locked->id)
