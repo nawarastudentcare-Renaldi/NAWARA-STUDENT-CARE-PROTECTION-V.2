@@ -47,8 +47,8 @@ class AdminStaffAccountTest extends TestCase
         $this->actingAs($admin)
             ->post(route('admin.staff-accounts.store'), [
                 'name' => 'Guru Bimbingan',
-                'username' => 'guru.bk01',
-                'email' => 'guru.bk01@example.test',
+                'username' => 'guru_bk01',
+                'email' => 'guru_bk01@example.test',
                 'role' => 'guru_bk',
                 'initial_password' => 'PasswordAwal123',
                 'employee_number' => 'BK-001',
@@ -56,7 +56,7 @@ class AdminStaffAccountTest extends TestCase
             ])
             ->assertRedirect(route('admin.staff-accounts.index'));
 
-        $staff = User::where('username', 'guru.bk01')->firstOrFail();
+        $staff = User::where('username', 'guru_bk01')->firstOrFail();
 
         $this->assertSame('guru_bk', $staff->role);
         $this->assertSame('approved', $staff->status);
