@@ -15,10 +15,11 @@
 <a class="button" style="background:{{ !$status ? '#102855' : '#697386' }}" href="{{ route('admin.students.index') }}">Semua</a>
 <a class="button" style="background:{{ $status === 'active' ? '#102855' : '#697386' }}" href="{{ route('admin.students.index', ['status' => 'active']) }}">Murid Aktif</a>
 <a class="button" style="background:{{ $status === 'alumni' ? '#102855' : '#697386' }}" href="{{ route('admin.students.index', ['status' => 'alumni']) }}">Alumni</a>
+<a class="button" style="background:{{ $status === 'archived' ? '#102855' : '#697386' }}" href="{{ route('admin.students.index', ['status' => 'archived']) }}">Arsip Alumni</a>
 </nav>
 <section class="panel"><div class="table-wrap"><table><thead><tr><th>Nama</th><th>NIS</th><th>Username</th><th>Program</th><th>Kelas Aktif</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
 @forelse($students as $student)
-<tr><td>{{ $student->user?->name ?? '—' }}</td><td>{{ $student->nis }}</td><td>{{ $student->user?->username ?? '—' }}</td><td>{{ $student->program === 'bilingual' ? 'Bilingual' : 'Reguler' }}</td><td>{{ $student->classHistories->first()?->schoolClass?->name ?? 'Belum ditempatkan' }}</td><td><span class="pill">{{ $student->enrollment_status === 'active' ? 'Aktif' : ucfirst($student->enrollment_status) }}</span></td><td>@if(auth()->user()->role === 'guru_bk')
+<tr><td>{{ $student->user?->name ?? '—' }}</td><td>{{ $student->nis }}</td><td>{{ $student->user?->username ?? '—' }}</td><td>{{ $student->program === 'bilingual' ? 'Bilingual' : 'Reguler' }}</td><td>{{ $student->classHistories->first()?->schoolClass?->name ?? 'Belum ditempatkan' }}</td><td><span class="pill">{{ $student->enrollment_status === 'active' ? 'Aktif' : ($student->enrollment_status === 'alumni' ? 'Alumni' : ucfirst($student->enrollment_status)) }}</span></td><td>@if(auth()->user()->role === 'guru_bk')
 <a href="{{ route('admin.students.placement', $student) }}" style="color:#102855;font-weight:bold">Tempatkan / Mutasi</a>
 @else
 <a href="{{ route('admin.students.placement', $student) }}" style="color:#697386;font-weight:bold">Lihat Pemetaan</a>
@@ -29,8 +30,8 @@
 <button type="submit" style="background:#6b7280;color:#fff;border:0;border-radius:6px;padding:7px 9px;cursor:pointer">Tandai Alumni</button>
 </form>
 @endif
-@if($student->enrollment_status === 'alumni')
-<div class="muted" style="margin-top:6px">Retensi hingga {{ $student->alumni_retention_expires_at?->format('d-m-Y') ?? '—' }}</div>
+@if($student->enrollment_status === 'alumni' || $student->alumni_archived_at)
+<div class="muted" style="margin-top:6px">{{ $student->alumni_archived_at ? 'Diarsipkan pada ' . $student->alumni_archived_at->format('d-m-Y') : 'Retensi hingga ' . ($student->alumni_retention_expires_at?->format('d-m-Y') ?? '—') }}</div>
 @endif
 </td></tr>
 @empty<tr><td colspan="7" class="empty">Belum ada data murid.</td></tr>@endforelse
