@@ -42,7 +42,9 @@ class AcademicStructureController extends Controller
             'end_date' => ['required', 'date', 'after:start_date'],
         ]);
 
-        $year = AcademicYear::create($data + ['status' => 'planned']);
+        $year = new AcademicYear();
+        $year->forceFill($data + ['status' => 'planned']);
+        $year->save();
 
         $this->audit($request, 'academic_year.created', $year, [], [
             'name' => $year->name, 'start_date' => $year->start_date->toDateString(),
@@ -55,10 +57,10 @@ class AcademicStructureController extends Controller
     public function activateYear(Request $request, AcademicYear $academicYear): RedirectResponse
     {
         DB::transaction(function () use ($request, $academicYear): void {
-            AcademicYear::query()->where('status', 'active')->whereKeyNot($academicYear->id)->update(['status' => 'closed']);
+            AcademicYear::query()->where('status', 'active')->where('id', '!=', $academicYear->id)->update(['status' => 'closed']);
             $academicYear->refresh();
             $before = $academicYear->status;
-            $academicYear->update(['status' => 'active']);
+            $academicYear->forceFill(['status' => 'active'])->save();
             $this->audit($request, 'academic_year.activated', $academicYear, ['status' => $before], ['status' => 'active']);
         });
 
