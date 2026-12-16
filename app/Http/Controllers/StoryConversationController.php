@@ -204,6 +204,52 @@ class StoryConversationController extends Controller
         return view('guru-bk.stories.show', compact('conversation'));
     }
 
+    public function counselorClose(Request $request, StoryConversation $conversation): RedirectResponse
+    {
+        $profile = $request->user()->staffProfile;
+        abort_unless($request->user()->role === 'guru_bk' && $profile && $conversation->counselor_staff_profile_id === $profile->id, 404);
+
+        $data = $request->validate([
+            'closing_note' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        DB::transaction(function () use ($request, $conversation, $data) {
+            $locked = StoryConversation::query()->lockForUpdate()->findOrFail($conversation->id);
+            abort_if($locked->closed_at, 409, 'Percakapan sudah ditutup.');
+
+            $oldValues = [
+                'status' => $locked->status,
+                'closed_at' => $locked->closed_at?->toISOString(),
+                'closing_note' => $locked->closing_note,
+            ];
+
+            $locked->forceFill([
+                'status' => 'closed',
+                'closed_at' => now(),
+                'closing_note' => $data['closing_note'] ?? null,
+            ])->save();
+
+            AuditLog::create([
+                'actor_user_id' => $request->user()->id,
+                'event' => 'story.closed',
+                'subject_type' => StoryConversation::class,
+                'subject_id' => $locked->id,
+                'old_values' => $oldValues,
+                'new_values' => [
+                    'status' => 'closed',
+                    'closed_at' => $locked->closed_at?->toISOString(),
+                    'closing_note' => $locked->closing_note,
+                ],
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'created_at' => now(),
+            ]);
+        });
+
+        return redirect()->route('guru-bk.stories.show', $conversation)
+            ->with('success', 'Percakapan berhasil ditutup.');
+    }
+
     public function counselorReply(Request $request, StoryConversation $conversation): RedirectResponse
     {
         $profile = $request->user()->staffProfile;
