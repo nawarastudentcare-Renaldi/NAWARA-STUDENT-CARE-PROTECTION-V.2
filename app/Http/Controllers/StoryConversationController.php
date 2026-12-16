@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\StaffProfile;
 use App\Models\StoryConversation;
+use App\Models\StoryMessage;
 use App\Models\StoryIdentityAccessLog;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -61,7 +62,8 @@ class StoryConversationController extends Controller
                 'status' => 'waiting_response',
             ]);
 
-            $conversation->messages()->forceCreate([
+            StoryMessage::query()->forceCreate([
+                'story_conversation_id' => $conversation->id,
                 'sender_user_id' => $request->user()->id,
                 'message' => $data['message'],
             ]);
