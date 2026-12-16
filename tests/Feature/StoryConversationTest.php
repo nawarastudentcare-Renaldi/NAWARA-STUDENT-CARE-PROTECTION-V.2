@@ -261,4 +261,23 @@ class StoryConversationTest extends TestCase
 
         $this->assertDatabaseCount('story_conversations', 0);
     }
+    public function test_admin_can_monitor_all_story_metadata_without_message_content_or_anonymous_identity(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-admin-story-monitor');
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+        $admin = $this->user('admin', 'admin-story-monitor');
+
+        $this->actingAs($admin)->get(route('admin.stories.anonymous.index'))
+            ->assertOk()
+            ->assertSee('Ruang Cerita #'.$conversation->id)
+            ->assertSee('Identitas dirahasiakan')
+            ->assertDontSee($student->name);
+    }
+
 }
