@@ -234,23 +234,33 @@ class StudentDisciplineController extends Controller
     {
         $student = $request->user()->student;
         abort_unless($request->user()->status === 'approved' && $student && $student->enrollment_status === 'active', 403);
-        abort_unless($task->suspension()->where('student_id', $student->id)->where('status', 'active')->exists(), 404);
-        abort_unless($task->status !== 'reviewed' && (!$task->due_date || $task->due_date->endOfDay()->isFuture()), 403);
-
         $data = $request->validate([
             'student_response' => ['required', 'string', 'min:10', 'max:12000'],
         ]);
 
-        $old = ['status' => $task->status];
-        $task->forceFill([
-            'student_response' => $data['student_response'],
-            'submitted_at' => now(),
-            'status' => 'submitted',
-            'reviewed_by_user_id' => null,
-            'review_feedback' => null,
-            'reviewed_at' => null,
-        ])->save();
-        $this->audit($request, 'student.suspension_task_submitted', $task, $old, ['status' => 'submitted']);
+        DB::transaction(function () use ($request, $task, $student, $data) {
+            $locked = SuspensionTask::query()->lockForUpdate()->findOrFail($task->id);
+            abort_unless(
+                $locked->suspension()->where('student_id', $student->id)->where('status', 'active')->exists(),
+                404
+            );
+            abort_unless(
+                $locked->status !== 'reviewed' && (!$locked->due_date || $locked->due_date->endOfDay()->isFuture()),
+                403
+            );
+
+            $old = ['status' => $locked->status];
+            $locked->forceFill([
+                'student_response' => $data['student_response'],
+                'submitted_at' => now(),
+                'status' => 'submitted',
+                'reviewed_by_user_id' => null,
+                'review_feedback' => null,
+                'reviewed_at' => null,
+            ])->save();
+
+            $this->audit($request, 'student.suspension_task_submitted', $locked, $old, ['status' => 'submitted']);
+        });
 
         return redirect()->route('student.suspension-tasks.index')->with('status', 'Jawaban tugas berhasil dikirim.');
     }
@@ -258,20 +268,27 @@ class StudentDisciplineController extends Controller
     public function reviewTask(Request $request, StudentSuspension $suspension, SuspensionTask $task): RedirectResponse
     {
         $this->authorizeStaff($request);
-        abort_unless($task->student_suspension_id === $suspension->id && $task->status === 'submitted', 404);
-
         $data = $request->validate([
             'review_feedback' => ['required', 'string', 'min:3', 'max:3000'],
         ]);
 
-        $old = ['status' => $task->status];
-        $task->forceFill([
-            'reviewed_by_user_id' => $request->user()->id,
-            'review_feedback' => $data['review_feedback'],
-            'reviewed_at' => now(),
-            'status' => 'reviewed',
-        ])->save();
-        $this->audit($request, 'student.suspension_task_reviewed', $task, $old, ['status' => 'reviewed']);
+        DB::transaction(function () use ($request, $suspension, $task, $data) {
+            $locked = SuspensionTask::query()->lockForUpdate()->findOrFail($task->id);
+            abort_unless(
+                $locked->student_suspension_id === $suspension->id && $locked->status === 'submitted',
+                404
+            );
+
+            $old = ['status' => $locked->status];
+            $locked->forceFill([
+                'reviewed_by_user_id' => $request->user()->id,
+                'review_feedback' => $data['review_feedback'],
+                'reviewed_at' => now(),
+                'status' => 'reviewed',
+            ])->save();
+
+            $this->audit($request, 'student.suspension_task_reviewed', $locked, $old, ['status' => 'reviewed']);
+        });
 
         return redirect()->route('staff.discipline.show', $suspension->student_id)->with('status', 'Tugas murid berhasil diperiksa.');
     }
