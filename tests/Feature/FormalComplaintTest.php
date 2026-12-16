@@ -364,7 +364,7 @@ class FormalComplaintTest extends TestCase
         $this->actingAs($admin)->get(route('admin.complaints.show', $complaint))->assertOk();
         $this->actingAs($admin)->get(route('admin.complaints.archive', $complaint))->assertOk();
         $this->assertDatabaseHas('audit_logs', [
-            'event' => 'complaint.archive_downloaded',
+            'event' => 'complaint.archive_download_requested',
             'actor_user_id' => $admin->id,
             'subject_id' => $complaint->id,
         ]);
@@ -394,12 +394,12 @@ class FormalComplaintTest extends TestCase
         $this->actingAs($admin)->get(route('admin.complaints.evidence', $complaint))->assertOk();
         $this->actingAs($assigned)->get(route('guru-bk.complaints.evidence', $complaint))->assertOk();
         $this->assertDatabaseHas('audit_logs', [
-            'event' => 'complaint.evidence_downloaded',
+            'event' => 'complaint.evidence_download_requested',
             'actor_user_id' => $admin->id,
             'subject_id' => $complaint->id,
         ]);
         $this->assertDatabaseHas('audit_logs', [
-            'event' => 'complaint.evidence_downloaded',
+            'event' => 'complaint.evidence_download_requested',
             'actor_user_id' => $assigned->id,
             'subject_id' => $complaint->id,
         ]);
