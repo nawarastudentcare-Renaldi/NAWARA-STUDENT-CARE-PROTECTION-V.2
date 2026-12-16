@@ -11,6 +11,11 @@
 <main><a class="back" href="{{ auth()->user()->role === 'guru_bk' ? route('guru-bk.dashboard') : route('admin.dashboard') }}">← Kembali ke Dashboard</a>
 <div class="heading" style="margin-top:20px"><h1>Manajemen Data Murid</h1>@if(auth()->user()->role === 'admin')<div style="display:flex;gap:9px;flex-wrap:wrap"><a class="button" href="{{ route('admin.students.import') }}">Impor Excel</a><a class="button" href="{{ route('admin.students.create') }}">+ Tambah Murid</a></div>@endif</div>
 @if(session('success'))<div class="notice" role="status">{{ session('success') }}</div>@endif
+<nav aria-label="Filter status murid" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
+<a class="button" style="background:{{ !$status ? '#102855' : '#697386' }}" href="{{ route('admin.students.index') }}">Semua</a>
+<a class="button" style="background:{{ $status === 'active' ? '#102855' : '#697386' }}" href="{{ route('admin.students.index', ['status' => 'active']) }}">Murid Aktif</a>
+<a class="button" style="background:{{ $status === 'alumni' ? '#102855' : '#697386' }}" href="{{ route('admin.students.index', ['status' => 'alumni']) }}">Alumni</a>
+</nav>
 <section class="panel"><div class="table-wrap"><table><thead><tr><th>Nama</th><th>NIS</th><th>Username</th><th>Program</th><th>Kelas Aktif</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
 @forelse($students as $student)
 <tr><td>{{ $student->user?->name ?? '—' }}</td><td>{{ $student->nis }}</td><td>{{ $student->user?->username ?? '—' }}</td><td>{{ $student->program === 'bilingual' ? 'Bilingual' : 'Reguler' }}</td><td>{{ $student->classHistories->first()?->schoolClass?->name ?? 'Belum ditempatkan' }}</td><td><span class="pill">{{ $student->enrollment_status === 'active' ? 'Aktif' : ucfirst($student->enrollment_status) }}</span></td><td>@if(auth()->user()->role === 'guru_bk')
