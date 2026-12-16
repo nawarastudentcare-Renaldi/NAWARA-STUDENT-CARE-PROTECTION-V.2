@@ -30,7 +30,11 @@ footer{border-top:1px solid var(--line);margin-top:30px;padding:18px 0;color:var
 <body>
 <header class="topbar">
 <div><div class="brand">NAWARA</div><div class="tagline">STUDENT CARE & PROTECTION</div></div>
-<div class="userbox"><strong>{{ auth()->user()->name }}</strong><br>{{ $roleLabel }}<br><a href="{{ route('profile.show') }}">Profil Akun</a></div>
+<div class="userbox"><strong>{{ auth()->user()->name }}</strong><br>{{ $roleLabel }}<br><a href="{{ route('profile.show') }}">Profil Akun</a>
+<a href="{{ route('notifications.index') }}">Notifikasi ({{ auth()->user()->unreadNotifications()->count() }})</a>
+@if(auth()->user()->role === 'admin')
+<a href="{{ route('admin.reports.index') }}">Laporan & Rekapitulasi</a>
+@endif</div>
 </header>
 <div class="layout">
 <aside><div class="navtitle">NAVIGASI {{ strtoupper($roleLabel) }}</div>
