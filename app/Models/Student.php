@@ -20,6 +20,8 @@ class Student extends Model
     {
         return [
             'date_of_birth' => 'date',
+            'alumni_at' => 'datetime',
+            'alumni_retention_expires_at' => 'datetime',
         ];
     }
 
