@@ -1,0 +1,130 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\StaffProfile;
+use App\Models\StoryConversation;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class StoryConversationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function user(string $role, string $username): User
+    {
+        return User::forceCreate([
+            'name' => 'Nama '.$username,
+            'username' => $username,
+            'email' => $username.'@example.test',
+            'role' => $role,
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+    }
+
+    private function student(): User
+    {
+        $user = $this->user('student', 'murid-cerita');
+        $user->student()->create([
+            'nis' => 'NIS-CERITA-01',
+            'gender' => 'P',
+            'program' => 'bilingual',
+            'enrollment_status' => 'active',
+        ]);
+
+        return $user;
+    }
+
+    private function counselor(string $username = 'bk-cerita'): User
+    {
+        $user = $this->user('guru_bk', $username);
+        $user->staffProfile()->create(['employment_status' => 'active']);
+
+        return $user;
+    }
+
+    public function test_student_can_create_anonymous_story_and_choose_active_counselor(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor();
+
+        $this->actingAs($student)->post(route('student.stories.store'), [
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => '1',
+            'message' => 'Saya ingin bercerita tentang sesuatu.',
+        ])->assertRedirect();
+
+        $conversation = StoryConversation::firstOrFail();
+        $this->assertSame($student->student->id, $conversation->student_id);
+        $this->assertSame($counselor->staffProfile->id, $conversation->counselor_staff_profile_id);
+        $this->assertTrue($conversation->is_anonymous);
+        $this->assertSame($student->id, $conversation->messages()->firstOrFail()->sender_user_id);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'story.created']);
+    }
+
+    public function test_student_cannot_open_another_students_story(): void
+    {
+        $owner = $this->student();
+        $counselor = $this->counselor();
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $owner->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+
+        $otherStudent = $this->user('student', 'murid-lain');
+        $otherStudent->student()->create([
+            'nis' => 'NIS-CERITA-02',
+            'gender' => 'L',
+            'program' => 'regular',
+            'enrollment_status' => 'active',
+        ]);
+
+        $this->actingAs($otherStudent)
+            ->get(route('student.stories.show', $conversation))
+            ->assertNotFound();
+    }
+
+    public function test_counselor_can_only_view_stories_assigned_to_their_profile(): void
+    {
+        $student = $this->student();
+        $assigned = $this->counselor('bk-assigned');
+        $other = $this->counselor('bk-other');
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $assigned->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+
+        $this->actingAs($other)
+            ->get(route('guru-bk.stories.show', $conversation))
+            ->assertNotFound();
+
+        $this->actingAs($assigned)
+            ->get(route('guru-bk.stories.show', $conversation))
+            ->assertOk()
+            ->assertSee('Murid Anonim')
+            ->assertDontSee($student->name);
+    }
+
+    public function test_inactive_counselor_cannot_be_selected_for_new_story(): void
+    {
+        $student = $this->student();
+        $counselor = $this->user('guru_bk', 'bk-nonaktif');
+        $counselor->staffProfile()->create(['employment_status' => 'inactive']);
+
+        $this->actingAs($student)->from(route('student.stories.index'))
+            ->post(route('student.stories.store'), [
+                'counselor_staff_profile_id' => $counselor->staffProfile->id,
+                'is_anonymous' => '0',
+                'message' => 'Saya ingin menyampaikan cerita.',
+            ])->assertNotFound();
+
+        $this->assertDatabaseCount('story_conversations', 0);
+    }
+}
