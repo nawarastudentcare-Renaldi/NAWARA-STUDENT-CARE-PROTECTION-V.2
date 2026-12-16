@@ -177,7 +177,16 @@ class FormalComplaintController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $complaint, $data) {
+            $actor = User::query()->with('staffProfile')->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->status === 'approved', 403);
+            if ($actor->role === UserRole::GuruBK->value) {
+                abort_unless($actor->staffProfile?->employment_status === 'active', 403);
+            } else {
+                abort_unless($actor->role === UserRole::Admin->value, 403);
+            }
+
             $locked = FormalComplaint::query()->lockForUpdate()->findOrFail($complaint->id);
+            abort_unless($locked->assigned_to_user_id === $actor->id, 403);
             abort_if($locked->status === 'escalated', 409);
             $old = $locked->only(['status', 'public_summary', 'internal_notes', 'resolved_at', 'retention_expires_at', 'retention_reminder_sent_at']);
             $locked->fill($data);
@@ -210,7 +219,16 @@ class FormalComplaintController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $complaint, $data) {
+            $actor = User::query()->with('staffProfile')->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->status === 'approved', 403);
+            if ($actor->role === UserRole::GuruBK->value) {
+                abort_unless($actor->staffProfile?->employment_status === 'active', 403);
+            } else {
+                abort_unless($actor->role === UserRole::Admin->value, 403);
+            }
+
             $locked = FormalComplaint::query()->lockForUpdate()->findOrFail($complaint->id);
+            abort_unless($locked->assigned_to_user_id === $actor->id, 403);
             abort_if(in_array($locked->status, ['resolved', 'escalated'], true), 409);
             $old = $locked->only(['status', 'escalated_at', 'escalation_note']);
             $locked->forceFill([
