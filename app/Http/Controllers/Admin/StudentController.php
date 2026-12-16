@@ -19,7 +19,7 @@ class StudentController extends Controller
 {
     public function index(Request $request): View
     {
-        $status = $request->validate(['status' => ['nullable', 'in:active,alumni']])['status'] ?? null;
+        $status = $request->validate(['status' => ['nullable', 'in:active,alumni,archived']])['status'] ?? null;
         $students = Student::query()
             ->when($status, fn ($query) => $query->where('enrollment_status', $status))
             ->with(['user', 'classHistories' => fn ($query) => $query->where('status', 'active')->with('schoolClass.academicYear')])
