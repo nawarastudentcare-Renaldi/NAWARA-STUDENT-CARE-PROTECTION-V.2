@@ -87,4 +87,54 @@ class AdminStaffAccountTest extends TestCase
             'username' => 'akun-terlarang',
         ]);
     }
+
+    public function test_admin_can_update_staff_details_and_audit_old_and_new_values(): void
+    {
+        $admin = $this->makeUser('admin');
+        $staff = $this->makeUser('guru_bk');
+        $staff->staffProfile()->create([
+            'employee_number' => 'BK-OLD',
+            'phone' => '0800000000',
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.staff-accounts.update', $staff), [
+                'name' => 'Nama Petugas Baru',
+                'username' => 'guru_bk_baru',
+                'email' => 'guru.baru@example.test',
+                'employee_number' => 'BK-NEW',
+                'phone' => '0811111111',
+            ])
+            ->assertRedirect(route('admin.staff-accounts.index'));
+
+        $staff->refresh();
+
+        $this->assertSame('Nama Petugas Baru', $staff->name);
+        $this->assertSame('guru_bk_baru', $staff->username);
+        $this->assertSame('guru_bk', $staff->role);
+        $this->assertSame('BK-NEW', $staff->staffProfile->employee_number);
+
+        $audit = AuditLog::where('event', 'staff_account.updated')->firstOrFail();
+        $this->assertSame('BK-OLD', $audit->old_values['employee_number']);
+        $this->assertSame('BK-NEW', $audit->new_values['employee_number']);
+    }
+
+    public function test_admin_can_deactivate_and_reactivate_staff_account_with_audit(): void
+    {
+        $admin = $this->makeUser('admin');
+        $staff = $this->makeUser('guru_bk');
+
+        $this->actingAs($admin)
+            ->patch(route('admin.staff-accounts.status', $staff))
+            ->assertRedirect(route('admin.staff-accounts.index'));
+
+        $this->assertSame('inactive', $staff->fresh()->status);
+
+        $this->patch(route('admin.staff-accounts.status', $staff))
+            ->assertRedirect(route('admin.staff-accounts.index'));
+
+        $this->assertSame('approved', $staff->fresh()->status);
+        $this->assertSame(2, AuditLog::where('event', 'staff_account.status_changed')->count());
+    }
+
 }
