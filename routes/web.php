@@ -51,6 +51,13 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/admin/students', [StudentController::class, 'store'])
             ->name('admin.students.store');
 
+        Route::get('/admin/students', [StudentController::class, 'index'])
+            ->name('admin.students.index');
+        Route::get('/admin/students/create', [StudentController::class, 'create'])
+            ->name('admin.students.create');
+        Route::post('/admin/students', [StudentController::class, 'store'])
+            ->name('admin.students.store');
+
         Route::get('/admin/dashboard', [DashboardController::class, 'admin'])
             ->name('admin.dashboard');
     });
