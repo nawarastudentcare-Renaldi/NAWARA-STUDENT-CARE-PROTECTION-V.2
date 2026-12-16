@@ -349,7 +349,7 @@ class StudentController extends Controller
                 return SchoolClass::query()
                     ->where('name', $data['kelas'])
                     ->where('program', $data['program'])
-                    ->whereHas('academicYear', fn ($query) => $query->where('name', $data['tahun_ajaran']))
+                    ->whereHas('academicYear', fn ($query) => $query->where('name', $data['tahun_ajaran'])->where('status', 'active'))
                     ->value('id');
             })->unique()->filter()->values();
 
@@ -362,11 +362,12 @@ class StudentController extends Controller
                 $class = SchoolClass::query()->with('academicYear')
                     ->where('name', $data['kelas'])
                     ->where('program', $data['program'])
-                    ->whereHas('academicYear', fn ($query) => $query->where('name', $data['tahun_ajaran']))
+                    ->whereHas('academicYear', fn ($query) => $query->where('name', $data['tahun_ajaran'])->where('status', 'active'))
                     ->firstOrFail();
 
                 $incomingCounts[$class->id] = ($incomingCounts[$class->id] ?? 0) + 1;
                 if ($class->status !== 'active'
+                    || $class->academicYear?->status !== 'active'
                     || $class->capacity > SchoolClass::MAX_CAPACITY
                     || $initialCounts[$class->id] + $incomingCounts[$class->id] > min((int) $class->capacity, SchoolClass::MAX_CAPACITY)) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
