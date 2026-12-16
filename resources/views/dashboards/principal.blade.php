@@ -51,7 +51,7 @@
         <p>Selamat datang, {{ auth()->user()->name }}.</p>
         <p>Panel pemantauan kasus yang telah dieskalasikan sesuai kewenangan Kepala Sekolah.</p>
 
-        <form method="POST" action="{{ route('logout') }}">
+        <p><a href="{{ route('principal.complaints.index') }}" style="display:inline-block;background:#D9B64F;color:#102855;padding:12px 18px;border-radius:7px;text-decoration:none">Kasus Eskalasi & Penugasan Tim</a></p>\n\n        <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button type="submit">Keluar</button>
         </form>
