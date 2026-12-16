@@ -32,7 +32,7 @@ footer{border-top:1px solid var(--line);margin-top:30px;padding:18px 0;color:var
 <div><div class="brand">NAWARA</div><div class="tagline">STUDENT CARE & PROTECTION</div></div>
 <div class="userbox"><strong>{{ auth()->user()->name }}</strong><br>{{ $roleLabel }}<br><a href="{{ route('profile.show') }}">Profil Akun</a>
 <a href="{{ route('notifications.index') }}">Notifikasi</a>
-@if(auth()->user()->role === 'admin')
+@if(in_array(auth()->user()->role, ['admin', 'guru_bk'], true))
 <a href="{{ route('admin.reports.index') }}">Laporan & Rekapitulasi</a>
 @endif</div>
 </header>
@@ -44,7 +44,7 @@ footer{border-top:1px solid var(--line);margin-top:30px;padding:18px 0;color:var
 @endforeach
 <a href="{{ route('profile.show') }}">Profil Akun</a>
 <a href="{{ route('notifications.index') }}">Notifikasi</a>
-@if(auth()->user()?->role === 'admin')
+@if(in_array(auth()->user()?->role, ['admin', 'guru_bk'], true))
 <a href="{{ route('admin.reports.index') }}">Laporan & Rekapitulasi</a>
 @endif
 </nav>
