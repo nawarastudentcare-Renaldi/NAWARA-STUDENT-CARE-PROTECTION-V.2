@@ -146,7 +146,7 @@ class ReportsAndNotificationsTest extends TestCase
     {
         $user = $this->account('student', 'student-notification-url');
 
-        foreach (['https://example.com/phishing', '//example.com/phishing'] as $index => $url) {
+        foreach (['https://example.com/phishing', '//example.com/phishing', '/\\\\example.com/phishing', "/\\\\example.com/phishing", "/\\r\\nLocation: https://example.com"] as $index => $url) {
             $id = (string) Str::uuid();
 
             DB::table('notifications')->insert([
