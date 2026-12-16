@@ -151,7 +151,12 @@ class ReportsAndNotificationsTest extends TestCase
             ->assertOk()
             ->assertSee('Cetak / Simpan sebagai PDF')
             ->assertSee('Catatan:')
-            ->assertSee('SMP ISLAM AL AZHAR 52 BENGKULU');
+            ->assertSee('SMP ISLAM AL AZHAR 52 BENGKULU')
+            ->assertSee('Guru Bimbingan dan Konseling I')
+            ->assertSee('Guru Bimbingan dan Konseling II')
+            ->assertSee('Kepala Sekolah')
+            ->assertSee('System Developer: M. Renaldi A.S.')
+            ->assertSee('Hak cipta dilindungi.');
 
         $bk = $this->account('guru_bk', 'bk-print-report');
 
