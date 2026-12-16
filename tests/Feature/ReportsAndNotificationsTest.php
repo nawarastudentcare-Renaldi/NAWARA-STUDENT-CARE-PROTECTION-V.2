@@ -142,6 +142,29 @@ class ReportsAndNotificationsTest extends TestCase
         $this->assertDatabaseMissing('notifications', ['id' => $id, 'read_at' => null]);
     }
 
+    public function test_notification_redirect_rejects_external_and_protocol_relative_urls(): void
+    {
+        $user = $this->account('student', 'student-notification-url');
+
+        foreach (['https://example.com/phishing', '//example.com/phishing'] as $index => $url) {
+            $id = (string) Str::uuid();
+
+            DB::table('notifications')->insert([
+                'id' => $id,
+                'type' => 'nawara.system',
+                'notifiable_type' => User::class,
+                'notifiable_id' => $user->id,
+                'data' => json_encode(['title' => 'Uji tautan', 'message' => 'Pesan', 'url' => $url]),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->actingAs($user)
+                ->post(route('notifications.read', $id))
+                ->assertRedirect(route('notifications.index'));
+        }
+    }
+
     public function test_admin_can_open_print_ready_report_and_non_admin_cannot(): void
     {
         $admin = $this->account('admin', 'admin-print-report');
