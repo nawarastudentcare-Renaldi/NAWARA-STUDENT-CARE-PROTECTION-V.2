@@ -100,4 +100,109 @@ class StaffAccountController extends Controller
             ->route('admin.staff-accounts.index')
             ->with('success', 'Akun petugas berhasil dibuat. Sampaikan username dan password awal secara aman kepada petugas.');
     }
+
+    public function edit(User $user): View
+    {
+        abort_unless($this->isManagedStaff($user), 404);
+
+        $user->load('staffProfile');
+
+        return view('admin.staff-accounts.edit', compact('user'));
+    }
+
+    public function update(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($this->isManagedStaff($user), 404);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'username' => ['required', 'string', 'max:50', 'alpha_dash', Rule::unique('users', 'username')->ignore($user->id)],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'employee_number' => ['nullable', 'string', 'max:30', Rule::unique('staff_profiles', 'employee_number')->ignore($user->staffProfile?->id)],
+            'phone' => ['nullable', 'string', 'max:25'],
+        ]);
+
+        DB::transaction(function () use ($request, $user, $validated): void {
+            $oldValues = [
+                'name' => $user->name,
+                'username' => $user->username,
+                'email' => $user->email,
+                'employee_number' => $user->staffProfile?->employee_number,
+                'phone' => $user->staffProfile?->phone,
+            ];
+
+            $user->fill([
+                'name' => $validated['name'],
+                'username' => $validated['username'],
+                'email' => $validated['email'] ?? null,
+            ]);
+            $user->save();
+
+            $user->staffProfile()->updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'employee_number' => $validated['employee_number'] ?? null,
+                    'phone' => $validated['phone'] ?? null,
+                ]
+            );
+
+            AuditLog::create([
+                'actor_user_id' => $request->user()->id,
+                'event' => 'staff_account.updated',
+                'subject_type' => User::class,
+                'subject_id' => $user->id,
+                'old_values' => $oldValues,
+                'new_values' => [
+                    'name' => $user->name,
+                    'username' => $user->username,
+                    'email' => $user->email,
+                    'employee_number' => $validated['employee_number'] ?? null,
+                    'phone' => $validated['phone'] ?? null,
+                ],
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 2000),
+            ]);
+        });
+
+        return redirect()->route('admin.staff-accounts.index')
+            ->with('success', 'Data petugas berhasil diperbarui.');
+    }
+
+    public function toggleStatus(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($this->isManagedStaff($user), 404);
+
+        $oldStatus = $user->status;
+        $newStatus = $oldStatus === 'approved' ? 'inactive' : 'approved';
+
+        DB::transaction(function () use ($request, $user, $oldStatus, $newStatus): void {
+            $user->forceFill(['status' => $newStatus])->save();
+
+            AuditLog::create([
+                'actor_user_id' => $request->user()->id,
+                'event' => 'staff_account.status_changed',
+                'subject_type' => User::class,
+                'subject_id' => $user->id,
+                'old_values' => ['status' => $oldStatus],
+                'new_values' => ['status' => $newStatus],
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 2000),
+            ]);
+        });
+
+        return redirect()->route('admin.staff-accounts.index')
+            ->with('success', $newStatus === 'approved'
+                ? 'Akun petugas berhasil diaktifkan.'
+                : 'Akun petugas berhasil dinonaktifkan.');
+    }
+
+    private function isManagedStaff(User $user): bool
+    {
+        return in_array(
+            $user->role,
+            array_map(fn (UserRole $role) => $role->value, self::CREATABLE_ROLES),
+            true
+        );
+    }
+
 }
