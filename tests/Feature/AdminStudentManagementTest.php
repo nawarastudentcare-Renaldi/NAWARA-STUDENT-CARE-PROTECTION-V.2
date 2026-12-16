@@ -324,8 +324,16 @@ class AdminStudentManagementTest extends TestCase
     public function test_admin_cannot_mark_student_as_alumni(): void
     {
         $admin = $this->makeUser('admin');
+        $studentUser = $this->makeUser('student');
+        $student = $studentUser->student()->create([
+            'nis' => 'NIS-ADMIN-ALUMNI-READONLY',
+            'gender' => 'L',
+            'program' => 'bilingual',
+            'enrollment_status' => 'active',
+        ]);
+
         $this->actingAs($admin)
-            ->post('/admin/students/1/alumni')
+            ->post(route('admin.students.alumni', $student))
             ->assertForbidden();
     }
 
