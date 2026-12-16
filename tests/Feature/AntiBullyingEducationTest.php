@@ -86,6 +86,64 @@ class AntiBullyingEducationTest extends TestCase
             ->assertDontSee('Materi Draf Rahasia');
     }
 
+    public function test_student_quiz_is_scored_on_server_and_saved_for_admin_monitoring(): void
+    {
+        $student = $this->user('student', 'murid-kuis-test');
+        $student->student()->create([
+            'nis' => 'NIS-KUIS-TEST',
+            'gender' => 'L',
+            'program' => 'bilingual',
+            'enrollment_status' => 'active',
+        ]);
+
+        $this->actingAs($student)->get(route('student.anti-bullying-education.quiz'))
+            ->assertOk()
+            ->assertSee('Kuis Pemahaman Anti-Bullying');
+
+        $this->actingAs($student)->post(route('student.anti-bullying-education.quiz.submit'), [
+            'answers' => [1 => 2, 2 => 1, 3 => 2, 4 => 2, 5 => 0],
+        ])->assertRedirect(route('student.anti-bullying-education.quiz'));
+
+        $this->assertDatabaseHas('anti_bullying_quiz_attempts', [
+            'user_id' => $student->id,
+            'score' => 5,
+            'total_questions' => 5,
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $student->id,
+            'event' => 'anti_bullying.quiz_completed',
+        ]);
+
+        $admin = $this->user('admin', 'admin-kuis-monitor');
+        $this->actingAs($admin)->get(route('admin.anti-bullying-education.quiz-results'))
+            ->assertOk()
+            ->assertSee('Murid murid-kuis-test')
+            ->assertSee('5/5');
+    }
+
+    public function test_incomplete_quiz_submission_is_rejected(): void
+    {
+        $student = $this->user('student', 'murid-kuis-invalid');
+        $student->student()->create([
+            'nis' => 'NIS-KUIS-INVALID',
+            'gender' => 'P',
+            'program' => 'regular',
+            'enrollment_status' => 'active',
+        ]);
+
+        $this->actingAs($student)->post(route('student.anti-bullying-education.quiz.submit'), [
+            'answers' => [1 => 2, 2 => 1],
+        ])->assertSessionHasErrors();
+        $this->assertDatabaseCount('anti_bullying_quiz_attempts', 0);
+    }
+
+    public function test_guru_bk_cannot_open_admin_quiz_results(): void
+    {
+        $bk = $this->user('guru_bk', 'bk-kuis-forbidden');
+        $this->actingAs($bk)->get(route('admin.anti-bullying-education.quiz-results'))
+            ->assertForbidden();
+    }
+
     public function test_admin_and_counselors_can_open_the_education_reference_but_only_admin_can_manage_material(): void
     {
         $admin = $this->user('admin', 'admin-edukasi-view');
