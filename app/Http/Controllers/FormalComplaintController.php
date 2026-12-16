@@ -338,7 +338,13 @@ class FormalComplaintController extends Controller
     public function antiBullyingUpdate(Request $request, FormalComplaintTeamAssignment $assignment): RedirectResponse
     {
         $profile = $request->user()->staffProfile;
-        abort_unless($request->user()->status === 'approved' && $profile && $profile->employment_status === 'active', 403);
+        abort_unless(
+            $request->user()->role === UserRole::AntiBullying->value
+            && $request->user()->status === 'approved'
+            && $profile
+            && $profile->employment_status === 'active',
+            403
+        );
         abort_unless($assignment->staff_profile_id === $profile->id && $assignment->ended_at === null, 403);
         abort_unless($assignment->complaint()->where('status', 'escalated')->exists(), 403);
 
@@ -349,7 +355,12 @@ class FormalComplaintController extends Controller
 
         DB::transaction(function () use ($request, $assignment, $data) {
             $locked = FormalComplaintTeamAssignment::query()->lockForUpdate()->findOrFail($assignment->id);
-            abort_unless($locked->staff_profile_id === $request->user()->staffProfile->id && $locked->ended_at === null, 403);
+            abort_unless(
+                $locked->staff_profile_id === $request->user()->staffProfile->id
+                && $locked->ended_at === null
+                && $locked->complaint()->where('status', 'escalated')->exists(),
+                403
+            );
             $old = $locked->only(['status', 'progress_note']);
             $locked->forceFill([
                 'status' => $data['status'],
@@ -387,7 +398,13 @@ class FormalComplaintController extends Controller
 
     public function principalAssignTeam(Request $request, FormalComplaint $complaint): RedirectResponse
     {
-        abort_unless($complaint->status === 'escalated' && $complaint->escalated_at !== null, 403);
+        abort_unless(
+            $request->user()->role === UserRole::Principal->value
+            && $request->user()->status === 'approved'
+            && $complaint->status === 'escalated'
+            && $complaint->escalated_at !== null,
+            403
+        );
         $data = $request->validate([
             'staff_profile_ids' => ['required', 'array', 'min:1'],
             'staff_profile_ids.*' => ['required', 'integer', 'distinct', 'exists:staff_profiles,id'],
