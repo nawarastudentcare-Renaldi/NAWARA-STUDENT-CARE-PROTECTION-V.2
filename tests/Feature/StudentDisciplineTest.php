@@ -72,6 +72,9 @@ class StudentDisciplineTest extends TestCase
         $this->actingAs($counselor)->get(route('staff.discipline.index'))
             ->assertOk()->assertSee('50')->assertSee('Merah');
 
+        $this->actingAs($counselor)->get(route('staff.discipline.show', $studentModel))
+            ->assertOk()->assertSee('Catatan Pembinaan Murid')->assertSee('Riwayat Pelanggaran');
+
         $violation = StudentViolation::query()->where('student_id', $studentModel->id)->firstOrFail();
         $this->actingAs($counselor)->patch(route('staff.discipline.violations.revoke', [$studentModel, $violation]), [
             'revocation_reason' => 'Catatan dibatalkan setelah verifikasi ulang oleh petugas.',
