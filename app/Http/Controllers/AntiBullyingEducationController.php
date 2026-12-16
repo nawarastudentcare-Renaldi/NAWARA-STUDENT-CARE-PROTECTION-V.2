@@ -150,19 +150,35 @@ class AntiBullyingEducationController extends Controller
             ->latest('completed_at')->paginate(25);
 
         $summary = AntiBullyingQuizAttempt::query()
-            ->selectRaw('COUNT(*) as attempt_count, COUNT(DISTINCT user_id) as student_count, AVG(score * 100.0 / NULLIF(total_questions, 0)) as average_percentage')
+            ->selectRaw('COUNT(*) as attempt_count, COUNT(DISTINCT user_id) as student_count')
             ->first();
 
-        $byClass = AntiBullyingQuizAttempt::query()
-            ->join('users', 'users.id', '=', 'anti_bullying_quiz_attempts.user_id')
-            ->join('students', 'students.user_id', '=', 'users.id')
-            ->join('student_class_histories', function ($join) {
+        // The class and overall averages use each student's latest attempt only,
+        // so repeated practice does not inflate the number of learners or skew class comparisons.
+        $latestAttempts = AntiBullyingQuizAttempt::query()
+            ->whereRaw("anti_bullying_quiz_attempts.id = (
+                SELECT latest.id
+                FROM anti_bullying_quiz_attempts as latest
+                WHERE latest.user_id = anti_bullying_quiz_attempts.user_id
+                ORDER BY latest.completed_at DESC, latest.id DESC
+                LIMIT 1
+            )");
+
+        $summary->average_percentage = (clone $latestAttempts)
+            ->selectRaw('AVG(score * 100.0 / NULLIF(total_questions, 0)) as average_percentage')
+            ->value('average_percentage');
+
+        $byClass = (clone $latestAttempts)
+            ->leftJoin('users', 'users.id', '=', 'anti_bullying_quiz_attempts.user_id')
+            ->leftJoin('students', 'students.user_id', '=', 'users.id')
+            ->leftJoin('student_class_histories', function ($join) {
                 $join->on('student_class_histories.student_id', '=', 'students.id')
                     ->where('student_class_histories.status', '=', 'active');
             })
-            ->join('school_classes', 'school_classes.id', '=', 'student_class_histories.school_class_id')
-            ->selectRaw('school_classes.id as class_id, school_classes.name as class_name, COUNT(anti_bullying_quiz_attempts.id) as attempts, COUNT(DISTINCT users.id) as students, AVG(anti_bullying_quiz_attempts.score * 100.0 / NULLIF(anti_bullying_quiz_attempts.total_questions, 0)) as average_percentage')
+            ->leftJoin('school_classes', 'school_classes.id', '=', 'student_class_histories.school_class_id')
+            ->selectRaw("school_classes.id as class_id, COALESCE(school_classes.name, 'Belum ditempatkan') as class_name, COUNT(anti_bullying_quiz_attempts.id) as attempts, COUNT(DISTINCT users.id) as students, AVG(anti_bullying_quiz_attempts.score * 100.0 / NULLIF(anti_bullying_quiz_attempts.total_questions, 0)) as average_percentage")
             ->groupBy('school_classes.id', 'school_classes.name')
+            ->orderByRaw('school_classes.name IS NULL')
             ->orderBy('school_classes.name')
             ->get();
 
