@@ -208,7 +208,7 @@ class AntiBullyingEducationTest extends TestCase
             'category' => 'dasar',
             'target_grade' => 'all',
             'content' => 'Materi ini menjelaskan pengertian perundungan dan cara mengenalinya secara aman.',
-            'image' => UploadedFile::fake()->image('poster.jpg')->size(500),
+            'image' => UploadedFile::fake()->createWithContent('poster.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=')),
         ])->assertRedirect(route('admin.anti-bullying-education.index'));
 
         $lesson = AntiBullyingLesson::where('title', 'Poster Mengenal Perundungan')->firstOrFail();
