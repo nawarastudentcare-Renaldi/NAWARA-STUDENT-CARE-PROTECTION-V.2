@@ -410,9 +410,11 @@ class AdminStudentManagementTest extends TestCase
             'gender' => 'L',
             'program' => 'bilingual',
             'enrollment_status' => 'alumni',
+        ]);
+        $student->forceFill([
             'alumni_at' => now()->subYears(2),
             'alumni_retention_expires_at' => now()->subYear(),
-        ]);
+        ])->save();
         $class = $this->makeClass();
         $history = $student->classHistories()->create([
             'school_class_id' => $class->id,
@@ -445,9 +447,11 @@ class AdminStudentManagementTest extends TestCase
             'gender' => 'P',
             'program' => 'regular',
             'enrollment_status' => 'alumni',
+        ]);
+        $student->forceFill([
             'alumni_at' => now()->subMonths(6),
             'alumni_retention_expires_at' => now()->addMonths(6),
-        ]);
+        ])->save();
 
         $this->artisan('nawara:archive-expired-alumni')->assertExitCode(0);
 
