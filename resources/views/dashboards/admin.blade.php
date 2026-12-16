@@ -233,7 +233,9 @@
                 <a class="nav-link" href="{{ route('admin.stories.anonymous.index') }}">Akses Identitas Anonim</a>
                 <a class="nav-link" href="{{ route('admin.personnel.index') }}">Personel & Penugasan</a>
                 <a class="nav-link" href="{{ route('admin.academic-structure.index') }}">Kelas & Tahun Ajaran</a>
+                <a class="nav-link" href="{{ route('admin.complaints.monitoring') }}">Pemantauan Semua Pengaduan</a>
                 <a class="nav-link" href="{{ route('admin.complaints.index') }}">Pengaduan yang Ditugaskan</a>
+                <a class="nav-link" href="{{ route('admin.consultations.index') }}">Pemantauan Konsultasi</a>
                 <a class="nav-link" href="#audit">Riwayat Audit</a>
             </nav>
 
@@ -284,6 +286,30 @@
                     <h3>Pengaduan</h3>
                     <p>Pengaturan penugasan petugas dan pemantauan administrasi pengaduan.</p>
                     <a class="status" style="text-decoration:none" href="{{ route('admin.complaints.index') }}">Buka Pengaduan →</a>
+                </section>
+
+                <section class="module" id="ruang-cerita">
+                    <h3>Ruang Cerita</h3>
+                    <p>Pemantauan metadata cerita. Identitas anonim hanya dapat dibuka dengan alasan dan audit; isi pesan tetap privat.</p>
+                    <a class="status" style="text-decoration:none" href="{{ route('admin.stories.anonymous.index') }}">Buka Ruang Cerita →</a>
+                </section>
+
+                <section class="module" id="konsultasi">
+                    <h3>Konsultasi BK</h3>
+                    <p>Pemantauan seluruh permohonan konsultasi. Keputusan menerima atau menolak tetap oleh Guru BK penerima.</p>
+                    <a class="status" style="text-decoration:none" href="{{ route('admin.consultations.index') }}">Buka Pemantauan Konsultasi →</a>
+                </section>
+
+                <section class="module" id="pengaduan-monitoring">
+                    <h3>Pemantauan Pengaduan</h3>
+                    <p>Pantau seluruh pengaduan dan petugas penanggung jawab tanpa mengubah penugasan kasus.</p>
+                    <a class="status" style="text-decoration:none" href="{{ route('admin.complaints.monitoring') }}">Buka Semua Pengaduan →</a>
+                </section>
+
+                <section class="module" id="pengaduan-ditugaskan">
+                    <h3>Penanganan Pengaduan Ditugaskan</h3>
+                    <p>Admin dapat menjalankan fungsi petugas pengganti hanya untuk kasus yang sah ditugaskan kepadanya.</p>
+                    <a class="status" style="text-decoration:none" href="{{ route('admin.complaints.index') }}">Buka Kasus Ditugaskan →</a>
                 </section>
 
                 <section class="module" id="audit">
