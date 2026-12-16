@@ -318,7 +318,12 @@ class FormalComplaintTest extends TestCase
             'type' => 'formal_complaint_retention_reminder',
         ]);
         $this->assertDatabaseMissing('formal_complaints', ['id' => $expiredCase->id]);
+        $this->assertDatabaseHas('students', ['id' => $student->student->id]);
         Storage::disk('local')->assertMissing($expiredEvidencePath);
+        $this->assertDatabaseMissing('audit_logs', [
+            'event' => 'complaint.submitted',
+            'subject_id' => $expiredCase->id,
+        ]);
         $this->assertDatabaseHas('audit_logs', [
             'event' => 'complaint.retention_deleted',
             'subject_id' => $expiredCase->id,
