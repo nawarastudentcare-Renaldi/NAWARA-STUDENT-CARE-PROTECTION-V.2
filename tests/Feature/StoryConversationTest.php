@@ -239,10 +239,10 @@ class StoryConversationTest extends TestCase
         $admin = $this->user('admin', 'admin-inactive-identity');
         $admin->forceFill(['status' => 'inactive'])->save();
 
-        $this->actingAs($admin)->get(route('admin.stories.anonymous.index'))->assertForbidden();
+        $this->actingAs($admin)->get(route('admin.stories.anonymous.index'))->assertUnauthorized();
         $this->actingAs($admin)->post(route('admin.stories.identity.reveal', $conversation), [
             'reason' => 'Pemeriksaan keselamatan yang memerlukan akses identitas.',
-        ])->assertForbidden();
+        ])->assertUnauthorized();
 
         $this->assertDatabaseCount('story_identity_access_logs', 0);
         $this->assertDatabaseMissing('audit_logs', [
