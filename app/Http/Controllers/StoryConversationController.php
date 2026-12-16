@@ -219,7 +219,13 @@ class StoryConversationController extends Controller
     public function counselorShow(Request $request, StoryConversation $conversation): View
     {
         $profile = $request->user()->staffProfile;
-        abort_unless($request->user()->role === 'guru_bk' && $profile && $conversation->counselor_staff_profile_id === $profile->id, 404);
+        abort_unless(
+            $request->user()->role === 'guru_bk'
+            && $profile
+            && $profile->employment_status === 'active'
+            && $conversation->counselor_staff_profile_id === $profile->id,
+            404
+        );
 
         $conversation->load('messages.sender');
         if (! $conversation->is_anonymous) {
@@ -231,7 +237,13 @@ class StoryConversationController extends Controller
     public function counselorClose(Request $request, StoryConversation $conversation): RedirectResponse
     {
         $profile = $request->user()->staffProfile;
-        abort_unless($request->user()->role === 'guru_bk' && $profile && $conversation->counselor_staff_profile_id === $profile->id, 404);
+        abort_unless(
+            $request->user()->role === 'guru_bk'
+            && $profile
+            && $profile->employment_status === 'active'
+            && $conversation->counselor_staff_profile_id === $profile->id,
+            404
+        );
 
         $data = $request->validate([
             'closing_note' => ['nullable', 'string', 'max:2000'],
@@ -286,7 +298,13 @@ class StoryConversationController extends Controller
     public function counselorReply(Request $request, StoryConversation $conversation): RedirectResponse
     {
         $profile = $request->user()->staffProfile;
-        abort_unless($request->user()->role === 'guru_bk' && $profile && $conversation->counselor_staff_profile_id === $profile->id, 404);
+        abort_unless(
+            $request->user()->role === 'guru_bk'
+            && $profile
+            && $profile->employment_status === 'active'
+            && $conversation->counselor_staff_profile_id === $profile->id,
+            404
+        );
         abort_if($conversation->closed_at, 403, 'Percakapan ini sudah ditutup.');
 
         $data = $request->validate(['message' => ['required', 'string', 'min:1', 'max:10000']]);
