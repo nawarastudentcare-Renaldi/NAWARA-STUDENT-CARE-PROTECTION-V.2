@@ -7,6 +7,7 @@ use App\Models\AntiBullyingQuizAttempt;
 use App\Models\AuditLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class AntiBullyingEducationController extends Controller
@@ -61,7 +62,7 @@ class AntiBullyingEducationController extends Controller
                 'title' => $lesson->title, 'category' => $lesson->category,
                 'status' => $lesson->status, 'has_image' => $imagePath !== null,
             ]);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             if ($imagePath) Storage::disk('public')->delete($imagePath);
             throw $exception;
         }
@@ -89,7 +90,7 @@ class AntiBullyingEducationController extends Controller
             $lesson->save();
             $this->audit($request, $lesson, 'anti_bullying.lesson_updated', $old,
                 $lesson->only(['title', 'category', 'target_grade', 'content', 'status', 'image_path']));
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             if ($newImagePath) Storage::disk('public')->delete($newImagePath);
             throw $exception;
         }
