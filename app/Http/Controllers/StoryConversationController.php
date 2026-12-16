@@ -185,7 +185,7 @@ class StoryConversationController extends Controller
 
         $conversations = StoryConversation::query()
             ->where('counselor_staff_profile_id', $profile->id)
-            ->with(['student', 'messages' => fn ($query) => $query->latest()->limit(1)])
+            ->with(['messages' => fn ($query) => $query->latest()->limit(1)])
             ->latest()
             ->paginate(15);
 
