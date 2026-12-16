@@ -185,7 +185,7 @@ class StoryConversationController extends Controller
 
         $conversations = StoryConversation::query()
             ->where('counselor_staff_profile_id', $profile->id)
-            ->with(['student.user', 'messages' => fn ($query) => $query->latest()->limit(1)])
+            ->with(['student', 'messages' => fn ($query) => $query->latest()->limit(1)])
             ->latest()
             ->paginate(15);
 
@@ -197,7 +197,10 @@ class StoryConversationController extends Controller
         $profile = $request->user()->staffProfile;
         abort_unless($request->user()->role === 'guru_bk' && $profile && $conversation->counselor_staff_profile_id === $profile->id, 404);
 
-        $conversation->load(['student.user', 'messages.sender']);
+        $conversation->load('messages.sender');
+        if (! $conversation->is_anonymous) {
+            $conversation->load('student.user');
+        }
         return view('guru-bk.stories.show', compact('conversation'));
     }
 
