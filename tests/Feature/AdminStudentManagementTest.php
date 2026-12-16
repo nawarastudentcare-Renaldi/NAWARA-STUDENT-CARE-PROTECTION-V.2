@@ -1,0 +1,144 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AcademicYear;
+use App\Models\AuditLog;
+use App\Models\SchoolClass;
+use App\Models\Student;
+use App\Models\StudentClassHistory;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class AdminStudentManagementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function makeUser(string $role): User
+    {
+        return User::forceCreate([
+            'name' => 'Pengguna Uji',
+            'username' => 'uji-' . $role,
+            'email' => $role . '@example.test',
+            'role' => $role,
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+    }
+
+    private function makeClass(string $program = 'bilingual', int $capacity = 40): SchoolClass
+    {
+        $year = AcademicYear::forceCreate([
+            'name' => '2026/2027',
+            'start_date' => '2026-07-01',
+            'end_date' => '2027-06-30',
+            'status' => 'active',
+        ]);
+
+        return SchoolClass::forceCreate([
+            'academic_year_id' => $year->id,
+            'name' => 'VII ' . strtoupper(substr($program, 0, 1)),
+            'grade_level' => 'VII',
+            'program' => $program,
+            'capacity' => $capacity,
+            'status' => 'active',
+        ]);
+    }
+
+    public function test_admin_can_create_student_account_and_class_placement(): void
+    {
+        $admin = $this->makeUser('admin');
+        $class = $this->makeClass();
+
+        $this->actingAs($admin)
+            ->post(route('admin.students.store'), [
+                'name' => 'Murid Baru',
+                'username' => 'murid_baru01',
+                'nis' => 'NIS-001',
+                'gender' => 'P',
+                'date_of_birth' => '2013-05-10',
+                'program' => 'bilingual',
+                'school_class_id' => $class->id,
+                'initial_password' => 'PasswordMurid123',
+            ])
+            ->assertRedirect(route('admin.students.index'));
+
+        $user = User::where('username', 'murid_baru01')->firstOrFail();
+        $student = Student::where('nis', 'NIS-001')->firstOrFail();
+
+        $this->assertSame('student', $user->role);
+        $this->assertSame('approved', $user->status);
+        $this->assertTrue($user->must_change_password);
+        $this->assertTrue(Hash::check('PasswordMurid123', $user->password));
+        $this->assertSame($class->id, $student->classHistories()->where('status', 'active')->firstOrFail()->school_class_id);
+
+        $audit = AuditLog::where('event', 'student.created')->firstOrFail();
+        $this->assertSame($admin->id, $audit->actor_user_id);
+        $this->assertArrayNotHasKey('password', $audit->new_values);
+        $this->assertArrayNotHasKey('initial_password', $audit->new_values);
+    }
+
+    public function test_non_admin_cannot_access_student_management(): void
+    {
+        $this->actingAs($this->makeUser('guru_bk'))
+            ->get(route('admin.students.index'))
+            ->assertForbidden();
+    }
+
+    public function test_student_program_must_match_selected_class_program(): void
+    {
+        $admin = $this->makeUser('admin');
+        $class = $this->makeClass('regular');
+
+        $this->actingAs($admin)
+            ->from(route('admin.students.create'))
+            ->post(route('admin.students.store'), [
+                'name' => 'Murid Bilingual',
+                'username' => 'murid_bilingual',
+                'nis' => 'NIS-002',
+                'gender' => 'L',
+                'program' => 'bilingual',
+                'school_class_id' => $class->id,
+                'initial_password' => 'PasswordMurid123',
+            ])
+            ->assertStatus(422);
+
+        $this->assertDatabaseMissing('users', ['username' => 'murid_bilingual']);
+    }
+
+    public function test_student_cannot_be_added_when_class_is_full(): void
+    {
+        $admin = $this->makeUser('admin');
+        $class = $this->makeClass('bilingual', 1);
+        $existingUser = $this->makeUser('student');
+        $existingStudent = $existingUser->student()->create([
+            'nis' => 'NIS-EXIST',
+            'gender' => 'L',
+            'program' => 'bilingual',
+            'enrollment_status' => 'active',
+        ]);
+        $existingStudent->classHistories()->create([
+            'school_class_id' => $class->id,
+            'start_date' => '2026-07-01',
+            'placement_method' => 'manual',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.students.store'), [
+                'name' => 'Murid Kedua',
+                'username' => 'murid_kedua',
+                'nis' => 'NIS-003',
+                'gender' => 'P',
+                'program' => 'bilingual',
+                'school_class_id' => $class->id,
+                'initial_password' => 'PasswordMurid123',
+            ])
+            ->assertStatus(422);
+
+        $this->assertDatabaseMissing('users', ['username' => 'murid_kedua']);
+    }
+}
