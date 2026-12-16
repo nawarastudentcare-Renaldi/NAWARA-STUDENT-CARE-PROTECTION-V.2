@@ -228,7 +228,7 @@
 
             <nav>
                 <a class="nav-link active" href="#beranda">Beranda</a>
-                <a class="nav-link" href="#akun">Manajemen Akun</a>
+                <a class="nav-link" href="{{ route('admin.staff-accounts.index') }}">Manajemen Akun Petugas</a>
                 <a class="nav-link" href="#murid">Data Murid</a>
                 <a class="nav-link" href="#personel">Personel</a>
                 <a class="nav-link" href="#kelas">Kelas & Tahun Ajaran</a>
@@ -258,7 +258,7 @@
                 <section class="module" id="akun">
                     <h3>Manajemen Akun</h3>
                     <p>Pengelolaan akun Admin, Guru BK, Murid, Kepala Sekolah, dan Tim Anti-Bullying.</p>
-                    <span class="status">Dalam pengembangan</span>
+                    <a class="status" style="text-decoration:none" href="{{ route('admin.staff-accounts.index') }}">Buka Manajemen Akun →</a>
                 </section>
 
                 <section class="module" id="murid">
