@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class AuditLogController extends Controller
+{
+    public function index(Request $request): View
+    {
+        abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
+
+        $filters = $request->validate([
+            'event' => ['nullable', 'string', 'max:120'],
+            'actor_user_id' => ['nullable', 'integer', 'exists:users,id'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+        ]);
+
+        $logs = AuditLog::query()
+            ->with('actor')
+            ->when($filters['event'] ?? null, fn ($query, $event) => $query->where('event', 'like', '%' . $event . '%'))
+            ->when($filters['actor_user_id'] ?? null, fn ($query, $actorId) => $query->where('actor_user_id', $actorId))
+            ->when($filters['date_from'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '>=', $date))
+            ->when($filters['date_to'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '<=', $date))
+            ->latest('created_at')
+            ->paginate(30)
+            ->withQueryString();
+
+        return view('admin.audit.index', compact('logs', 'filters'));
+    }
+}
