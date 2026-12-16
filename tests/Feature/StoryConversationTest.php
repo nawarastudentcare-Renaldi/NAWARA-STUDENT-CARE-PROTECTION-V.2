@@ -90,6 +90,29 @@ class StoryConversationTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_inactive_student_cannot_open_or_reply_to_existing_story(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-alumni-story');
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+
+        $student->student->update(['enrollment_status' => 'alumni']);
+
+        $this->actingAs($student)->get(route('student.stories.show', $conversation))
+            ->assertNotFound();
+
+        $this->actingAs($student)->post(route('student.stories.reply', $conversation), [
+            'message' => 'Pesan setelah status murid menjadi alumni.',
+        ])->assertNotFound();
+
+        $this->assertDatabaseCount('story_messages', 0);
+    }
+
     public function test_counselor_can_only_view_stories_assigned_to_their_profile(): void
     {
         $student = $this->student();
@@ -175,6 +198,12 @@ class StoryConversationTest extends TestCase
         $this->actingAs($student)->post(route('student.stories.reply', $conversation), [
             'message' => 'Saya ingin mengirim pesan lagi.',
         ])->assertForbidden();
+
+        $this->actingAs($counselor)->post(route('guru-bk.stories.reply', $conversation), [
+            'message' => 'Balasan setelah percakapan ditutup.',
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('story_messages', 0);
     }
 
     public function test_counselor_cannot_close_another_counselors_story(): void
