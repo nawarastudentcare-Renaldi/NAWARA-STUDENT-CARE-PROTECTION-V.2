@@ -40,18 +40,27 @@ class FormalComplaintController extends Controller
         ]);
 
         $complaint = DB::transaction(function () use ($request, $student, $data) {
-            // Assignment is automatic and based on the smallest active case workload.
-            $eligible = StaffProfile::query()
+            // Assign to the least-loaded active BK. Admin is used only as fallback when no BK is active.
+            $eligibleUsers = StaffProfile::query()
                 ->where('employment_status', 'active')
                 ->whereHas('user', fn ($q) => $q
                     ->where('role', UserRole::GuruBK->value)
                     ->where('status', 'approved'))
-                ->with('user')
+                ->orderBy('user_id')
                 ->lockForUpdate()
-                ->get()
-                ->filter(fn ($profile) => $profile->user !== null);
+                ->pluck('user_id');
 
-            abort_if($eligible->isEmpty(), 503, 'Pengaduan belum dapat dikirim karena Guru BK aktif belum tersedia.');
+            if ($eligibleUsers->isEmpty()) {
+                $eligibleUsers = User::query()
+                    ->where('role', UserRole::Admin->value)
+                    ->where('status', 'approved')
+                    ->orderBy('id')
+                    ->limit(1)
+                    ->lockForUpdate()
+                    ->pluck('id');
+            }
+
+            abort_if($eligibleUsers->isEmpty(), 503, 'Pengaduan belum dapat dikirim karena petugas penanganan belum tersedia.');
 
             $workloads = FormalComplaint::query()
                 ->select('assigned_to_user_id', DB::raw('COUNT(*) as total'))
@@ -60,9 +69,9 @@ class FormalComplaintController extends Controller
                 ->groupBy('assigned_to_user_id')
                 ->pluck('total', 'assigned_to_user_id');
 
-            $selected = $eligible->sort(function ($a, $b) use ($workloads) {
-                $count = ($workloads[$a->user_id] ?? 0) <=> ($workloads[$b->user_id] ?? 0);
-                return $count !== 0 ? $count : ($a->user_id <=> $b->user_id);
+            $selectedUserId = $eligibleUsers->sort(function ($a, $b) use ($workloads) {
+                $count = ($workloads[$a] ?? 0) <=> ($workloads[$b] ?? 0);
+                return $count !== 0 ? $count : ($a <=> $b);
             })->first();
 
             $complaint = FormalComplaint::create([
@@ -92,8 +101,7 @@ class FormalComplaintController extends Controller
 
     public function counselorIndex(Request $request): View
     {
-        $profile = $request->user()->staffProfile;
-        abort_unless($profile && $profile->employment_status === 'active', 403);
+        $this->authorizeCaseHandler($request);
 
         return view('guru-bk.complaints.index', [
             'complaints' => FormalComplaint::query()
@@ -107,8 +115,8 @@ class FormalComplaintController extends Controller
 
     public function counselorShow(Request $request, FormalComplaint $complaint): View
     {
+        $this->authorizeCaseHandler($request);
         abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
-        abort_unless($request->user()->staffProfile?->employment_status === 'active', 403);
 
         return view('guru-bk.complaints.show', compact('complaint') + [
             'complaint' => $complaint->load('student.user', 'teamAssignments.staffProfile.user'),
@@ -117,8 +125,8 @@ class FormalComplaintController extends Controller
 
     public function counselorUpdate(Request $request, FormalComplaint $complaint): RedirectResponse
     {
+        $this->authorizeCaseHandler($request);
         abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
-        abort_unless($request->user()->staffProfile?->employment_status === 'active', 403);
 
         $data = $request->validate([
             'status' => ['required', Rule::in(['in_review', 'waiting_student', 'resolved'])],
@@ -143,8 +151,8 @@ class FormalComplaintController extends Controller
 
     public function counselorEscalate(Request $request, FormalComplaint $complaint): RedirectResponse
     {
+        $this->authorizeCaseHandler($request);
         abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
-        abort_unless($request->user()->staffProfile?->employment_status === 'active', 403);
 
         $data = $request->validate([
             'escalation_note' => ['required', 'string', 'min:20', 'max:5000'],
@@ -163,8 +171,66 @@ class FormalComplaintController extends Controller
                 $locked->only(['status', 'escalated_at', 'escalation_note']));
         });
 
-        return redirect()->route('guru-bk.complaints.index')
+        return redirect()->route($request->user()->role === UserRole::Admin->value ? 'admin.complaints.index' : 'guru-bk.complaints.index')
             ->with('success', 'Pengaduan telah dieskalasikan kepada Kepala Sekolah.');
+    }
+
+    public function adminIndex(Request $request): View
+    {
+        abort_unless($request->user()->role === UserRole::Admin->value && $request->user()->status === 'approved', 403);
+
+        return view('guru-bk.complaints.index', [
+            'complaints' => FormalComplaint::query()
+                ->where('assigned_to_user_id', $request->user()->id)
+                ->whereIn('status', ['submitted', 'in_review', 'waiting_student'])
+                ->with('student.user')
+                ->latest()
+                ->paginate(15),
+        ]);
+    }
+
+    private function authorizeCaseHandler(Request $request): void
+    {
+        $user = $request->user();
+        abort_unless($user->status === 'approved', 403);
+
+        if ($user->role === UserRole::Admin->value) {
+            return;
+        }
+
+        abort_unless(
+            $user->role === UserRole::GuruBK->value
+            && $user->staffProfile?->employment_status === 'active',
+            403
+        );
+    }
+
+    public function antiBullyingUpdate(Request $request, FormalComplaintTeamAssignment $assignment): RedirectResponse
+    {
+        $profile = $request->user()->staffProfile;
+        abort_unless($profile && $profile->employment_status === 'active', 403);
+        abort_unless($assignment->staff_profile_id === $profile->id && $assignment->ended_at === null, 403);
+        abort_unless($assignment->complaint()->where('status', 'escalated')->exists(), 403);
+
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['in_progress', 'completed'])],
+            'progress_note' => ['required', 'string', 'min:10', 'max:5000'],
+        ]);
+
+        DB::transaction(function () use ($request, $assignment, $data) {
+            $locked = FormalComplaintTeamAssignment::query()->lockForUpdate()->findOrFail($assignment->id);
+            abort_unless($locked->staff_profile_id === $request->user()->staffProfile->id && $locked->ended_at === null, 403);
+            $old = $locked->only(['status', 'progress_note']);
+            $locked->forceFill([
+                'status' => $data['status'],
+                'progress_note' => $data['progress_note'],
+                'last_updated_at' => now(),
+            ])->save();
+            $this->audit($request, $locked->complaint, 'complaint.anti_bullying_progress_updated', $old,
+                $locked->only(['status', 'progress_note']));
+        });
+
+        return back()->with('success', 'Perkembangan Tim Anti-Bullying berhasil disimpan.');
     }
 
     public function principalIndex(): View
