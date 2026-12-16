@@ -49,7 +49,7 @@ class ArchiveExpiredAlumni extends Command
                             'subject_type' => Student::class,
                             'subject_id' => $locked->id,
                             'old_values' => [
-                                'enrollment_status' => $locked->enrollment_status,
+                                'enrollment_status' => 'alumni',
                                 'alumni_retention_expires_at' => $locked->alumni_retention_expires_at->toIso8601String(),
                             ],
                             'new_values' => [
