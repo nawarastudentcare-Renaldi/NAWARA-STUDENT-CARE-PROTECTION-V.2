@@ -9,6 +9,7 @@
         ['label' => 'Konsultasi', 'url' => route('guru-bk.consultations.index')],
         ['label' => 'Pengaduan Ditugaskan', 'url' => route('guru-bk.complaints.index')],
         ['label' => 'Edukasi Anti-Bullying', 'url' => route('guru-bk.anti-bullying-education.index')],
+        ['label' => 'Pelanggaran & Skorsing', 'url' => route('staff.discipline.index')],
     ],
     'modules' => [
         ['title' => 'Data Murid & Penempatan Kelas', 'description' => 'Melihat data murid dan menempatkan atau memindahkan murid dalam jalur program yang sama.', 'url' => route('admin.students.index')],
@@ -16,5 +17,6 @@
         ['title' => 'Konsultasi BK', 'description' => 'Meninjau permohonan konsultasi yang ditujukan kepada Anda dan memberikan tanggapan.', 'url' => route('guru-bk.consultations.index')],
         ['title' => 'Pengaduan Formal', 'description' => 'Menangani pengaduan yang dibagikan sistem kepada Anda dan melakukan eskalasi bila diperlukan.', 'url' => route('guru-bk.complaints.index')],
         ['title' => 'Edukasi Anti-Bullying', 'description' => 'Membaca materi edukasi dan ringkasan dampak perundungan.', 'url' => route('guru-bk.anti-bullying-education.index')],
+        ['title' => 'Pelanggaran & Skorsing', 'description' => 'Mengelola poin pelanggaran, pembinaan, dan tugas online bagi murid yang diskors.', 'url' => route('staff.discipline.index')],
     ],
 ])
