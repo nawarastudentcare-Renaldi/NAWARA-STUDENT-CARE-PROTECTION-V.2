@@ -360,6 +360,15 @@ class FormalComplaintController extends Controller
                 $locked->only(['status', 'progress_note']));
         });
 
+        User::query()->where('role', UserRole::Principal->value)->where('status', 'approved')->get()
+            ->each(fn (User $principal) => InAppNotification::send(
+                $principal,
+                'Perkembangan Tim Anti-Bullying',
+                'Tim Anti-Bullying memperbarui perkembangan pada kasus yang sedang ditangani.',
+                route('principal.complaints.index'),
+                'complaint.team_progress_updated'
+            ));
+
         return back()->with('success', 'Perkembangan Tim Anti-Bullying berhasil disimpan.');
     }
 
