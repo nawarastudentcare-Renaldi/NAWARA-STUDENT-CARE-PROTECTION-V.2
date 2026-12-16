@@ -10,6 +10,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ConsultationController;
 use App\Http\Controllers\FormalComplaintController;
 use App\Http\Controllers\StoryConversationController;
+use App\Http\Controllers\AntiBullyingEducationController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login');
