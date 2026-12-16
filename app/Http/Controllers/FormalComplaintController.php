@@ -8,6 +8,7 @@ use App\Models\FormalComplaint;
 use App\Models\FormalComplaintTeamAssignment;
 use App\Models\StaffProfile;
 use App\Models\User;
+use App\Support\InAppNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -123,6 +124,14 @@ class FormalComplaintController extends Controller
             throw $exception;
         }
 
+        InAppNotification::send(
+            $complaint->assignee,
+            'Pengaduan baru ditugaskan',
+            'Ada pengaduan formal baru yang ditugaskan kepada Anda. Silakan tinjau melalui ruang kerja pengaduan.',
+            $complaint->assignee?->role === UserRole::Admin->value ? route('admin.complaints.show', $complaint) : route('guru-bk.complaints.show', $complaint),
+            'complaint.assigned'
+        );
+
         return redirect()->route('student.complaints.index')
             ->with('success', 'Pengaduan berhasil dikirim. Nomor pengaduan: ' . $complaint->reference_number);
     }
@@ -175,6 +184,14 @@ class FormalComplaintController extends Controller
                 $locked->only(['status', 'public_summary', 'internal_notes', 'resolved_at', 'retention_expires_at', 'retention_reminder_sent_at']));
         });
 
+        InAppNotification::send(
+            $complaint->student?->user,
+            'Pembaruan pengaduan',
+            'Status atau ringkasan tindak lanjut pengaduan Anda telah diperbarui.',
+            route('student.complaints.index'),
+            'complaint.updated'
+        );
+
         return back()->with('success', 'Perkembangan pengaduan berhasil disimpan.');
     }
 
@@ -199,6 +216,23 @@ class FormalComplaintController extends Controller
             $this->audit($request, $locked, 'complaint.escalated', $old,
                 $locked->only(['status', 'escalated_at', 'escalation_note']));
         });
+
+        User::query()->where('role', UserRole::Principal->value)->where('status', 'approved')->get()
+            ->each(fn (User $principal) => InAppNotification::send(
+                $principal,
+                'Kasus baru dieskalasikan',
+                'Ada pengaduan yang memerlukan tindak lanjut Kepala Sekolah.',
+                route('principal.complaints.index'),
+                'complaint.escalated'
+            ));
+
+        InAppNotification::send(
+            $complaint->student?->user,
+            'Pengaduan diteruskan',
+            'Pengaduan Anda diteruskan untuk tindak lanjut lebih lanjut.',
+            route('student.complaints.index'),
+            'complaint.escalated'
+        );
 
         return redirect()->route($request->user()->role === UserRole::Admin->value ? 'admin.complaints.index' : 'guru-bk.complaints.index')
             ->with('success', 'Pengaduan telah dieskalasikan kepada Kepala Sekolah.');
@@ -380,6 +414,26 @@ class FormalComplaintController extends Controller
                 ['staff_profile_ids' => $oldIds],
                 ['staff_profile_ids' => $profiles->pluck('id')->all()]);
         });
+
+        $complaint->loadMissing('student.user');
+        foreach ($data['staff_profile_ids'] as $profileId) {
+            $profile = StaffProfile::with('user')->find($profileId);
+            InAppNotification::send(
+                $profile?->user,
+                'Penugasan kasus baru',
+                'Kepala Sekolah menetapkan kasus untuk ditindaklanjuti oleh Tim Anti-Bullying.',
+                route('anti-bullying.complaints.index'),
+                'complaint.team_assigned'
+            );
+        }
+
+        InAppNotification::send(
+            $complaint->student?->user,
+            'Tindak lanjut pengaduan',
+            'Tim pendamping telah ditetapkan untuk menindaklanjuti pengaduan Anda.',
+            route('student.complaints.index'),
+            'complaint.team_assigned'
+        );
 
         return back()->with('success', 'Tim Anti-Bullying berhasil ditetapkan.');
     }
