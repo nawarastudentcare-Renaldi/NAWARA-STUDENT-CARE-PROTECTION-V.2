@@ -48,6 +48,10 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:admin')->group(function () {
+        Route::get('/admin/pengaduan', [FormalComplaintController::class, 'adminIndex'])->name('admin.complaints.index');
+        Route::get('/admin/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorShow'])->whereNumber('complaint')->name('admin.complaints.show');
+        Route::patch('/admin/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorUpdate'])->whereNumber('complaint')->name('admin.complaints.update');
+        Route::post('/admin/pengaduan/{complaint}/eskalasi', [FormalComplaintController::class, 'counselorEscalate'])->whereNumber('complaint')->name('admin.complaints.escalate');
         Route::get('/admin/ruang-cerita/anonim', [StoryConversationController::class, 'adminAnonymousIndex'])->name('admin.stories.anonymous.index');
         Route::post('/admin/ruang-cerita/{conversation}/identitas', [StoryConversationController::class, 'revealAnonymousIdentity'])->whereNumber('conversation')->name('admin.stories.identity.reveal');
         Route::get('/admin/personnel', [PersonnelController::class, 'index'])
@@ -144,6 +148,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
 
     Route::middleware('role:anti_bullying')->group(function () {
         Route::get('/anti-bullying/kasus', [FormalComplaintController::class, 'antiBullyingIndex'])->name('anti-bullying.complaints.index');
+        Route::patch('/anti-bullying/penugasan/{assignment}', [FormalComplaintController::class, 'antiBullyingUpdate'])->whereNumber('assignment')->name('anti-bullying.complaints.update');
         Route::get('/anti-bullying/dashboard', [DashboardController::class, 'antiBullying'])
             ->name('anti-bullying.dashboard');
     });
