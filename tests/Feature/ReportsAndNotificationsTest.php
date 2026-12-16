@@ -47,6 +47,46 @@ class ReportsAndNotificationsTest extends TestCase
         $this->actingAs($student)->get(route('admin.reports.index'))->assertForbidden();
     }
 
+
+    public function test_guru_bk_can_access_global_report_and_filter_violations_by_incident_date(): void
+    {
+        $counselor = $this->account('guru_bk', 'bk-report-period');
+        $counselor->staffProfile()->create(['employment_status' => 'active']);
+
+        $studentUser = $this->account('student', 'student-report-period');
+        $student = $studentUser->student()->create([
+            'nis' => 'NIS-REPORT-PERIOD',
+            'gender' => 'P',
+            'program' => 'bilingual',
+            'enrollment_status' => 'active',
+        ]);
+
+        StudentViolation::create([
+            'student_id' => $student->id,
+            'recorded_by_user_id' => $counselor->id,
+            'incident_date' => '2026-01-10',
+            'category' => 'Kedisiplinan',
+            'description' => 'Pelanggaran untuk menguji filter berdasarkan tanggal kejadian.',
+            'points' => 7,
+            'status' => 'active',
+        ]);
+        StudentViolation::create([
+            'student_id' => $student->id,
+            'recorded_by_user_id' => $counselor->id,
+            'incident_date' => '2026-02-10',
+            'category' => 'Ketertiban',
+            'description' => 'Pelanggaran di luar periode laporan yang dipilih.',
+            'points' => 4,
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($counselor)
+            ->get(route('admin.reports.index', ['date_from' => '2026-01-01', 'date_to' => '2026-01-31']))
+            ->assertOk()
+            ->assertSee('Catatan pelanggaran aktif')
+            ->assertSee('Total poin aktif 7');
+    }
+
     public function test_notification_inbox_only_shows_the_authenticated_users_notifications(): void
     {
         $first = $this->account('student', 'student-notification-a');
