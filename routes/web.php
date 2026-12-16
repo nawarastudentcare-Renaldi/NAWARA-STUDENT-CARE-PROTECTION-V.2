@@ -48,6 +48,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:admin')->group(function () {
+        Route::get('/admin/pemantauan-pengaduan', [FormalComplaintController::class, 'adminMonitoringIndex'])->name('admin.complaints.monitoring');
+        Route::get('/admin/konsultasi', [ConsultationController::class, 'adminIndex'])->name('admin.consultations.index');
         Route::get('/admin/pengaduan', [FormalComplaintController::class, 'adminIndex'])->name('admin.complaints.index');
         Route::get('/admin/pengaduan/{complaint}/bukti', [FormalComplaintController::class, 'downloadEvidence'])->whereNumber('complaint')->name('admin.complaints.evidence');
         Route::get('/admin/pengaduan/{complaint}/arsip', [FormalComplaintController::class, 'downloadCaseArchive'])->whereNumber('complaint')->name('admin.complaints.archive');
