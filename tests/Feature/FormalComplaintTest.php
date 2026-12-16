@@ -359,7 +359,9 @@ class FormalComplaintTest extends TestCase
         $this->assertNotNull($complaint->attachment_path);
         Storage::disk('local')->assertExists($complaint->attachment_path);
 
+        $admin = $this->user('admin', 'admin-private-evidence');
         $this->actingAs($other)->get(route('guru-bk.complaints.evidence', $complaint))->assertForbidden();
+        $this->actingAs($admin)->get(route('admin.complaints.evidence', $complaint))->assertForbidden();
         $this->actingAs($assigned)->get(route('guru-bk.complaints.evidence', $complaint))->assertOk();
     }
 
