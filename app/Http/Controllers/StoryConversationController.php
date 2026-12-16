@@ -8,6 +8,7 @@ use App\Models\StoryConversation;
 use App\Models\StoryMessage;
 use App\Models\StoryIdentityAccessLog;
 use App\Models\User;
+use App\Support\InAppNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -86,6 +87,14 @@ class StoryConversationController extends Controller
             return $conversation;
         });
 
+        InAppNotification::send(
+            $counselor->user,
+            'Cerita baru masuk',
+            'Ada cerita baru yang ditujukan kepada Anda. Silakan buka Ruang Cerita untuk meninjau pesan.',
+            route('guru-bk.stories.index'),
+            'story.created'
+        );
+
         return redirect()->route('student.stories.show', $conversation)
             ->with('success', 'Cerita berhasil dikirim. Guru BK pilihanmu akan menerima cerita ini.');
     }
@@ -115,6 +124,15 @@ class StoryConversationController extends Controller
             ]);
             $conversation->forceFill(['status' => 'waiting_response'])->save();
         });
+
+        $conversation->loadMissing('counselor.user');
+        InAppNotification::send(
+            $conversation->counselor?->user,
+            'Pesan baru di Ruang Cerita',
+            'Murid mengirim pesan lanjutan di percakapan yang ditugaskan kepada Anda.',
+            route('guru-bk.stories.show', $conversation),
+            'story.student_replied'
+        );
 
         return back()->with('success', 'Pesan berhasil dikirim.');
     }
@@ -252,6 +270,15 @@ class StoryConversationController extends Controller
             ]);
         });
 
+        $conversation->loadMissing('student.user');
+        InAppNotification::send(
+            $conversation->student?->user,
+            'Ruang Cerita ditutup',
+            'Guru BK telah menutup percakapan Ruang Cerita. Anda tetap dapat melihat riwayat percakapan.',
+            route('student.stories.show', $conversation),
+            'story.closed'
+        );
+
         return redirect()->route('guru-bk.stories.show', $conversation)
             ->with('success', 'Percakapan berhasil ditutup.');
     }
@@ -271,6 +298,15 @@ class StoryConversationController extends Controller
             ]);
             $conversation->forceFill(['status' => 'waiting_student'])->save();
         });
+
+        $conversation->loadMissing('student.user');
+        InAppNotification::send(
+            $conversation->student?->user,
+            'Balasan Guru BK tersedia',
+            'Guru BK telah membalas pesan Anda di Ruang Cerita.',
+            route('student.stories.show', $conversation),
+            'story.counselor_replied'
+        );
 
         return back()->with('success', 'Balasan berhasil dikirim.');
     }
