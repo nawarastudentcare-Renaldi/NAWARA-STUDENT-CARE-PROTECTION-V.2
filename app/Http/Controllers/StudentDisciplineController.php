@@ -222,7 +222,10 @@ class StudentDisciplineController extends Controller
         abort_unless($request->user()->status === 'approved' && $student && $student->enrollment_status === 'active', 403);
 
         $tasks = SuspensionTask::query()
-            ->whereHas('suspension', fn ($query) => $query->where('student_id', $student->id)->where('status', 'active'))
+            ->whereHas('suspension', fn ($query) => $query->where('student_id', $student->id)
+                ->where('status', 'active')
+                ->whereDate('starts_on', '<=', today())
+                ->whereDate('ends_on', '>=', today()))
             ->with('suspension')
             ->latest()
             ->get();
@@ -241,7 +244,11 @@ class StudentDisciplineController extends Controller
         DB::transaction(function () use ($request, $task, $student, $data) {
             $locked = SuspensionTask::query()->lockForUpdate()->findOrFail($task->id);
             abort_unless(
-                $locked->suspension()->where('student_id', $student->id)->where('status', 'active')->exists(),
+                $locked->suspension()->where('student_id', $student->id)
+                    ->where('status', 'active')
+                    ->whereDate('starts_on', '<=', today())
+                    ->whereDate('ends_on', '>=', today())
+                    ->exists(),
                 404
             );
             abort_unless(
