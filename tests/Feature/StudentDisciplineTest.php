@@ -1,0 +1,155 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\StudentSuspension;
+use App\Models\StudentViolation;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class StudentDisciplineTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function user(string $role, string $username): User
+    {
+        return User::forceCreate([
+            'name' => 'Nama '.$username,
+            'username' => $username,
+            'email' => $username.'@example.test',
+            'role' => $role,
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+    }
+
+    private function student(string $username): User
+    {
+        $user = $this->user('student', $username);
+        $user->student()->create([
+            'nis' => 'NIS-'.strtoupper(str_replace('-', '', $username)),
+            'gender' => 'P',
+            'program' => 'bilingual',
+            'enrollment_status' => 'active',
+        ]);
+        return $user;
+    }
+
+    private function counselor(string $username): User
+    {
+        $user = $this->user('guru_bk', $username);
+        $user->staffProfile()->create(['employment_status' => 'active']);
+        return $user;
+    }
+
+    public function test_active_violation_points_use_the_three_required_thresholds_and_can_be_revoked(): void
+    {
+        $student = $this->student('murid-poin');
+        $counselor = $this->counselor('bk-poin');
+        $studentModel = $student->student;
+
+        StudentViolation::create([
+            'student_id' => $studentModel->id,
+            'recorded_by_user_id' => $counselor->id,
+            'incident_date' => now()->toDateString(),
+            'category' => 'Kedisiplinan',
+            'description' => 'Catatan pelanggaran pertama untuk uji ambang poin.',
+            'points' => 30,
+            'status' => 'active',
+        ]);
+        StudentViolation::create([
+            'student_id' => $studentModel->id,
+            'recorded_by_user_id' => $counselor->id,
+            'incident_date' => now()->toDateString(),
+            'category' => 'Ketertiban',
+            'description' => 'Catatan pelanggaran kedua untuk uji ambang poin.',
+            'points' => 20,
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($counselor)->get(route('staff.discipline.index'))
+            ->assertOk()->assertSee('50')->assertSee('Merah');
+
+        $violation = StudentViolation::query()->where('student_id', $studentModel->id)->firstOrFail();
+        $this->actingAs($counselor)->patch(route('staff.discipline.violations.revoke', [$studentModel, $violation]), [
+            'revocation_reason' => 'Catatan dibatalkan setelah verifikasi ulang oleh petugas.',
+        ])->assertRedirect(route('staff.discipline.show', $studentModel));
+
+        $this->assertSame(20, (int) $studentModel->violations()->where('status', 'active')->sum('points'));
+        $this->assertDatabaseHas('audit_logs', ['event' => 'student.violation_revoked', 'actor_user_id' => $counselor->id]);
+    }
+
+    public function test_counselor_can_create_suspension_and_student_can_submit_online_task_without_seeing_internal_reason(): void
+    {
+        $student = $this->student('murid-skors');
+        $counselor = $this->counselor('bk-skors');
+        $studentModel = $student->student;
+
+        $this->actingAs($counselor)->post(route('staff.discipline.suspensions.store', $studentModel), [
+            'starts_on' => now()->toDateString(),
+            'ends_on' => now()->addDays(3)->toDateString(),
+            'internal_reason' => 'Alasan internal untuk keputusan skorsing yang tidak ditampilkan kepada murid.',
+            'task_title' => 'Refleksi perilaku positif',
+            'task_instructions' => 'Tuliskan refleksi dan tiga langkah nyata untuk membangun interaksi yang saling menghormati.',
+            'task_due_date' => now()->addDays(2)->toDateString(),
+        ])->assertRedirect(route('staff.discipline.show', $studentModel));
+
+        $suspension = StudentSuspension::with('tasks')->firstOrFail();
+        $task = $suspension->tasks->firstOrFail();
+
+        $this->actingAs($student)->get(route('student.suspension-tasks.index'))
+            ->assertOk()
+            ->assertSee('Refleksi perilaku positif')
+            ->assertDontSee('Alasan internal untuk keputusan skorsing');
+
+        $this->actingAs($student)->post(route('student.suspension-tasks.submit', $task), [
+            'student_response' => 'Saya akan menghormati teman, tidak mengejek, dan meminta bantuan guru saat terjadi konflik.',
+        ])->assertRedirect(route('student.suspension-tasks.index'));
+
+        $this->assertDatabaseHas('suspension_tasks', [
+            'id' => $task->id,
+            'status' => 'submitted',
+        ]);
+
+        $this->actingAs($counselor)->patch(route('staff.discipline.tasks.review', [$suspension, $task]), [
+            'review_feedback' => 'Jawaban diterima. Pertahankan komitmen perilaku positif.',
+        ])->assertRedirect(route('staff.discipline.show', $studentModel));
+
+        $this->assertDatabaseHas('suspension_tasks', [
+            'id' => $task->id,
+            'status' => 'reviewed',
+            'reviewed_by_user_id' => $counselor->id,
+        ]);
+    }
+
+    public function test_student_cannot_access_staff_violation_records_or_other_students_suspension_tasks(): void
+    {
+        $first = $this->student('murid-pembatasan-a');
+        $second = $this->student('murid-pembatasan-b');
+        $counselor = $this->counselor('bk-pembatasan');
+
+        $this->actingAs($first)->get(route('staff.discipline.index'))->assertForbidden();
+
+        $suspension = StudentSuspension::create([
+            'student_id' => $second->student->id,
+            'created_by_user_id' => $counselor->id,
+            'starts_on' => now()->toDateString(),
+            'ends_on' => now()->addDay()->toDateString(),
+            'internal_reason' => 'Alasan internal skorsing untuk pengujian pembatasan akses.',
+            'status' => 'active',
+        ]);
+
+        $task = $suspension->tasks()->create([
+            'created_by_user_id' => $counselor->id,
+            'title' => 'Tugas khusus murid lain',
+            'instructions' => 'Kerjakan refleksi singkat untuk memastikan akses hanya milik murid terkait.',
+            'status' => 'assigned',
+        ]);
+
+        $this->actingAs($first)->post(route('student.suspension-tasks.submit', $task), [
+            'student_response' => 'Jawaban yang tidak boleh dapat dikirim oleh murid yang berbeda.',
+        ])->assertNotFound();
+    }
+}
