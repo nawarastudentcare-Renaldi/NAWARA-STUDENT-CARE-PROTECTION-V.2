@@ -103,6 +103,48 @@ class FormalComplaintTest extends TestCase
 
         $this->assertSame('escalated', $complaint->fresh()->status);
         $this->assertNotNull($complaint->fresh()->escalated_at);
+
+        $reassignedComplaint = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $assigned->id,
+            'reference_number' => 'NWR-TEST-001B',
+            'category' => 'lainnya',
+            'title' => 'Penugasan yang dipindahkan',
+            'description' => 'Petugas lama tidak boleh mengubah kasus setelah penugasan dipindahkan.',
+            'status' => 'submitted',
+            'assigned_at' => now(),
+        ]);
+        $reassignedComplaint->update(['assigned_to_user_id' => $other->id]);
+
+        $this->actingAs($assigned)->patch(route('guru-bk.complaints.update', $reassignedComplaint), [
+            'status' => 'in_review',
+            'public_summary' => 'Petugas lama mencoba mengubah kasus.',
+        ])->assertForbidden();
+
+        $this->actingAs($assigned)->post(route('guru-bk.complaints.escalate', $reassignedComplaint), [
+            'escalation_note' => 'Petugas lama mencoba mengeskalasi setelah penugasan dipindahkan.',
+        ])->assertForbidden();
+
+        $inactiveComplaint = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $assigned->id,
+            'reference_number' => 'NWR-TEST-001C',
+            'category' => 'lainnya',
+            'title' => 'Petugas BK nonaktif',
+            'description' => 'Petugas nonaktif tidak boleh mengubah pengaduan.',
+            'status' => 'submitted',
+            'assigned_at' => now(),
+        ]);
+        $assigned->staffProfile->update(['employment_status' => 'inactive']);
+
+        $this->actingAs($assigned)->patch(route('guru-bk.complaints.update', $inactiveComplaint), [
+            'status' => 'in_review',
+            'public_summary' => 'Petugas nonaktif mencoba mengubah kasus.',
+        ])->assertForbidden();
+
+        $this->actingAs($assigned)->post(route('guru-bk.complaints.escalate', $inactiveComplaint), [
+            'escalation_note' => 'Petugas nonaktif mencoba mengeskalasi kasus ini.',
+        ])->assertForbidden();
     }
 
     public function test_only_principal_can_assign_anti_bullying_team_after_escalation(): void
