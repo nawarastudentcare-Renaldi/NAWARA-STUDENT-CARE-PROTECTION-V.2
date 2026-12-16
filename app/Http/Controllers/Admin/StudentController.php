@@ -32,6 +32,7 @@ class StudentController extends Controller
         $classes = SchoolClass::query()
             ->with('academicYear')
             ->where('status', 'active')
+            ->whereHas('academicYear', fn ($query) => $query->where('status', 'active'))
             ->orderBy('grade_level')
             ->orderBy('name')
             ->get()
@@ -59,7 +60,7 @@ class StudentController extends Controller
         DB::transaction(function () use ($request, $validated): void {
             $class = SchoolClass::query()->lockForUpdate()->findOrFail($validated['school_class_id']);
 
-            if ($class->status !== 'active') {
+            if ($class->status !== 'active' || $class->academicYear?->status !== 'active') {
                 abort(422, 'Kelas yang dipilih tidak aktif.');
             }
 
@@ -127,6 +128,7 @@ class StudentController extends Controller
         $currentHistory = $student->classHistories->first();
         $classes = SchoolClass::query()->with('academicYear')
             ->where('status', 'active')->where('program', $student->program)
+            ->whereHas('academicYear', fn ($query) => $query->where('status', 'active'))
             ->orderBy('grade_level')->orderBy('name')->get()
             ->map(function (SchoolClass $class): SchoolClass {
                 $class->setAttribute('active_student_count', $class->activeStudentCount());
@@ -151,7 +153,7 @@ class StudentController extends Controller
             if ($student->enrollment_status !== 'active') {
                 abort(422, 'Hanya murid aktif yang dapat ditempatkan atau dipindahkan.');
             }
-            if ($target->status !== 'active' || $target->program !== $student->program) {
+            if ($target->status !== 'active' || $target->academicYear?->status !== 'active' || $target->program !== $student->program) {
                 abort(422, 'Kelas tujuan tidak aktif atau berbeda jalur program. Jalur program murid tidak dapat diubah.');
             }
             if ($current && (int) $current->school_class_id === (int) $target->id) {
@@ -297,6 +299,7 @@ class StudentController extends Controller
                 ->where('program', $data['program'])
                 ->whereHas('academicYear', fn ($query) => $query->where('name', $data['tahun_ajaran']))
                 ->where('status', 'active')
+                ->whereHas('academicYear', fn ($query) => $query->where('status', 'active'))
                 ->first();
 
             if (!$class) {
