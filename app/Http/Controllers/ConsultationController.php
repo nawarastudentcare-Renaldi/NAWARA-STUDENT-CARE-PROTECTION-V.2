@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\ConsultationRequest;
 use App\Models\StaffProfile;
 use App\Models\User;
+use App\Support\InAppNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -82,6 +83,14 @@ class ConsultationController extends Controller
             return $consultation;
         });
 
+        InAppNotification::send(
+            $counselor->user,
+            'Permohonan konsultasi baru',
+            'Ada permohonan konsultasi baru dari murid. Silakan tinjau dan berikan keputusan.',
+            route('guru-bk.consultations.index'),
+            'consultation.requested'
+        );
+
         return redirect()->route('student.consultations.index')
             ->with('success', 'Permohonan konsultasi berhasil dikirim.');
     }
@@ -148,6 +157,15 @@ class ConsultationController extends Controller
                 'created_at' => now(),
             ]);
         });
+
+        $consultation->loadMissing('student.user');
+        InAppNotification::send(
+            $consultation->student?->user,
+            'Tanggapan konsultasi tersedia',
+            'Guru BK telah memberikan tanggapan atas permohonan konsultasi Anda.',
+            route('student.consultations.index'),
+            'consultation.responded'
+        );
 
         return back()->with('success', 'Tanggapan konsultasi berhasil disimpan.');
     }
