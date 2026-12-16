@@ -68,16 +68,13 @@ class ProcessFormalComplaintRetention extends Command
             ->where('retention_expires_at', '<=', now())
             ->chunkById(100, function ($complaints) {
                 foreach ($complaints as $complaint) {
-                    DB::transaction(function () use ($complaint) {
+                    $attachmentPath = DB::transaction(function () use ($complaint) {
                         $locked = FormalComplaint::query()->lockForUpdate()->find($complaint->id);
                         if (!$locked || !$locked->retention_expires_at || $locked->retention_expires_at->isFuture()) {
-                            return;
+                            return null;
                         }
 
-                        // Remove private evidence, case-content audit payloads and stale reminders before deleting the case.
-                        if ($locked->attachment_path) {
-                            Storage::disk('local')->delete($locked->attachment_path);
-                        }
+                        // Purge case-content audit payloads and stale reminders in the same transaction as case deletion.
                         AuditLog::query()
                             ->where('subject_type', FormalComplaint::class)
                             ->where('subject_id', $locked->id)
@@ -102,8 +99,16 @@ class ProcessFormalComplaintRetention extends Command
                             'created_at' => now(),
                         ]);
 
+                        $path = $locked->attachment_path;
                         $locked->delete();
+
+                        return $path;
                     });
+
+                    // Delete private evidence only after the database transaction commits successfully.
+                    if ($attachmentPath) {
+                        Storage::disk('local')->delete($attachmentPath);
+                    }
                 }
             });
 
