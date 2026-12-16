@@ -138,13 +138,14 @@ class FormalComplaintController extends Controller
         DB::transaction(function () use ($request, $complaint, $data) {
             $locked = FormalComplaint::query()->lockForUpdate()->findOrFail($complaint->id);
             abort_if($locked->status === 'escalated', 409);
-            $old = $locked->only(['status', 'public_summary', 'internal_notes', 'resolved_at', 'retention_expires_at']);
+            $old = $locked->only(['status', 'public_summary', 'internal_notes', 'resolved_at', 'retention_expires_at', 'retention_reminder_sent_at']);
             $locked->fill($data);
             $locked->resolved_at = $data['status'] === 'resolved' ? now() : null;
             $locked->retention_expires_at = $data['status'] === 'resolved' ? now()->addMonths(6) : null;
+            $locked->retention_reminder_sent_at = null;
             $locked->save();
             $this->audit($request, $locked, 'complaint.updated', $old,
-                $locked->only(['status', 'public_summary', 'internal_notes', 'resolved_at', 'retention_expires_at']));
+                $locked->only(['status', 'public_summary', 'internal_notes', 'resolved_at', 'retention_expires_at', 'retention_reminder_sent_at']));
         });
 
         return back()->with('success', 'Perkembangan pengaduan berhasil disimpan.');
