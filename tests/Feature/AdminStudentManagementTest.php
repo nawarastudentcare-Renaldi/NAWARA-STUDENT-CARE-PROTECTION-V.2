@@ -148,8 +148,8 @@ class AdminStudentManagementTest extends TestCase
         $admin = $this->makeUser('admin');
         $this->makeClass('bilingual', 40);
 
-        $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\\n"
-            . "Murid Impor;NIS-CSV-01;murid_csv01;L;2013-05-10;bilingual;VII B;2026/2027\\n";
+        $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\n"
+            . "Murid Impor;NIS-CSV-01;murid_csv01;L;2013-05-10;bilingual;VII B;2026/2027\n";
 
         $response = $this->actingAs($admin)
             ->post(route('admin.students.import.preview'), [
@@ -184,9 +184,9 @@ class AdminStudentManagementTest extends TestCase
         $admin = $this->makeUser('admin');
         $this->makeClass('bilingual', 40);
 
-        $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\\n"
-            . "Murid Satu;NIS-DUP-01;murid_satu;L;;bilingual;VII B;2026/2027\\n"
-            . "Murid Dua;NIS-DUP-01;murid_dua;P;;bilingual;VII B;2026/2027\\n";
+        $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\n"
+            . "Murid Satu;NIS-DUP-01;murid_satu;L;;bilingual;VII B;2026/2027\n"
+            . "Murid Dua;NIS-DUP-01;murid_dua;P;;bilingual;VII B;2026/2027\n";
 
         $this->actingAs($admin)
             ->post(route('admin.students.import.preview'), [
