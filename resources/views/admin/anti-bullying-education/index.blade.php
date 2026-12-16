@@ -44,7 +44,6 @@
                     @csrf @method('PATCH')
                     <button>{{ $lesson->status === 'published' ? 'Tarik dari publikasi' : 'Terbitkan' }}</button>
                 </form>
-            @endif
         </article>
     @empty
         <p>Belum ada materi. Tambahkan materi pertama untuk murid.</p>
