@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
-use App\Models\AcademicYear;
 use App\Models\AuditLog;
 use App\Models\SchoolClass;
 use App\Models\Student;
