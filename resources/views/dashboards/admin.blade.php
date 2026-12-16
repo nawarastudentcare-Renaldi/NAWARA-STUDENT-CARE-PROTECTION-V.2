@@ -233,7 +233,7 @@
                 <a class="nav-link" href="{{ route('admin.stories.anonymous.index') }}">Akses Identitas Anonim</a>
                 <a class="nav-link" href="{{ route('admin.personnel.index') }}">Personel & Penugasan</a>
                 <a class="nav-link" href="{{ route('admin.academic-structure.index') }}">Kelas & Tahun Ajaran</a>
-                <a class="nav-link" href="#pengaduan">Pengaduan</a>
+                <a class="nav-link" href="{{ route('admin.complaints.index') }}">Pengaduan yang Ditugaskan</a>
                 <a class="nav-link" href="#audit">Riwayat Audit</a>
             </nav>
 
@@ -283,7 +283,7 @@
                 <section class="module" id="pengaduan">
                     <h3>Pengaduan</h3>
                     <p>Pengaturan penugasan petugas dan pemantauan administrasi pengaduan.</p>
-                    <span class="status">Dalam pengembangan</span>
+                    <a class="status" style="text-decoration:none" href="{{ route('admin.complaints.index') }}">Buka Pengaduan →</a>
                 </section>
 
                 <section class="module" id="audit">
