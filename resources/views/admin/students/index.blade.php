@@ -11,8 +11,8 @@
 <main><a class="back" href="{{ route('admin.dashboard') }}">← Kembali ke Dashboard</a>
 <div class="heading" style="margin-top:20px"><h1>Manajemen Data Murid</h1><div style="display:flex;gap:9px;flex-wrap:wrap"><a class="button" href="{{ route('admin.students.import') }}">Impor Excel</a><a class="button" href="{{ route('admin.students.create') }}">+ Tambah Murid</a></div></div>
 @if(session('success'))<div class="notice" role="status">{{ session('success') }}</div>@endif
-<section class="panel"><div class="table-wrap"><table><thead><tr><th>Nama</th><th>NIS</th><th>Username</th><th>Program</th><th>Kelas Aktif</th><th>Status</th></tr></thead><tbody>
+<section class="panel"><div class="table-wrap"><table><thead><tr><th>Nama</th><th>NIS</th><th>Username</th><th>Program</th><th>Kelas Aktif</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
 @forelse($students as $student)
-<tr><td>{{ $student->user?->name ?? '—' }}</td><td>{{ $student->nis }}</td><td>{{ $student->user?->username ?? '—' }}</td><td>{{ $student->program === 'bilingual' ? 'Bilingual' : 'Reguler' }}</td><td>{{ $student->classHistories->first()?->schoolClass?->name ?? 'Belum ditempatkan' }}</td><td><span class="pill">{{ $student->enrollment_status === 'active' ? 'Aktif' : ucfirst($student->enrollment_status) }}</span></td></tr>
-@empty<tr><td colspan="6" class="empty">Belum ada data murid.</td></tr>@endforelse
+<tr><td>{{ $student->user?->name ?? '—' }}</td><td>{{ $student->nis }}</td><td>{{ $student->user?->username ?? '—' }}</td><td>{{ $student->program === 'bilingual' ? 'Bilingual' : 'Reguler' }}</td><td>{{ $student->classHistories->first()?->schoolClass?->name ?? 'Belum ditempatkan' }}</td><td><span class="pill">{{ $student->enrollment_status === 'active' ? 'Aktif' : ucfirst($student->enrollment_status) }}</span></td><td><a href="{{ route('admin.students.placement', $student) }}" style="color:#102855;font-weight:bold">Tempatkan / Mutasi</a></td></tr>
+@empty<tr><td colspan="7" class="empty">Belum ada data murid.</td></tr>@endforelse
 </tbody></table></div><div class="pagination">{{ $students->links() }}</div></section></main></body></html>
