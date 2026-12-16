@@ -1,0 +1,151 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\AcademicYear;
+use App\Models\AuditLog;
+use App\Models\SchoolClass;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class AcademicStructureController extends Controller
+{
+    public function index(): View
+    {
+        $years = AcademicYear::query()->withCount('schoolClasses')->orderByDesc('start_date')->get();
+        $classes = SchoolClass::query()->with('academicYear')->withCount([
+            'studentClassHistories as active_students_count' => fn ($query) => $query->where('status', 'active')
+                ->whereHas('student', fn ($student) => $student->where('enrollment_status', 'active')),
+        ])->orderByDesc('academic_year_id')->orderBy('grade_level')->orderBy('program')->orderBy('name')->get();
+
+        $structure = [];
+        foreach (['VII', 'VIII', 'IX'] as $grade) {
+            $gradeClasses = $classes->filter(fn (SchoolClass $class) => $class->grade_level === $grade);
+            $structure[$grade] = [
+                'bilingual' => $gradeClasses->where('program', 'bilingual')->count(),
+                'regular' => $gradeClasses->where('program', 'regular')->count(),
+            ];
+        }
+
+        return view('admin.academic-structure.index', compact('years', 'classes', 'structure'));
+    }
+
+    public function storeYear(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:20', 'unique:academic_years,name'],
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after:start_date'],
+        ]);
+
+        $year = AcademicYear::create($data + ['status' => 'planned']);
+
+        $this->audit($request, 'academic_year.created', $year, [], [
+            'name' => $year->name, 'start_date' => $year->start_date->toDateString(),
+            'end_date' => $year->end_date->toDateString(), 'status' => $year->status,
+        ]);
+
+        return back()->with('success', 'Tahun ajaran berhasil ditambahkan.');
+    }
+
+    public function activateYear(Request $request, AcademicYear $academicYear): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $academicYear): void {
+            AcademicYear::query()->where('status', 'active')->whereKeyNot($academicYear->id)->update(['status' => 'closed']);
+            $academicYear->refresh();
+            $before = $academicYear->status;
+            $academicYear->update(['status' => 'active']);
+            $this->audit($request, 'academic_year.activated', $academicYear, ['status' => $before], ['status' => 'active']);
+        });
+
+        return back()->with('success', 'Tahun ajaran aktif berhasil diperbarui.');
+    }
+
+    public function storeClass(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'academic_year_id' => ['required', 'integer', 'exists:academic_years,id'],
+            'name' => ['required', 'string', 'max:50'],
+            'grade_level' => ['required', Rule::in(['VII', 'VIII', 'IX'])],
+            'program' => ['required', Rule::in(['bilingual', 'regular'])],
+            'capacity' => ['required', 'integer', 'min:1', 'max:40'],
+        ]);
+
+        $year = AcademicYear::findOrFail($data['academic_year_id']);
+        if ($year->status === 'closed') {
+            return back()->withErrors(['academic_year_id' => 'Tidak dapat menambahkan kelas pada tahun ajaran yang sudah ditutup.'])->withInput();
+        }
+
+        $exists = SchoolClass::query()->where('academic_year_id', $year->id)
+            ->where('name', $data['name'])->exists();
+        if ($exists) {
+            return back()->withErrors(['name' => 'Nama kelas sudah digunakan pada tahun ajaran ini.'])->withInput();
+        }
+
+        $class = new SchoolClass();
+        $class->forceFill($data + ['status' => 'active']);
+        $class->save();
+
+        $this->audit($request, 'school_class.created', $class, [], [
+            'academic_year_id' => $class->academic_year_id, 'name' => $class->name,
+            'grade_level' => $class->grade_level, 'program' => $class->program,
+            'capacity' => $class->capacity, 'status' => $class->status,
+        ]);
+
+        return back()->with('success', 'Kelas berhasil ditambahkan.');
+    }
+
+    public function updateClass(Request $request, SchoolClass $schoolClass): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:50'],
+            'capacity' => ['required', 'integer', 'min:1', 'max:40'],
+        ]);
+
+        if ($data['capacity'] < $schoolClass->activeStudentCount()) {
+            return back()->withErrors(['capacity' => 'Kapasitas tidak boleh lebih kecil daripada jumlah murid aktif saat ini.']);
+        }
+
+        $before = ['name' => $schoolClass->name, 'capacity' => $schoolClass->capacity];
+        $schoolClass->update($data);
+        $this->audit($request, 'school_class.updated', $schoolClass, $before, $data);
+
+        return back()->with('success', 'Data kelas berhasil diperbarui.');
+    }
+
+    public function toggleClassStatus(Request $request, SchoolClass $schoolClass): RedirectResponse
+    {
+        $before = $schoolClass->status;
+        $next = $before === 'active' ? 'inactive' : 'active';
+
+        if ($next === 'inactive' && $schoolClass->activeStudentCount() > 0) {
+            return back()->withErrors(['class' => 'Kelas masih memiliki murid aktif. Pindahkan murid terlebih dahulu.']);
+        }
+        if ($next === 'active' && $schoolClass->academicYear?->status === 'closed') {
+            return back()->withErrors(['class' => 'Kelas pada tahun ajaran tertutup tidak dapat diaktifkan kembali.']);
+        }
+
+        $schoolClass->forceFill(['status' => $next])->save();
+        $this->audit($request, 'school_class.status_changed', $schoolClass, ['status' => $before], ['status' => $next]);
+
+        return back()->with('success', 'Status kelas berhasil diperbarui.');
+    }
+
+    private function audit(Request $request, string $event, $subject, array $old, array $new): void
+    {
+        AuditLog::create([
+            'actor_user_id' => $request->user()->id,
+            'event' => $event,
+            'subject_type' => $subject::class,
+            'subject_id' => $subject->id,
+            'old_values' => $old,
+            'new_values' => $new,
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 2000),
+        ]);
+    }
+}
