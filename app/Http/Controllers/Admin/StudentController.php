@@ -27,6 +27,68 @@ class StudentController extends Controller
         return view('admin.students.index', compact('students'));
     }
 
+
+    public function markAsAlumni(Request $request, Student $student): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $student): void {
+            $student = Student::query()->with('user')->lockForUpdate()->findOrFail($student->id);
+
+            if ($student->enrollment_status !== 'active') {
+                abort(422, 'Hanya murid aktif yang dapat diproses menjadi alumni.');
+            }
+
+            $activeHistory = $student->classHistories()
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            $before = [
+                'enrollment_status' => $student->enrollment_status,
+                'user_status' => $student->user?->status,
+                'active_class_history_id' => $activeHistory?->id,
+            ];
+
+            if ($activeHistory) {
+                $activeHistory->update([
+                    'status' => 'inactive',
+                    'end_date' => now()->toDateString(),
+                ]);
+            }
+
+            $now = now();
+            $student->forceFill([
+                'enrollment_status' => 'alumni',
+                'alumni_at' => $now,
+                'alumni_retention_expires_at' => $now->copy()->addYear(),
+            ])->save();
+
+            if ($student->user) {
+                $student->user->forceFill(['status' => 'inactive'])->save();
+                DB::table('sessions')->where('user_id', $student->user->id)->delete();
+            }
+
+            AuditLog::create([
+                'actor_user_id' => $request->user()->id,
+                'event' => 'student.marked_as_alumni',
+                'subject_type' => Student::class,
+                'subject_id' => $student->id,
+                'old_values' => $before,
+                'new_values' => [
+                    'enrollment_status' => 'alumni',
+                    'user_status' => 'inactive',
+                    'alumni_at' => $now->toIso8601String(),
+                    'alumni_retention_expires_at' => $now->copy()->addYear()->toIso8601String(),
+                    'active_class_history_closed' => (bool) $activeHistory,
+                ],
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 2000),
+            ]);
+        });
+
+        return redirect()->route('admin.students.index')
+            ->with('success', 'Status alumni disimpan. Akun murid dinonaktifkan, riwayat kelas dipertahankan, dan masa retensi satu tahun dimulai.');
+    }
+
     public function create(): View
     {
         $classes = SchoolClass::query()
