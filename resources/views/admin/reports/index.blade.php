@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Laporan NAWARA</title>
+<style>
+:root{--n:#102855;--g:#D9B64F;--i:#F8F7F1;--m:#687386}*{box-sizing:border-box}body{margin:0;padding:18px;background:var(--i);font-family:Arial;color:#263247}main{max-width:1100px;margin:auto}header,.panel,.metric{background:white;border-radius:10px;padding:18px;margin:12px 0}header{background:var(--n);color:white;border-bottom:4px solid var(--g)}h1{margin:0;color:white}h2{color:var(--n)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.metric strong{font-size:28px;color:var(--n);display:block;margin-top:8px}.muted{font-size:12px;color:var(--m)}input{padding:9px;border:1px solid #ccd2dc;border-radius:6px}button,.export{display:inline-block;background:var(--n);color:white;padding:10px 14px;border:0;border-radius:6px;text-decoration:none;margin:6px 5px 6px 0}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #e5e7eb;font-size:13px}
+</style></head><body><main>
+<header><h1>Laporan & Rekapitulasi NAWARA</h1><p>Ringkasan agregat seluruh modul untuk pemantauan Admin. Tidak menampilkan isi cerita, identitas anonim, deskripsi kasus, atau catatan internal.</p></header>
+<p><a href="{{ route('admin.dashboard') }}">← Kembali ke Dashboard</a></p>
+<section class="panel"><h2>Filter Periode</h2><form method="GET" action="{{ route('admin.reports.index') }}"><label>Dari <input type="date" name="date_from" value="{{ $filters['date_from'] ?? '' }}"></label> <label>Sampai <input type="date" name="date_to" value="{{ $filters['date_to'] ?? '' }}"></label><button type="submit">Terapkan</button><a class="export" href="{{ route('admin.reports.export', request()->query()) }}">Ekspor CSV</a></form></section>
+<section class="grid">
+<div class="metric">Pengaduan formal<strong>{{ $summary['complaint_total'] }}</strong><span class="muted">Semua status</span></div>
+<div class="metric">Konsultasi BK<strong>{{ $summary['consultation_total'] }}</strong><span class="muted">Semua status</span></div>
+<div class="metric">Ruang Cerita<strong>{{ $summary['story_total'] }}</strong><span class="muted">Jumlah percakapan, tanpa isi cerita</span></div>
+<div class="metric">Percobaan kuis edukasi<strong>{{ $summary['quiz_attempts'] }}</strong><span class="muted">Rata-rata skor {{ $summary['quiz_average'] }}</span></div>
+<div class="metric">Catatan pelanggaran aktif<strong>{{ $summary['violation_records'] }}</strong><span class="muted">Total poin aktif {{ $summary['active_violation_points'] }}</span></div>
+<div class="metric">Skorsing berlangsung<strong>{{ $summary['active_suspensions'] }}</strong><span class="muted">Berdasarkan tanggal hari ini</span></div>
+</section>
+<section class="panel"><h2>Status Pengaduan Formal</h2><table><tr><th>Status</th><th>Jumlah</th></tr>@forelse($summary['complaint_statuses'] as $status=>$total)<tr><td>{{ str_replace('_',' ',ucfirst($status)) }}</td><td>{{ $total }}</td></tr>@empty<tr><td colspan="2">Tidak ada data.</td></tr>@endforelse</table></section>
+<section class="panel"><h2>Status Konsultasi BK</h2><table><tr><th>Status</th><th>Jumlah</th></tr>@forelse($summary['consultation_statuses'] as $status=>$total)<tr><td>{{ ucfirst($status) }}</td><td>{{ $total }}</td></tr>@empty<tr><td colspan="2">Tidak ada data.</td></tr>@endforelse</table></section>
+<section class="panel"><h2>Status Ruang Cerita</h2><table><tr><th>Status</th><th>Jumlah</th></tr>@forelse($summary['story_statuses'] as $status=>$total)<tr><td>{{ str_replace('_',' ',ucfirst($status)) }}</td><td>{{ $total }}</td></tr>@empty<tr><td colspan="2">Tidak ada data.</td></tr>@endforelse</table></section>
+</main></body></html>
