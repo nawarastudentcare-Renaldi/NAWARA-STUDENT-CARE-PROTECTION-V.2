@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Catatan Pembinaan | NAWARA</title>
+<style>
+:root{--n:#102855;--g:#D9B64F;--i:#F8F7F1;--ink:#263247;--muted:#697386;--line:#e5e7eb}*{box-sizing:border-box}body{margin:0;padding:20px;background:var(--i);font-family:Arial;color:var(--ink)}main{max-width:1050px;margin:auto}header,.panel{background:#fff;border-radius:10px;padding:20px;margin:14px 0}header{background:var(--n);color:#fff;border-bottom:4px solid var(--g)}header h1{color:#fff}h2,h3{color:var(--n)}.muted{color:var(--muted);font-size:12px;line-height:1.5}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}label{display:block;font-size:12px;font-weight:bold;margin:10px 0 5px}input,select,textarea{width:100%;padding:10px;border:1px solid #cbd2df;border-radius:6px;font:inherit}textarea{min-height:90px}button{background:var(--n);color:white;border:0;border-radius:6px;padding:10px 14px;margin-top:12px;cursor:pointer}.record{border:1px solid var(--line);padding:14px;border-radius:8px;margin:10px 0}.level{display:inline-block;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:bold}.green{background:#e5f4e9;color:#176536}.yellow{background:#fff2cf;color:#805800}.red{background:#fde7e7;color:#9b2020}.success{background:#e5f4e9;padding:10px;border-radius:6px}
+</style></head><body><main>
+<header><h1>Catatan Pembinaan Murid</h1><p>{{ $student->user?->name }} · NIS {{ $student->nis }}</p></header>
+<p><a href="{{ route('staff.discipline.index') }}">← Kembali ke daftar murid</a></p>
+@if(session('status'))<p class="success">{{ session('status') }}</p>@endif
+<section class="panel"><h2>Ringkasan internal</h2><p>Total poin aktif: <strong>{{ $points }}</strong> <span class="level {{ $level['class'] }}">{{ $level['label'] }}</span></p><p class="muted">Rincian ini hanya dapat diakses Admin dan Guru BK yang berwenang.</p></section>
+<section class="panel"><h2>Tambah Catatan Pelanggaran</h2>
+<form method="POST" action="{{ route('staff.discipline.violations.store',$student) }}">@csrf
+<div class="grid"><div><label>Tanggal kejadian</label><input type="date" name="incident_date" max="{{ now()->toDateString() }}" required value="{{ old('incident_date') }}"></div>
+<div><label>Kategori</label><select name="category" required><option value="">Pilih kategori</option>@foreach(['Kedisiplinan','Ketertiban','Perilaku terhadap sesama','Perundungan','Pelanggaran tata tertib','Lainnya'] as $category)<option value="{{ $category }}" @selected(old('category')===$category)>{{ $category }}</option>@endforeach</select></div>
+<div><label>Poin (1–50)</label><input type="number" name="points" min="1" max="50" required value="{{ old('points',5) }}"></div></div>
+<label>Deskripsi internal</label><textarea name="description" required minlength="10" maxlength="5000">{{ old('description') }}</textarea>
+<button type="submit">Simpan Catatan</button></form></section>
+<section class="panel"><h2>Riwayat Pelanggaran</h2>
+@forelse($student->violations as $violation)<article class="record"><strong>{{ $violation->category }} · {{ $violation->points }} poin</strong><p class="muted">{{ $violation->incident_date?->format('d/m/Y') }} · {{ $violation->status==='active'?'Aktif':'Dibatalkan' }} · Dicatat {{ $violation->recorder?->name ?? '—' }}</p><p>{{ $violation->description }}</p>
+@if($violation->status==='active')<form method="POST" action="{{ route('staff.discipline.violations.revoke',[$student,$violation]) }}">@csrf @method('PATCH')<label>Alasan pembatalan poin</label><textarea name="revocation_reason" required minlength="10" maxlength="1000"></textarea><button type="submit">Batalkan Catatan / Poin</button></form>@elseif($violation->revocation_reason)<p class="muted">Alasan pembatalan: {{ $violation->revocation_reason }}</p>@endif
+</article>@empty<p class="muted">Belum ada catatan pelanggaran.</p>@endforelse</section>
+<section class="panel"><h2>Buat Skorsing & Tugas Online</h2><p class="muted">Alasan skorsing bersifat internal. Murid hanya melihat tugas yang diberikan, bukan alasan atau rincian poin.</p>
+<form method="POST" action="{{ route('staff.discipline.suspensions.store',$student) }}">@csrf
+<div class="grid"><div><label>Mulai skorsing</label><input type="date" name="starts_on" required></div><div><label>Selesai skorsing</label><input type="date" name="ends_on" required></div></div>
+<label>Alasan internal</label><textarea name="internal_reason" required minlength="10" maxlength="3000"></textarea>
+<h3>Tugas yang harus dikerjakan murid</h3><label>Judul tugas</label><input name="task_title" maxlength="160" required>
+<label>Instruksi tugas</label><textarea name="task_instructions" required minlength="10" maxlength="5000"></textarea>
+<label>Batas pengumpulan (opsional)</label><input type="date" name="task_due_date">
+<button type="submit">Tetapkan Skorsing & Tugas</button></form></section>
+<section class="panel"><h2>Riwayat Skorsing & Tugas</h2>
+@forelse($student->suspensions as $suspension)<article class="record"><strong>{{ $suspension->starts_on?->format('d/m/Y') }} – {{ $suspension->ends_on?->format('d/m/Y') }} · {{ ucfirst($suspension->status) }}</strong><p class="muted">Alasan internal: {{ $suspension->internal_reason }}</p>
+@if($suspension->status==='active')<form method="POST" action="{{ route('staff.discipline.suspensions.cancel',[$student,$suspension]) }}">@csrf @method('PATCH')<label>Alasan pembatalan</label><textarea name="cancellation_reason" minlength="10" maxlength="1000" required></textarea><button type="submit">Batalkan Skorsing</button></form>@endif
+@foreach($suspension->tasks as $task)<div class="record"><strong>{{ $task->title }} · {{ ucfirst($task->status) }}</strong><p>{{ $task->instructions }}</p><p class="muted">Batas: {{ $task->due_date?->format('d/m/Y') ?? 'Tidak ditentukan' }}</p>@if($task->student_response)<p><strong>Jawaban murid:</strong><br>{{ $task->student_response }}</p>@endif
+@if($task->status==='submitted')<form method="POST" action="{{ route('staff.discipline.tasks.review',[$suspension,$task]) }}">@csrf @method('PATCH')<label>Umpan balik Guru BK / Admin</label><textarea name="review_feedback" required minlength="3" maxlength="3000"></textarea><button type="submit">Periksa Tugas</button></form>@elseif($task->review_feedback)<p class="muted">Umpan balik: {{ $task->review_feedback }}</p>@endif</div>@endforeach
+</article>@empty<p class="muted">Belum ada riwayat skorsing.</p>@endforelse
+</section>
+</main></body></html>
