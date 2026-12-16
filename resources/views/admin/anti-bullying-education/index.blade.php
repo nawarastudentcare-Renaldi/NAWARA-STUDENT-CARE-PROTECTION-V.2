@@ -23,7 +23,7 @@
 <main class="panel">
     @if(session('success'))<p>{{ session('success') }}</p>@endif
     <p>
-        @if($isAdmin)<a class="btn" href="{{ route('admin.anti-bullying-education.create') }}">+ Tambah Materi</a>@endif
+        <a class="btn" href="{{ route($isAdmin ? 'admin.anti-bullying-education.create' : 'guru-bk.anti-bullying-education.create') }}">+ Tambah Materi</a>
         <a href="{{ $isAdmin ? route('admin.dashboard') : route('guru-bk.dashboard') }}">← Dashboard</a>
     </p>
     <section class="reference">
@@ -33,15 +33,14 @@
         <p><a href="https://www.cnnindonesia.com/nasional/20261129083710-12-1432820/fakta-fakta-kasus-bully-berujung-maut-siswi-di-malang" target="_blank" rel="noopener noreferrer">CNN Indonesia ↗</a> · <a href="https://pusiknas.polri.go.id/detail_artikel/bullying_di_sekolah%3A_dari_perundungan_hingga_jerat_pembunuhan_berencana" target="_blank" rel="noopener noreferrer">Pusiknas Polri ↗</a></p>
     </section>
     <h2>Materi Sekolah</h2>
-    @if($isAdmin)<p><a class="btn" href="{{ route('admin.anti-bullying-education.quiz-results') }}">Lihat Hasil Kuis Murid</a></p>@endif
+    <p><a class="btn" href="{{ route($isAdmin ? 'admin.anti-bullying-education.quiz-results' : 'guru-bk.anti-bullying-education.quiz-results') }}">Lihat Hasil Kuis Murid</a></p>
     @forelse($lessons as $lesson)
         <article class="item">
             <h3>{{ $lesson->title }}</h3>
             <p>{{ $categories[$lesson->category] ?? $lesson->category }} · Sasaran: {{ $lesson->target_grade === 'all' ? 'Semua tingkat' : 'Kelas '.$lesson->target_grade }} · <strong>{{ $lesson->status === 'published' ? 'Terbit' : 'Draf' }}</strong></p>
             <p class="muted">Dibuat oleh {{ $lesson->creator->name }} · {{ $lesson->updated_at->format('d/m/Y H:i') }}</p>
-            @if($isAdmin)
-                <a href="{{ route('admin.anti-bullying-education.edit',$lesson) }}">Edit materi</a>
-                <form style="display:inline" method="POST" action="{{ route('admin.anti-bullying-education.status',$lesson) }}">
+            <a href="{{ route($isAdmin ? 'admin.anti-bullying-education.edit' : 'guru-bk.anti-bullying-education.edit',$lesson) }}">Edit materi</a>
+                <form style="display:inline" method="POST" action="{{ route($isAdmin ? 'admin.anti-bullying-education.status' : 'guru-bk.anti-bullying-education.status',$lesson) }}">
                     @csrf @method('PATCH')
                     <button>{{ $lesson->status === 'published' ? 'Tarik dari publikasi' : 'Terbitkan' }}</button>
                 </form>
