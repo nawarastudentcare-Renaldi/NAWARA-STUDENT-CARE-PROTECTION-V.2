@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Murid | NAWARA</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#F8F7F1;color:#263247;font-family:Arial,sans-serif}header{background:#102855;color:#fff;padding:22px 28px;border-bottom:4px solid #D9B64F}header strong{font-size:22px;letter-spacing:2px}header small{display:block;margin-top:5px;color:#e7dfc7}main{max-width:1200px;margin:30px auto;padding:0 20px}.heading{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}h1{color:#102855;font-size:25px;margin:0}.button{display:inline-block;background:#102855;color:#fff;text-decoration:none;border:0;border-radius:8px;padding:12px 16px;font-weight:bold}.back{color:#102855;text-decoration:none;font-size:14px}.notice{padding:13px 16px;background:#edf7ef;border:1px solid #b9dfc0;color:#205b2b;border-radius:8px;margin:20px 0}.panel{background:#fff;border:1px solid #e5e7eb;border-radius:12px;margin-top:22px;overflow:hidden}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:14px 16px;border-bottom:1px solid #edf0f3;font-size:14px}th{background:#f3f5f8;color:#102855;font-size:12px;text-transform:uppercase;letter-spacing:.5px}.muted{color:#697386}.pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#edf7ef;color:#205b2b;font-size:12px}.pagination{padding:15px}.empty{padding:30px;text-align:center;color:#697386}
+@media(max-width:600px){main{padding:0 14px;margin:22px auto}header{padding:18px}}
+</style></head><body>
+<header><strong>NAWARA</strong><small>STUDENT CARE &amp; PROTECTION</small></header>
+<main><a class="back" href="{{ route('admin.dashboard') }}">← Kembali ke Dashboard</a>
+<div class="heading" style="margin-top:20px"><h1>Manajemen Data Murid</h1><a class="button" href="{{ route('admin.students.create') }}">+ Tambah Murid</a></div>
+@if(session('success'))<div class="notice" role="status">{{ session('success') }}</div>@endif
+<section class="panel"><div class="table-wrap"><table><thead><tr><th>Nama</th><th>NIS</th><th>Username</th><th>Program</th><th>Kelas Aktif</th><th>Status</th></tr></thead><tbody>
+@forelse($students as $student)
+<tr><td>{{ $student->user?->name ?? '—' }}</td><td>{{ $student->nis }}</td><td>{{ $student->user?->username ?? '—' }}</td><td>{{ $student->program === 'bilingual' ? 'Bilingual' : 'Reguler' }}</td><td>{{ $student->classHistories->first()?->schoolClass?->name ?? 'Belum ditempatkan' }}</td><td><span class="pill">{{ $student->enrollment_status === 'active' ? 'Aktif' : ucfirst($student->enrollment_status) }}</span></td></tr>
+@empty<tr><td colspan="6" class="empty">Belum ada data murid.</td></tr>@endforelse
+</tbody></table></div><div class="pagination">{{ $students->links() }}</div></section></main></body></html>
