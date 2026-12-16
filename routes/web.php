@@ -49,6 +49,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
 
     Route::middleware('role:admin')->group(function () {
         Route::get('/admin/pengaduan', [FormalComplaintController::class, 'adminIndex'])->name('admin.complaints.index');
+        Route::get('/admin/pengaduan/{complaint}/bukti', [FormalComplaintController::class, 'downloadEvidence'])->whereNumber('complaint')->name('admin.complaints.evidence');
         Route::get('/admin/pengaduan/{complaint}/arsip', [FormalComplaintController::class, 'downloadCaseArchive'])->whereNumber('complaint')->name('admin.complaints.archive');
         Route::get('/admin/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorShow'])->whereNumber('complaint')->name('admin.complaints.show');
         Route::patch('/admin/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorUpdate'])->whereNumber('complaint')->name('admin.complaints.update');
@@ -114,6 +115,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
 
     Route::middleware('role:guru_bk')->group(function () {
         Route::get('/guru-bk/pengaduan', [FormalComplaintController::class, 'counselorIndex'])->name('guru-bk.complaints.index');
+        Route::get('/guru-bk/pengaduan/{complaint}/bukti', [FormalComplaintController::class, 'downloadEvidence'])->whereNumber('complaint')->name('guru-bk.complaints.evidence');
         Route::get('/guru-bk/pengaduan/{complaint}/arsip', [FormalComplaintController::class, 'downloadCaseArchive'])->whereNumber('complaint')->name('guru-bk.complaints.archive');
         Route::get('/guru-bk/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorShow'])->whereNumber('complaint')->name('guru-bk.complaints.show');
         Route::patch('/guru-bk/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorUpdate'])->whereNumber('complaint')->name('guru-bk.complaints.update');
@@ -142,6 +144,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:principal')->group(function () {
+        Route::get('/kepala-sekolah/pengaduan/{complaint}/bukti', [FormalComplaintController::class, 'downloadEvidence'])->whereNumber('complaint')->name('principal.complaints.evidence');
         Route::get('/kepala-sekolah/pengaduan', [FormalComplaintController::class, 'principalIndex'])->name('principal.complaints.index');
         Route::post('/kepala-sekolah/pengaduan/{complaint}/tim', [FormalComplaintController::class, 'principalAssignTeam'])->whereNumber('complaint')->name('principal.complaints.team.assign');
         Route::get('/kepala-sekolah/dashboard', [DashboardController::class, 'principal'])
@@ -149,6 +152,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:anti_bullying')->group(function () {
+        Route::get('/anti-bullying/kasus/{complaint}/bukti', [FormalComplaintController::class, 'downloadEvidence'])->whereNumber('complaint')->name('anti-bullying.complaints.evidence');
         Route::get('/anti-bullying/kasus', [FormalComplaintController::class, 'antiBullyingIndex'])->name('anti-bullying.complaints.index');
         Route::patch('/anti-bullying/penugasan/{assignment}', [FormalComplaintController::class, 'antiBullyingUpdate'])->whereNumber('assignment')->name('anti-bullying.complaints.update');
         Route::get('/anti-bullying/dashboard', [DashboardController::class, 'antiBullying'])
