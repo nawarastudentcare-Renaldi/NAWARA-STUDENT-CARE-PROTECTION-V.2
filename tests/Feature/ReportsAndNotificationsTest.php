@@ -1,0 +1,99 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class ReportsAndNotificationsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function account(string $role, string $username): User
+    {
+        return User::forceCreate([
+            'name' => 'Akun '.$username,
+            'username' => $username,
+            'email' => $username.'@example.test',
+            'role' => $role,
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+    }
+
+    public function test_admin_can_open_aggregate_report_and_export_csv(): void
+    {
+        $admin = $this->account('admin', 'admin-report');
+
+        $this->actingAs($admin)->get(route('admin.reports.index'))
+            ->assertOk()
+            ->assertSee('Laporan & Rekapitulasi NAWARA')
+            ->assertSee('Ruang Cerita')
+            ->assertSee('Total poin aktif');
+
+        $this->actingAs($admin)->get(route('admin.reports.export'))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+    }
+
+    public function test_non_admin_cannot_open_global_report(): void
+    {
+        $student = $this->account('student', 'student-report');
+        $this->actingAs($student)->get(route('admin.reports.index'))->assertForbidden();
+    }
+
+    public function test_notification_inbox_only_shows_the_authenticated_users_notifications(): void
+    {
+        $first = $this->account('student', 'student-notification-a');
+        $second = $this->account('student', 'student-notification-b');
+
+        foreach ([$first, $second] as $user) {
+            DB::table('notifications')->insert([
+                'id' => (string) Str::uuid(),
+                'type' => 'nawara.system',
+                'notifiable_type' => User::class,
+                'notifiable_id' => $user->id,
+                'data' => json_encode([
+                    'title' => $user->username === $first->username ? 'Notifikasi milik pertama' : 'Notifikasi privat milik kedua',
+                    'message' => 'Informasi khusus untuk akun penerima.',
+                    'url' => '/notifikasi',
+                ]),
+                'read_at' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $this->actingAs($first)->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('Notifikasi milik pertama')
+            ->assertDontSee('Notifikasi privat milik kedua');
+    }
+
+    public function test_user_can_only_mark_their_own_notification_as_read(): void
+    {
+        $first = $this->account('student', 'student-read-a');
+        $second = $this->account('student', 'student-read-b');
+        $id = (string) Str::uuid();
+
+        DB::table('notifications')->insert([
+            'id' => $id,
+            'type' => 'nawara.system',
+            'notifiable_type' => User::class,
+            'notifiable_id' => $second->id,
+            'data' => json_encode(['title' => 'Privat', 'message' => 'Pesan', 'url' => '/notifikasi']),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($first)->post(route('notifications.read', $id))->assertNotFound();
+        $this->assertDatabaseHas('notifications', ['id' => $id, 'read_at' => null]);
+
+        $this->actingAs($second)->post(route('notifications.read', $id))->assertRedirect('/notifikasi');
+        $this->assertDatabaseMissing('notifications', ['id' => $id, 'read_at' => null]);
+    }
+}
