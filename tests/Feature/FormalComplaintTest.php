@@ -358,8 +358,16 @@ class FormalComplaintTest extends TestCase
             'assigned_at' => now(),
         ]);
 
+        $other = $this->staff('guru_bk', 'bk-not-assigned-archive');
+        $this->actingAs($other)->get(route('guru-bk.complaints.archive', $complaint))->assertForbidden();
+
         $this->actingAs($admin)->get(route('admin.complaints.show', $complaint))->assertOk();
         $this->actingAs($admin)->get(route('admin.complaints.archive', $complaint))->assertOk();
+        $this->assertDatabaseHas('audit_logs', [
+            'event' => 'complaint.archive_downloaded',
+            'actor_user_id' => $admin->id,
+            'subject_id' => $complaint->id,
+        ]);
     }
 
 
@@ -385,6 +393,16 @@ class FormalComplaintTest extends TestCase
         $this->actingAs($other)->get(route('guru-bk.complaints.evidence', $complaint))->assertForbidden();
         $this->actingAs($admin)->get(route('admin.complaints.evidence', $complaint))->assertOk();
         $this->actingAs($assigned)->get(route('guru-bk.complaints.evidence', $complaint))->assertOk();
+        $this->assertDatabaseHas('audit_logs', [
+            'event' => 'complaint.evidence_downloaded',
+            'actor_user_id' => $admin->id,
+            'subject_id' => $complaint->id,
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'event' => 'complaint.evidence_downloaded',
+            'actor_user_id' => $assigned->id,
+            'subject_id' => $complaint->id,
+        ]);
     }
 
 
