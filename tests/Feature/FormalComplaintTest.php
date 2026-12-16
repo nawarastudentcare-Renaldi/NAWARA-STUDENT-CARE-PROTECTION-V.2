@@ -216,4 +216,48 @@ class FormalComplaintTest extends TestCase
         $this->assertNotNull($assignment->fresh()->last_updated_at);
     }
 
+
+    public function test_retention_command_warns_before_deleting_expired_case(): void
+    {
+        $student = $this->student('murid-retention');
+        $counselor = $this->staff('guru_bk', 'bk-retention');
+        $reminderCase = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $counselor->id,
+            'reference_number' => 'NWR-RETENTION-REMINDER',
+            'category' => 'lainnya',
+            'title' => 'Kasus mendekati retensi',
+            'description' => 'Kasus yang perlu diunduh sebelum masa retensi selesai.',
+            'status' => 'resolved',
+            'resolved_at' => now()->subMonths(6)->addDays(20),
+            'retention_expires_at' => now()->addDays(20),
+        ]);
+
+        $expiredCase = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $counselor->id,
+            'reference_number' => 'NWR-RETENTION-EXPIRED',
+            'category' => 'lainnya',
+            'title' => 'Kasus kedaluwarsa',
+            'description' => 'Kasus yang sudah melewati masa retensi.',
+            'status' => 'resolved',
+            'resolved_at' => now()->subMonths(7),
+            'retention_expires_at' => now()->subDay(),
+        ]);
+
+        $this->artisan('nawara:process-complaint-retention')->assertExitCode(0);
+
+        $this->assertNotNull($reminderCase->fresh()->retention_reminder_sent_at);
+        $this->assertDatabaseHas('notifications', [
+            'notifiable_type' => User::class,
+            'notifiable_id' => $counselor->id,
+            'type' => 'formal_complaint_retention_reminder',
+        ]);
+        $this->assertDatabaseMissing('formal_complaints', ['id' => $expiredCase->id]);
+        $this->assertDatabaseHas('audit_logs', [
+            'event' => 'complaint.retention_deleted',
+            'subject_id' => $expiredCase->id,
+        ]);
+    }
+
 }
