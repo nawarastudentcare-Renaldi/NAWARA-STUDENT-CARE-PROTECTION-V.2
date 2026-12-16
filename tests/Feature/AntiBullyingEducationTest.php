@@ -38,7 +38,7 @@ class AntiBullyingEducationTest extends TestCase
             'category' => 'dampak',
             'target_grade' => 'all',
             'content' => 'Perundungan dapat membuat korban merasa takut, kehilangan rasa aman, dan kesulitan mengikuti kegiatan belajar.',
-        ])->assertRedirect(route('admin.anti-bullying-education.index'));
+        ])->assertRedirect(route('guru-bk.anti-bullying-education.index'));
 
         $lesson = AntiBullyingLesson::firstOrFail();
         $this->assertSame('draft', $lesson->status);
