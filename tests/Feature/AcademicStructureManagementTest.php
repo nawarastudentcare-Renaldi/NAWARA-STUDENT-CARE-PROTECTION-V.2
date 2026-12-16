@@ -86,6 +86,29 @@ class AcademicStructureManagementTest extends TestCase
         $this->assertDatabaseMissing('school_classes', ['name' => 'VII Bilingual 1']);
     }
 
+    public function test_fourth_bilingual_class_for_same_grade_is_rejected(): void
+    {
+        $admin = $this->admin();
+        $year = AcademicYear::forceCreate([
+            'name' => '2026/2027', 'start_date' => '2026-07-01', 'end_date' => '2027-06-30', 'status' => 'active',
+        ]);
+
+        foreach ([1, 2, 3] as $number) {
+            SchoolClass::forceCreate([
+                'academic_year_id' => $year->id, 'name' => 'VII Bilingual '.$number,
+                'grade_level' => 'VII', 'program' => 'bilingual', 'capacity' => 40, 'status' => 'active',
+            ]);
+        }
+
+        $this->actingAs($admin)->from(route('admin.academic-structure.index'))
+            ->post(route('admin.classes.store'), [
+                'academic_year_id' => $year->id, 'name' => 'VII Bilingual 4',
+                'grade_level' => 'VII', 'program' => 'bilingual', 'capacity' => 40,
+            ])->assertSessionHasErrors('program');
+
+        $this->assertDatabaseMissing('school_classes', ['name' => 'VII Bilingual 4']);
+    }
+
     public function test_guru_bk_cannot_manage_academic_structure(): void
     {
         $bk = User::forceCreate([
