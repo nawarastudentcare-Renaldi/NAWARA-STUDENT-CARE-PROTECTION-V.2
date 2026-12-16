@@ -108,7 +108,8 @@ class StoryConversationController extends Controller
         $data = $request->validate(['message' => ['required', 'string', 'min:1', 'max:10000']]);
 
         DB::transaction(function () use ($request, $conversation, $data) {
-            $conversation->messages()->forceCreate([
+            StoryMessage::query()->forceCreate([
+                'story_conversation_id' => $conversation->id,
                 'sender_user_id' => $request->user()->id,
                 'message' => $data['message'],
             ]);
