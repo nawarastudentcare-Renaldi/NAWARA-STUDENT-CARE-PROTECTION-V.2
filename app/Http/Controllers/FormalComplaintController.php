@@ -11,6 +11,8 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -38,9 +40,11 @@ class FormalComplaintController extends Controller
             'category' => ['required', 'string', Rule::in(['perundungan_fisik', 'perundungan_verbal', 'perundungan_sosial', 'perundungan_digital', 'kekerasan', 'lainnya'])],
             'title' => ['required', 'string', 'max:180'],
             'description' => ['required', 'string', 'min:20', 'max:10000'],
+            'attachment' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,pdf,doc,docx'],
         ]);
 
-        $complaint = DB::transaction(function () use ($request, $student, $data) {
+        $evidence = $data['attachment'] ?? null;
+        $complaint = DB::transaction(function () use ($request, $student, $data, $evidence) {
             // Assign to the least-loaded active BK. Admin is used only as fallback when no BK is active.
             $eligibleUsers = StaffProfile::query()
                 ->where('employment_status', 'active')
@@ -75,6 +79,18 @@ class FormalComplaintController extends Controller
                 return $count !== 0 ? $count : ($a <=> $b);
             })->first();
 
+            $attachmentPath = null;
+            if ($evidence) {
+                $extension = $evidence->guessExtension() ?: 'bin';
+                $filename = (string) Str::uuid() . '.' . $extension;
+                $attachmentPath = Storage::disk('local')->putFileAs(
+                    'formal-complaints/' . $student->id,
+                    $evidence,
+                    $filename
+                );
+                abort_if(!$attachmentPath, 500, 'Bukti pengaduan gagal disimpan.');
+            }
+
             $complaint = FormalComplaint::create([
                 'student_id' => $student->id,
                 'assigned_to_user_id' => $selectedUserId,
@@ -82,6 +98,9 @@ class FormalComplaintController extends Controller
                 'category' => $data['category'],
                 'title' => $data['title'],
                 'description' => $data['description'],
+                'attachment_path' => $attachmentPath,
+                'attachment_mime' => $evidence?->getMimeType(),
+                'attachment_size' => $evidence?->getSize(),
                 'status' => 'submitted',
                 'assigned_at' => now(),
                 'retention_expires_at' => null,
@@ -175,6 +194,33 @@ class FormalComplaintController extends Controller
 
         return redirect()->route($request->user()->role === UserRole::Admin->value ? 'admin.complaints.index' : 'guru-bk.complaints.index')
             ->with('success', 'Pengaduan telah dieskalasikan kepada Kepala Sekolah.');
+    }
+
+    public function downloadEvidence(Request $request, FormalComplaint $complaint)
+    {
+        $user = $request->user();
+        abort_unless($user->status === 'approved' && $complaint->attachment_path, 404);
+
+        if (in_array($user->role, [UserRole::Admin->value, UserRole::GuruBK->value], true)) {
+            $this->authorizeCaseHandler($request);
+            abort_unless($complaint->assigned_to_user_id === $user->id, 403);
+        } elseif ($user->role === UserRole::Principal->value) {
+            abort_unless($complaint->status === 'escalated', 403);
+        } elseif ($user->role === UserRole::AntiBullying->value) {
+            $profile = $user->staffProfile;
+            abort_unless($profile && $profile->employment_status === 'active'
+                && $complaint->status === 'escalated'
+                && $complaint->teamAssignments()->where('staff_profile_id', $profile->id)->whereNull('ended_at')->exists(), 403);
+        } else {
+            abort(403);
+        }
+
+        abort_unless(Storage::disk('local')->exists($complaint->attachment_path), 404);
+        $extension = pathinfo($complaint->attachment_path, PATHINFO_EXTENSION);
+        return Storage::disk('local')->download(
+            $complaint->attachment_path,
+            'Bukti-' . $complaint->reference_number . '.' . $extension
+        );
     }
 
     public function downloadCaseArchive(Request $request, FormalComplaint $complaint)
