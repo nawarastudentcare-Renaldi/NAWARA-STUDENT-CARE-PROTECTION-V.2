@@ -30,7 +30,7 @@ class AdminStudentManagementTest extends TestCase
         ]);
     }
 
-    private function makeClass(string $program = 'bilingual', int $capacity = 40): SchoolClass
+    private function makeClass(string $program = 'bilingual', int $capacity = 40, string $nameSuffix = ''): SchoolClass
     {
         $year = AcademicYear::query()->where('name', '2026/2027')->first();
 
@@ -43,12 +43,9 @@ class AdminStudentManagementTest extends TestCase
             ]);
         }
 
-        static $classNumber = 0;
-        $classNumber++;
-
         return SchoolClass::forceCreate([
             'academic_year_id' => $year->id,
-            'name' => 'VII ' . strtoupper(substr($program, 0, 1)) . ' Test ' . $classNumber,
+            'name' => 'VII ' . strtoupper(substr($program, 0, 1)) . $nameSuffix,
             'grade_level' => 'VII',
             'program' => $program,
             'capacity' => $capacity,
@@ -114,7 +111,7 @@ class AdminStudentManagementTest extends TestCase
     {
         $bk = $this->makeUser('guru_bk');
         $oldClass = $this->makeClass('bilingual');
-        $targetClass = $this->makeClass('bilingual');
+        $targetClass = $this->makeClass('bilingual', 40, ' Tujuan');
 
         $studentUser = $this->makeUser('student');
         $student = $studentUser->student()->create([
