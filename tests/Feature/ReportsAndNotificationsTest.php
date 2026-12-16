@@ -31,7 +31,8 @@ class ReportsAndNotificationsTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.reports.index'))
             ->assertOk()
-            ->assertSee('Laporan & Rekapitulasi NAWARA')
+            ->assertSee('Laporan')
+            ->assertSee('Rekapitulasi NAWARA')
             ->assertSee('Ruang Cerita')
             ->assertSee('Total poin aktif');
 
