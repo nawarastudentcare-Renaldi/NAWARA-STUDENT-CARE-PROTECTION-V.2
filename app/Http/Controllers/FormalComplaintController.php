@@ -75,7 +75,7 @@ class FormalComplaintController extends Controller
                 'description' => $data['description'],
                 'status' => 'submitted',
                 'assigned_at' => now(),
-                'retention_expires_at' => Carbon::now()->addMonths(6),
+                'retention_expires_at' => null,
             ]);
 
             $this->audit($request, $complaint, 'complaint.submitted', null, [
@@ -130,12 +130,12 @@ class FormalComplaintController extends Controller
         DB::transaction(function () use ($request, $complaint, $data) {
             $locked = FormalComplaint::query()->lockForUpdate()->findOrFail($complaint->id);
             abort_if($locked->status === 'escalated', 409);
-            $old = $locked->only(['status', 'public_summary', 'internal_notes', 'resolved_at']);
+            $old = $locked->only(['status', 'public_summary', 'internal_notes', 'resolved_at', 'retention_expires_at']);
             $locked->fill($data);
-            $locked->resolved_at = $data['status'] === 'resolved' ? now() : null;
+            $locked->resolved_at = $data['status'] === 'resolved' ? now() : null;\n            $locked->retention_expires_at = $data['status'] === 'resolved' ? now()->addMonths(6) : null;
             $locked->save();
             $this->audit($request, $locked, 'complaint.updated', $old,
-                $locked->only(['status', 'public_summary', 'internal_notes', 'resolved_at']));
+                $locked->only(['status', 'public_summary', 'internal_notes', 'resolved_at', 'retention_expires_at']));
         });
 
         return back()->with('success', 'Perkembangan pengaduan berhasil disimpan.');
