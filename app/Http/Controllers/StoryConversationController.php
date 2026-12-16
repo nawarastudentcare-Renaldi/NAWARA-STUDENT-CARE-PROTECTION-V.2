@@ -116,6 +116,51 @@ class StoryConversationController extends Controller
         return back()->with('success', 'Pesan berhasil dikirim.');
     }
 
+
+    public function revealAnonymousIdentity(Request $request, StoryConversation $conversation): View
+    {
+        abort_unless($request->user()->role === 'admin', 403);
+        abort_unless($conversation->is_anonymous, 422, 'Cerita ini tidak menggunakan mode anonim.');
+
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:15', 'max:1000'],
+        ]);
+
+        $student = DB::transaction(function () use ($request, $conversation, $data) {
+            $locked = StoryConversation::query()->lockForUpdate()->findOrFail($conversation->id);
+            abort_unless($locked->is_anonymous, 422, 'Cerita ini tidak menggunakan mode anonim.');
+
+            StoryIdentityAccessLog::query()->forceCreate([
+                'story_conversation_id' => $locked->id,
+                'accessed_by_user_id' => $request->user()->id,
+                'reason' => $data['reason'],
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'accessed_at' => now(),
+            ]);
+
+            AuditLog::create([
+                'actor_user_id' => $request->user()->id,
+                'event' => 'story.identity_revealed',
+                'subject_type' => StoryConversation::class,
+                'subject_id' => $locked->id,
+                'old_values' => ['is_anonymous' => true],
+                'new_values' => ['reason' => $data['reason'], 'student_id' => $locked->student_id],
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'created_at' => now(),
+            ]);
+
+            return $locked->student()->with('user')->firstOrFail();
+        });
+
+        return view('admin.stories.identity-revealed', [
+            'conversation' => $conversation,
+            'student' => $student,
+            'reason' => $data['reason'],
+        ]);
+    }
+
     public function counselorIndex(Request $request): View
     {
         $profile = $request->user()->staffProfile;
