@@ -276,6 +276,18 @@ class FormalComplaintTest extends TestCase
             'retention_expires_at' => now()->addDays(20),
         ]);
 
+        $futureCase = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $counselor->id,
+            'reference_number' => 'NWR-RETENTION-FUTURE',
+            'category' => 'lainnya',
+            'title' => 'Kasus belum mendekati retensi',
+            'description' => 'Pengingat belum boleh dikirim sebelum masuk jendela 30 hari.',
+            'status' => 'resolved',
+            'resolved_at' => now()->subMonths(5),
+            'retention_expires_at' => now()->addDays(31),
+        ]);
+
         $expiredEvidencePath = 'formal-complaints/1/expired-proof.pdf';
         Storage::disk('local')->put($expiredEvidencePath, 'private evidence');
 
@@ -295,6 +307,7 @@ class FormalComplaintTest extends TestCase
         $this->artisan('nawara:process-complaint-retention')->assertExitCode(0);
 
         $this->assertNotNull($reminderCase->fresh()->retention_reminder_sent_at);
+        $this->assertNull($futureCase->fresh()->retention_reminder_sent_at);
         $this->assertDatabaseHas('notifications', [
             'notifiable_type' => User::class,
             'notifiable_id' => $counselor->id,
