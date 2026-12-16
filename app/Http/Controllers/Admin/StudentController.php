@@ -30,6 +30,7 @@ class StudentController extends Controller
 
     public function markAsAlumni(Request $request, Student $student): RedirectResponse
     {
+        abort_unless($request->user()->role === 'guru_bk', 403);
         DB::transaction(function () use ($request, $student): void {
             $student = Student::query()->with('user')->lockForUpdate()->findOrFail($student->id);
 
@@ -197,11 +198,12 @@ class StudentController extends Controller
                 return $class;
             });
 
-        return view('admin.students.placement', compact('student', 'currentHistory', 'classes'));
+        return view('admin.students.placement', compact('student', 'currentHistory', 'classes') + ['isCounselor' => auth()->user()->role === 'guru_bk']);
     }
 
     public function storePlacement(Request $request, Student $student): RedirectResponse
     {
+        abort_unless($request->user()->role === 'guru_bk', 403);
         $validated = $request->validate([
             'school_class_id' => ['required', 'integer', 'exists:school_classes,id'],
             'reason' => ['nullable', 'string', 'max:1000'],
