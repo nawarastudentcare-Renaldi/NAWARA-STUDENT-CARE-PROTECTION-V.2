@@ -41,6 +41,10 @@
                 <div class="field"><label for="employee_number">Nomor pegawai</label><input id="employee_number" name="employee_number" value="{{ old('employee_number') }}" maxlength="30"></div>
             </div>
             <div class="grid">
+                <div class="field"><label for="gender">Jenis kelamin</label><select id="gender" name="gender"><option value="">Pilih (opsional)</option><option value="L" @selected(old('gender') === 'L')>Laki-laki</option><option value="P" @selected(old('gender') === 'P')>Perempuan</option></select></div>
+                <div class="field"><label for="join_date">Tanggal bergabung</label><input id="join_date" type="date" name="join_date" value="{{ old('join_date') }}"></div>
+            </div>
+            <div class="grid">
                 <div class="field"><label for="phone">Nomor telepon</label><input id="phone" name="phone" value="{{ old('phone') }}" maxlength="25"></div>
                 <div class="field"><label for="initial_password">Password awal *</label><input id="initial_password" type="password" name="initial_password" minlength="8" maxlength="100" autocomplete="new-password" required><div class="hint">Minimal 8 karakter. Petugas wajib menggantinya saat login pertama. Password disimpan dalam bentuk hash.</div></div>
             </div>
