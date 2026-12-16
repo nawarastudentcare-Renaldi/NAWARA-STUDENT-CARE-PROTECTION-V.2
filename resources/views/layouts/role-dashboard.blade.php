@@ -43,6 +43,10 @@ footer{border-top:1px solid var(--line);margin-top:30px;padding:18px 0;color:var
 <a href="{{ $item['url'] }}">{{ $item['label'] }}</a>
 @endforeach
 <a href="{{ route('profile.show') }}">Profil Akun</a>
+<a href="{{ route('notifications.index') }}">Notifikasi</a>
+@if(auth()->user()?->role === 'admin')
+<a href="{{ route('admin.reports.index') }}">Laporan & Rekapitulasi</a>
+@endif
 </nav>
 <form class="logout" method="POST" action="{{ route('logout') }}">@csrf<button type="submit">Keluar</button></form>
 </aside>
