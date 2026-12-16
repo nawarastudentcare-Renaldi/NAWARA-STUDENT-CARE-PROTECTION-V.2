@@ -83,6 +83,19 @@ class AcademicStructureController extends Controller
             return back()->withErrors(['academic_year_id' => 'Tidak dapat menambahkan kelas pada tahun ajaran yang sudah ditutup.'])->withInput();
         }
 
+        $quota = $data['program'] === 'bilingual' ? 3 : 1;
+        $existingTrackClasses = SchoolClass::query()
+            ->where('academic_year_id', $year->id)
+            ->where('grade_level', $data['grade_level'])
+            ->where('program', $data['program'])
+            ->count();
+
+        if ($existingTrackClasses >= $quota) {
+            return back()->withErrors([
+                'program' => 'Struktur tingkat '.$data['grade_level'].' sudah mencapai batas '.$quota.' kelas untuk program ini.',
+            ])->withInput();
+        }
+
         $exists = SchoolClass::query()->where('academic_year_id', $year->id)
             ->where('name', $data['name'])->exists();
         if ($exists) {
