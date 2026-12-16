@@ -40,7 +40,8 @@ class RoleDashboardAndProfileTest extends TestCase
                 ->get(route($routeName))
                 ->assertOk()
                 ->assertSee('NAWARA')
-                ->assertSee('Profil Akun');
+                ->assertSee('Profil Akun')
+                ->assertSee('Laporan & Rekapitulasi', false);
         }
     }
 
