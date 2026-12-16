@@ -7,7 +7,8 @@ use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordChangeController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\ConsultationController;\nuse App\Http\Controllers\FormalComplaintController;
+use App\Http\Controllers\ConsultationController;
+use App\Http\Controllers\FormalComplaintController;
 use App\Http\Controllers\StoryConversationController;
 use Illuminate\Support\Facades\Route;
 
@@ -106,7 +107,11 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             ->name('admin.dashboard');
     });
 
-    Route::middleware('role:guru_bk')->group(function () {\n        Route::get('/guru-bk/pengaduan', [FormalComplaintController::class, 'counselorIndex'])->name('guru-bk.complaints.index');\n        Route::get('/guru-bk/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorShow'])->whereNumber('complaint')->name('guru-bk.complaints.show');\n        Route::patch('/guru-bk/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorUpdate'])->whereNumber('complaint')->name('guru-bk.complaints.update');\n        Route::post('/guru-bk/pengaduan/{complaint}/eskalasi', [FormalComplaintController::class, 'counselorEscalate'])->whereNumber('complaint')->name('guru-bk.complaints.escalate');
+    Route::middleware('role:guru_bk')->group(function () {
+        Route::get('/guru-bk/pengaduan', [FormalComplaintController::class, 'counselorIndex'])->name('guru-bk.complaints.index');
+        Route::get('/guru-bk/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorShow'])->whereNumber('complaint')->name('guru-bk.complaints.show');
+        Route::patch('/guru-bk/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorUpdate'])->whereNumber('complaint')->name('guru-bk.complaints.update');
+        Route::post('/guru-bk/pengaduan/{complaint}/eskalasi', [FormalComplaintController::class, 'counselorEscalate'])->whereNumber('complaint')->name('guru-bk.complaints.escalate');
         Route::get('/guru-bk/konsultasi', [ConsultationController::class, 'counselorIndex'])->name('guru-bk.consultations.index');
         Route::post('/guru-bk/konsultasi/{consultation}/tanggapan', [ConsultationController::class, 'counselorRespond'])->whereNumber('consultation')->name('guru-bk.consultations.respond');
         Route::get('/guru-bk/ruang-cerita', [StoryConversationController::class, 'counselorIndex'])->name('guru-bk.stories.index');
@@ -117,7 +122,9 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             ->name('guru-bk.dashboard');
     });
 
-    Route::middleware('role:student')->group(function () {\n        Route::get('/murid/pengaduan', [FormalComplaintController::class, 'studentIndex'])->name('student.complaints.index');\n        Route::post('/murid/pengaduan', [FormalComplaintController::class, 'studentStore'])->name('student.complaints.store');
+    Route::middleware('role:student')->group(function () {
+        Route::get('/murid/pengaduan', [FormalComplaintController::class, 'studentIndex'])->name('student.complaints.index');
+        Route::post('/murid/pengaduan', [FormalComplaintController::class, 'studentStore'])->name('student.complaints.store');
         Route::get('/murid/konsultasi', [ConsultationController::class, 'studentIndex'])->name('student.consultations.index');
         Route::post('/murid/konsultasi', [ConsultationController::class, 'studentStore'])->name('student.consultations.store');
         Route::get('/murid/ruang-cerita', [StoryConversationController::class, 'studentIndex'])->name('student.stories.index');
@@ -128,12 +135,15 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             ->name('student.dashboard');
     });
 
-    Route::middleware('role:principal')->group(function () {\n        Route::get('/kepala-sekolah/pengaduan', [FormalComplaintController::class, 'principalIndex'])->name('principal.complaints.index');\n        Route::post('/kepala-sekolah/pengaduan/{complaint}/tim', [FormalComplaintController::class, 'principalAssignTeam'])->whereNumber('complaint')->name('principal.complaints.team.assign');
+    Route::middleware('role:principal')->group(function () {
+        Route::get('/kepala-sekolah/pengaduan', [FormalComplaintController::class, 'principalIndex'])->name('principal.complaints.index');
+        Route::post('/kepala-sekolah/pengaduan/{complaint}/tim', [FormalComplaintController::class, 'principalAssignTeam'])->whereNumber('complaint')->name('principal.complaints.team.assign');
         Route::get('/kepala-sekolah/dashboard', [DashboardController::class, 'principal'])
             ->name('principal.dashboard');
     });
 
-    Route::middleware('role:anti_bullying')->group(function () {\n        Route::get('/anti-bullying/kasus', [FormalComplaintController::class, 'antiBullyingIndex'])->name('anti-bullying.complaints.index');
+    Route::middleware('role:anti_bullying')->group(function () {
+        Route::get('/anti-bullying/kasus', [FormalComplaintController::class, 'antiBullyingIndex'])->name('anti-bullying.complaints.index');
         Route::get('/anti-bullying/dashboard', [DashboardController::class, 'antiBullying'])
             ->name('anti-bullying.dashboard');
     });
