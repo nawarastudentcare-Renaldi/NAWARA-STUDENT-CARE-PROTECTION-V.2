@@ -139,6 +139,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             ->name('admin.students.create');
         Route::post('/admin/students', [StudentController::class, 'store'])
             ->name('admin.students.store');
+        Route::post('/admin/students/{student}/alumni', [StudentController::class, 'markAsAlumni'])
+            ->whereNumber('student')->name('admin.students.alumni');
 
         Route::get('/admin/dashboard', [DashboardController::class, 'admin'])
             ->name('admin.dashboard');
