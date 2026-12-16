@@ -61,6 +61,9 @@
     @forelse($lessons as $lesson)
         <article class="lesson">
             <h3>{{ $lesson->title }}</h3>
+            @if($lesson->image_path)
+                <img src="{{ asset('storage/'.$lesson->image_path) }}" alt="Poster {{ $lesson->title }}" loading="lazy" decoding="async" style="display:block;max-width:100%;max-height:320px;width:auto;height:auto;object-fit:contain;border-radius:8px">
+            @endif
             <p class="muted">{{ $categories[$lesson->category] ?? $lesson->category }}</p>
             <p>{{ $lesson->content }}</p>
         </article>
