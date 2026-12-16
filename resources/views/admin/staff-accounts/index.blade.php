@@ -31,7 +31,7 @@
     <section class="panel">
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Nama</th><th>Username</th><th>Nomor Pegawai</th><th>Role</th><th>Status</th></tr></thead>
+                <thead><tr><th>Nama</th><th>Username</th><th>Nomor Pegawai</th><th>Role</th><th>Status</th><th>Aksi</th></tr></thead>
                 <tbody>
                 @forelse ($staff as $person)
                     <tr>
@@ -39,10 +39,15 @@
                         <td>{{ $person->username }}</td>
                         <td>{{ $person->staffProfile?->employee_number ?: '—' }}</td>
                         <td>{{ match($person->role) {'guru_bk' => 'Guru BK', 'principal' => 'Kepala Sekolah', 'anti_bullying' => 'Tim Anti-Bullying', default => $person->role} }}</td>
-                        <td><span class="pill">{{ $person->status === 'approved' ? 'Aktif' : 'Menunggu' }}</span></td>
+                        <td><span class="pill" style="{{ $person->status === 'approved' ? '' : 'background:#fff1f0;color:#a32119' }}">{{ $person->status === 'approved' ? 'Aktif' : ($person->status === 'inactive' ? 'Nonaktif' : 'Menunggu') }}</span></td>
+                        <td style="white-space:nowrap"><a href="{{ route('admin.staff-accounts.edit', $person) }}">Edit</a>
+                            <form method="POST" action="{{ route('admin.staff-accounts.status', $person) }}" style="display:inline;margin-left:10px">@csrf @method('PATCH')
+                                <button type="submit" style="border:0;background:none;color:{{ $person->status === 'approved' ? '#a32119' : '#205b2b' }};font:inherit;cursor:pointer" onclick="return confirm('{{ $person->status === 'approved' ? 'Nonaktifkan akun petugas ini?' : 'Aktifkan kembali akun petugas ini?' }}')">{{ $person->status === 'approved' ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                            </form>
+                        </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="empty">Belum ada akun petugas.</td></tr>
+                    <tr><td colspan="6" class="empty">Belum ada akun petugas.</td></tr>
                 @endforelse
                 </tbody>
             </table>
