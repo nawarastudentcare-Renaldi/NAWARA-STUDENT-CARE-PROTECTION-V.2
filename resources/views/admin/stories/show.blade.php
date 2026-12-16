@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="id">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Detail Ruang Cerita | NAWARA</title>
+<style>
+body{font-family:Arial;background:#F8F7F1;color:#263247;margin:0;padding:24px}
+header,.card{background:#fff;border-radius:10px;padding:20px;margin:14px auto;max-width:900px}
+header{background:#102855;color:#fff;border-bottom:4px solid #D9B64F}
+.message{padding:13px;border-radius:8px;background:#f1f3f7;margin:10px 0;overflow-wrap:anywhere}
+small,.muted{color:#697386}a{color:#102855}
+.notice{background:#fff8df;padding:12px;border-radius:8px}
+</style></head>
+<body>
+<header><h1>Detail Ruang Cerita</h1><p>#{{ $conversation->id }} · {{ $conversation->is_anonymous ? 'Murid Anonim' : ($conversation->student?->user?->name ?? 'Data murid tidak tersedia') }}</p></header>
+<main class="card">
+<p>Guru BK penerima: {{ $conversation->counselor?->user?->name ?? 'Petugas tidak tersedia' }}<br>Status: {{ str_replace('_',' ',$conversation->status) }}<br>Dibuat: {{ $conversation->created_at->format('d/m/Y H:i') }}</p>
+@if($conversation->is_anonymous)<p class="notice">Identitas murid tetap dirahasiakan. Pembukaan identitas hanya melalui prosedur khusus dengan alasan dan pencatatan audit.</p>@endif
+<h2>Riwayat Pesan</h2>
+@forelse($conversation->messages as $message)
+<div class="message">
+<strong>{{ $message->sender_user_id === $conversation->student?->user_id || $conversation->is_anonymous ? 'Murid' : ($message->sender?->name ?? 'Pengirim') }}</strong>
+<p>{{ $message->message }}</p><small>{{ $message->created_at->format('d/m/Y H:i') }}</small>
+</div>
+@empty<p>Belum ada pesan.</p>@endforelse
+<p class="muted">Halaman ini bersifat pemantauan Admin. Balasan dan penutupan tetap dilakukan Guru BK yang ditugaskan.</p>
+<p><a href="{{ route('admin.stories.anonymous.index') }}">← Kembali ke daftar Ruang Cerita</a></p>
+</main></body></html>
