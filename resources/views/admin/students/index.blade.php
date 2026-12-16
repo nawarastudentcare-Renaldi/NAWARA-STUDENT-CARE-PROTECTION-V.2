@@ -13,6 +13,16 @@
 @if(session('success'))<div class="notice" role="status">{{ session('success') }}</div>@endif
 <section class="panel"><div class="table-wrap"><table><thead><tr><th>Nama</th><th>NIS</th><th>Username</th><th>Program</th><th>Kelas Aktif</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
 @forelse($students as $student)
-<tr><td>{{ $student->user?->name ?? '—' }}</td><td>{{ $student->nis }}</td><td>{{ $student->user?->username ?? '—' }}</td><td>{{ $student->program === 'bilingual' ? 'Bilingual' : 'Reguler' }}</td><td>{{ $student->classHistories->first()?->schoolClass?->name ?? 'Belum ditempatkan' }}</td><td><span class="pill">{{ $student->enrollment_status === 'active' ? 'Aktif' : ucfirst($student->enrollment_status) }}</span></td><td><a href="{{ route('admin.students.placement', $student) }}" style="color:#102855;font-weight:bold">Tempatkan / Mutasi</a></td></tr>
+<tr><td>{{ $student->user?->name ?? '—' }}</td><td>{{ $student->nis }}</td><td>{{ $student->user?->username ?? '—' }}</td><td>{{ $student->program === 'bilingual' ? 'Bilingual' : 'Reguler' }}</td><td>{{ $student->classHistories->first()?->schoolClass?->name ?? 'Belum ditempatkan' }}</td><td><span class="pill">{{ $student->enrollment_status === 'active' ? 'Aktif' : ucfirst($student->enrollment_status) }}</span></td><td><a href="{{ route('admin.students.placement', $student) }}" style="color:#102855;font-weight:bold">Tempatkan / Mutasi</a>
+@if(auth()->user()->role === 'admin' && $student->enrollment_status === 'active')
+<form method="POST" action="{{ route('admin.students.alumni', $student) }}" style="margin-top:8px" onsubmit="return confirm('Jadikan murid ini alumni? Akunnya akan dinonaktifkan dan masa retensi satu tahun dimulai.');">
+@csrf
+<button type="submit" style="background:#6b7280;color:#fff;border:0;border-radius:6px;padding:7px 9px;cursor:pointer">Tandai Alumni</button>
+</form>
+@endif
+@if($student->enrollment_status === 'alumni')
+<div class="muted" style="margin-top:6px">Retensi hingga {{ $student->alumni_retention_expires_at?->format('d-m-Y') ?? '—' }}</div>
+@endif
+</td></tr>
 @empty<tr><td colspan="7" class="empty">Belum ada data murid.</td></tr>@endforelse
 </tbody></table></div><div class="pagination">{{ $students->links() }}</div></section></main></body></html>
