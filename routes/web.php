@@ -61,6 +61,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             ->whereNumber('student')->name('admin.students.placement');
         Route::post('/admin/students/{student}/placement', [StudentController::class, 'storePlacement'])
             ->whereNumber('student')->name('admin.students.placement.store');
+        Route::post('/admin/students/{student}/alumni', [StudentController::class, 'markAsAlumni'])
+            ->whereNumber('student')->name('admin.students.alumni');
         Route::patch('/admin/students/{student}/placement/{history}/reason', [StudentController::class, 'updatePlacementReason'])
             ->whereNumber('student')->whereNumber('history')->name('admin.students.placement.reason');
         Route::get('/admin/students/import', [StudentController::class, 'importForm'])
@@ -139,8 +141,6 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             ->name('admin.students.create');
         Route::post('/admin/students', [StudentController::class, 'store'])
             ->name('admin.students.store');
-        Route::post('/admin/students/{student}/alumni', [StudentController::class, 'markAsAlumni'])
-            ->whereNumber('student')->name('admin.students.alumni');
 
         Route::get('/admin/dashboard', [DashboardController::class, 'admin'])
             ->name('admin.dashboard');
