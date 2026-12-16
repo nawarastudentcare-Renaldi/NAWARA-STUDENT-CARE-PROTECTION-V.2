@@ -23,8 +23,14 @@ class PersonnelController extends Controller
         $staff = User::query()->with(['staffProfile.assignments' => fn ($query) => $query->with('staffPosition')->orderByDesc('start_date')])
             ->whereIn('role', self::STAFF_ROLES)->orderBy('name')->get();
         $positions = StaffPosition::query()->where('is_active', true)->orderBy('name')->get();
+        $assignableStaff = User::query()
+            ->with('staffProfile')
+            ->whereIn('role', self::STAFF_ROLES)
+            ->where('status', 'approved')
+            ->whereDoesntHave('staffProfile', fn ($query) => $query->where('employment_status', '!=', 'active'))
+            ->orderBy('name')->get();
 
-        return view('admin.personnel.index', compact('staff', 'positions'));
+        return view('admin.personnel.index', compact('staff', 'positions', 'assignableStaff'));
     }
 
     public function updateProfile(Request $request, User $user): RedirectResponse
@@ -61,8 +67,10 @@ class PersonnelController extends Controller
             'code' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:staff_positions,code'],
             'description' => ['nullable', 'string', 'max:2000'],
         ]);
-        $position = StaffPosition::create($data);
-        $this->audit($request, 'staff_position.created', $position, [], $data + ['is_active' => true]);
+        DB::transaction(function () use ($request, $data): void {
+            $position = StaffPosition::create($data);
+            $this->audit($request, 'staff_position.created', $position, [], $data + ['is_active' => true]);
+        });
 
         return back()->with('success', 'Jabatan berhasil ditambahkan.');
     }
@@ -81,6 +89,7 @@ class PersonnelController extends Controller
             abort_unless(in_array($user->role, self::STAFF_ROLES, true) && $user->status === 'approved', 422, 'Pilih akun petugas aktif.');
             $position = StaffPosition::query()->where('is_active', true)->findOrFail($data['staff_position_id']);
             $profile = $user->staffProfile()->firstOrCreate(['user_id' => $user->id]);
+            abort_unless($profile->employment_status === 'active', 422, 'Penugasan hanya dapat diberikan kepada personel dengan status kepegawaian aktif.');
 
             $duplicate = StaffAssignment::query()->where('staff_profile_id', $profile->id)
                 ->where('staff_position_id', $position->id)->whereNull('end_date')->exists();
