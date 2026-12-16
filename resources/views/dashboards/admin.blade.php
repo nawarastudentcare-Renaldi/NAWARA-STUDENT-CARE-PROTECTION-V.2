@@ -230,6 +230,7 @@
                 <a class="nav-link active" href="#beranda">Beranda</a>
                 <a class="nav-link" href="{{ route('admin.staff-accounts.index') }}">Manajemen Akun Petugas</a>
                 <a class="nav-link" href="{{ route('admin.students.index') }}">Data Murid</a>
+                <a class="nav-link" href="{{ route('admin.stories.anonymous.index') }}">Akses Identitas Anonim</a>
                 <a class="nav-link" href="{{ route('admin.personnel.index') }}">Personel & Penugasan</a>
                 <a class="nav-link" href="{{ route('admin.academic-structure.index') }}">Kelas & Tahun Ajaran</a>
                 <a class="nav-link" href="#pengaduan">Pengaduan</a>
