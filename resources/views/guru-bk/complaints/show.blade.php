@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Penanganan Pengaduan</title></head>
 <body style="font-family:Arial;background:#F8F7F1;padding:24px">
 <main style="max-width:900px;margin:auto">
-<a href="{{ auth()->user()->role === 'admin' ? route('admin.complaints.index') : route('guru-bk.complaints.index') }}">← Daftar</a>
+<a href="{{ auth()->user()->role === 'admin' ? (($isAdminReadOnly ?? false) ? route('admin.complaints.monitoring') : route('admin.complaints.index')) : route('guru-bk.complaints.index') }}">← Daftar</a>
 <h1>{{ $complaint->reference_number }} — {{ $complaint->title }}</h1>
 <p>Murid: {{ $complaint->student->user->name }}</p>
 <p>{{ $complaint->description }}</p>
@@ -20,6 +20,7 @@
     @endforeach
     </ul>
 @endif
+@if(!($isAdminReadOnly ?? false))
 <form method="POST" action="{{ auth()->user()->role === 'admin' ? route('admin.complaints.update',$complaint) : route('guru-bk.complaints.update',$complaint) }}">
     @csrf
     @method('PATCH')
@@ -40,4 +41,7 @@
     <textarea name="escalation_note" minlength="20" required rows="4" style="width:100%" placeholder="Alasan eskalasi"></textarea>
     <p><button>Eskalasi Kasus</button></p>
 </form>
+@else
+<p><strong>Mode pemantauan Admin:</strong> Anda dapat melihat detail dan mengunduh arsip/bukti. Perubahan penanganan tetap dilakukan petugas yang ditugaskan.</p>
+@endif
 </main></body></html>
