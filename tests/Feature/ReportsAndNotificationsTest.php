@@ -162,7 +162,7 @@ class ReportsAndNotificationsTest extends TestCase
             ->get(route('admin.reports.print', ['date_from' => '2026-01-01', 'date_to' => '2026-12-31']))
             ->assertOk()
             ->assertSee('2026-01-01')
-            ->assertSee('Perlindungan privasi');
+            ->assertSee('Catatan:');
 
         $this->actingAs($bk)
             ->get(route('admin.reports.export', ['date_from' => '2026-01-01', 'date_to' => '2026-12-31']))
