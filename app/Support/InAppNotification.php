@@ -8,6 +8,28 @@ use Illuminate\Support\Str;
 
 class InAppNotification
 {
+    public static function isSafeInternalUrl(mixed $url): bool
+    {
+        if (
+            !is_string($url)
+            || $url === ''
+            || !str_starts_with($url, '/')
+            || str_starts_with($url, '//')
+            || str_contains($url, '\\')
+            || preg_match('/[\\x00-\\x1F\\x7F]/', $url)
+        ) {
+            return false;
+        }
+
+        $parts = parse_url($url);
+
+        return is_array($parts)
+            && !isset($parts['scheme'])
+            && !isset($parts['host'])
+            && !isset($parts['user'])
+            && !isset($parts['pass']);
+    }
+
     public static function send(?User $user, string $title, string $message, string $url, string $event): void
     {
         if (!$user) {
