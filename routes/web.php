@@ -103,11 +103,18 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:guru_bk')->group(function () {
+        Route::get('/guru-bk/ruang-cerita', [StoryConversationController::class, 'counselorIndex'])->name('guru-bk.stories.index');
+        Route::get('/guru-bk/ruang-cerita/{conversation}', [StoryConversationController::class, 'counselorShow'])->whereNumber('conversation')->name('guru-bk.stories.show');
+        Route::post('/guru-bk/ruang-cerita/{conversation}/pesan', [StoryConversationController::class, 'counselorReply'])->whereNumber('conversation')->name('guru-bk.stories.reply');
         Route::get('/guru-bk/dashboard', [DashboardController::class, 'guruBK'])
             ->name('guru-bk.dashboard');
     });
 
     Route::middleware('role:student')->group(function () {
+        Route::get('/murid/ruang-cerita', [StoryConversationController::class, 'studentIndex'])->name('student.stories.index');
+        Route::post('/murid/ruang-cerita', [StoryConversationController::class, 'studentStore'])->name('student.stories.store');
+        Route::get('/murid/ruang-cerita/{conversation}', [StoryConversationController::class, 'studentShow'])->whereNumber('conversation')->name('student.stories.show');
+        Route::post('/murid/ruang-cerita/{conversation}/pesan', [StoryConversationController::class, 'studentReply'])->whereNumber('conversation')->name('student.stories.reply');
         Route::get('/murid/dashboard', [DashboardController::class, 'student'])
             ->name('student.dashboard');
     });
