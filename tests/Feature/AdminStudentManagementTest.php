@@ -272,4 +272,61 @@ class AdminStudentManagementTest extends TestCase
         $this->assertSame('datetime', $casts['alumni_retention_expires_at']);
     }
 
+
+    public function test_admin_can_mark_student_as_alumni_and_preserve_history(): void
+    {
+        $admin = $this->makeUser('admin');
+        $studentUser = User::forceCreate([
+            'name' => 'Murid Lulus',
+            'username' => 'murid-lulus',
+            'email' => 'murid-lulus@example.test',
+            'role' => 'student',
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+        $student = $studentUser->student()->create([
+            'nis' => 'NIS-LULUS-01',
+            'gender' => 'L',
+            'program' => 'bilingual',
+            'enrollment_status' => 'active',
+        ]);
+        $class = $this->makeClass();
+        $history = $student->classHistories()->create([
+            'school_class_id' => $class->id,
+            'start_date' => '2026-07-01',
+            'placement_method' => 'manual',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.students.alumni', $student))
+            ->assertRedirect(route('admin.students.index'))
+            ->assertSessionHas('success');
+
+        $student->refresh();
+        $studentUser->refresh();
+        $history->refresh();
+
+        $this->assertSame('alumni', $student->enrollment_status);
+        $this->assertNotNull($student->alumni_at);
+        $this->assertTrue($student->alumni_retention_expires_at->equalTo($student->alumni_at->copy()->addYear()));
+        $this->assertSame('inactive', $studentUser->status);
+        $this->assertSame('inactive', $history->status);
+        $this->assertSame('2026-07-01', $history->start_date->toDateString());
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $admin->id,
+            'event' => 'student.marked_as_alumni',
+            'subject_id' => $student->id,
+        ]);
+    }
+
+    public function test_guru_bk_cannot_mark_student_as_alumni(): void
+    {
+        $counselor = $this->makeUser('guru_bk');
+        $this->actingAs($counselor)
+            ->post('/admin/students/1/alumni')
+            ->assertForbidden();
+    }
+
 }
