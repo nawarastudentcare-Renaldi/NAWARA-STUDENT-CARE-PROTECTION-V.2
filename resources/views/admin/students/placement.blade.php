@@ -16,6 +16,7 @@
 @if(session('success'))<div class="notice">{{ session('success') }}</div>@endif
 @if($errors->any())<div class="error">@foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
 <div class="rule">Kelas tujuan hanya menampilkan kelas aktif dengan jalur program yang sama. Kapasitas maksimum setiap kelas adalah 40 murid. Riwayat kelas sebelumnya tetap disimpan.</div>
+@if($isCounselor)
 <form method="POST" action="{{ route('admin.students.placement.store', $student) }}">
 @csrf
 <label for="school_class_id">Kelas tujuan</label>
@@ -31,15 +32,22 @@
 <textarea id="reason" name="reason" maxlength="1000" placeholder="Tidak ditampilkan kepada murid atau wali murid.">{{ old('reason') }}</textarea>
 <button class="button" type="submit">Simpan Penempatan / Mutasi</button>
 </form>
+@else
+<div class="rule">Mode pemantauan Admin: penempatan dan riwayat kelas hanya dapat dilihat, tidak dapat diubah.</div>
+@endif
 @if($currentHistory)
 <div class="history">
 <h2>Catatan Internal Aktif</h2>
+@if($isCounselor)
 <form method="POST" action="{{ route('admin.students.placement.reason', [$student, $currentHistory]) }}">
 @csrf @method('PATCH')
 <label for="reason_update">Alasan</label>
 <textarea id="reason_update" name="reason" maxlength="1000">{{ old('reason', $currentHistory->reason) }}</textarea>
 <button class="button" type="submit">Perbarui Catatan</button>
 </form>
+@else
+<p class="muted">Catatan internal hanya dapat diubah oleh Guru BK.</p>
+@endif
 </div>
 @endif
 </section></main></body></html>
