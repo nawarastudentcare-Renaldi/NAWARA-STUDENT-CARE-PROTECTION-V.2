@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\StaffAccountController;
+use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordChangeController;
 use App\Http\Controllers\DashboardController;
@@ -43,13 +44,6 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             ->whereNumber('user')->name('admin.staff-accounts.update');
         Route::patch('/admin/staff-accounts/{user}/status', [StaffAccountController::class, 'toggleStatus'])
             ->whereNumber('user')->name('admin.staff-accounts.status');
-
-        Route::get('/admin/students', [StudentController::class, 'index'])
-            ->name('admin.students.index');
-        Route::get('/admin/students/create', [StudentController::class, 'create'])
-            ->name('admin.students.create');
-        Route::post('/admin/students', [StudentController::class, 'store'])
-            ->name('admin.students.store');
 
         Route::get('/admin/students', [StudentController::class, 'index'])
             ->name('admin.students.index');
