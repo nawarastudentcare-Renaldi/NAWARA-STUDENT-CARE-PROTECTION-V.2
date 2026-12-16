@@ -176,6 +176,33 @@ class FormalComplaintController extends Controller
             ->with('success', 'Pengaduan telah dieskalasikan kepada Kepala Sekolah.');
     }
 
+    public function downloadCaseArchive(Request $request, FormalComplaint $complaint)
+    {
+        $this->authorizeCaseHandler($request);
+        abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
+
+        $filename = 'NAWARA-' . $complaint->reference_number . '.csv';
+
+        return response()->streamDownload(function () use ($complaint) {
+            $output = fopen('php://output', 'w');
+            fwrite($output, "\xEF\xBB\xBF");
+            fputcsv($output, ['Nomor Pengaduan', 'Kategori', 'Judul', 'Deskripsi', 'Status', 'Ringkasan untuk Murid', 'Catatan Internal', 'Catatan Eskalasi', 'Dibuat', 'Diselesaikan'], ';');
+            fputcsv($output, [
+                $complaint->reference_number,
+                $complaint->category,
+                $complaint->title,
+                $complaint->description,
+                $complaint->status,
+                $complaint->public_summary,
+                $complaint->internal_notes,
+                $complaint->escalation_note,
+                $complaint->created_at?->toDateTimeString(),
+                $complaint->resolved_at?->toDateTimeString(),
+            ], ';');
+            fclose($output);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
     public function adminIndex(Request $request): View
     {
         abort_unless($request->user()->role === UserRole::Admin->value && $request->user()->status === 'approved', 403);
