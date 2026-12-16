@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\FormalComplaint;
+use App\Models\FormalComplaintTeamAssignment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -347,10 +348,12 @@ class FormalComplaintTest extends TestCase
             ->assertDontSee('CATATAN INTERNAL RAHASIA PETUGAS');
     }
 
-    public function test_admin_can_monitor_all_complaints_but_only_open_assigned_cases_for_handling(): void
+    public function test_admin_can_monitor_all_complaints_and_team_progress_without_changing_assignments(): void
     {
         $student = $this->student('student-admin-monitor');
         $counselor = $this->staff('guru_bk', 'bk-admin-monitor-complaint');
+        $teamMember = $this->staff('anti_bullying', 'team-admin-monitor');
+        $principal = $this->user('principal', 'principal-admin-monitor');
         $admin = $this->user('admin', 'admin-monitor-complaint');
         $complaint = FormalComplaint::create([
             'student_id' => $student->student->id,
@@ -359,15 +362,31 @@ class FormalComplaintTest extends TestCase
             'category' => 'lainnya',
             'title' => 'Pemantauan lintas petugas',
             'description' => 'Admin dapat melihat status tanpa mengambil alih penugasan.',
-            'status' => 'submitted',
+            'status' => 'escalated',
             'assigned_at' => now(),
+            'escalated_at' => now(),
+        ]);
+        FormalComplaintTeamAssignment::forceCreate([
+            'formal_complaint_id' => $complaint->id,
+            'staff_profile_id' => $teamMember->staffProfile->id,
+            'assigned_by_user_id' => $principal->id,
+            'assigned_at' => now(),
+            'status' => 'in_progress',
+            'progress_note' => 'Pendampingan awal telah dilakukan dan tindak lanjut dijadwalkan.',
+            'last_updated_at' => now(),
+            'ended_at' => null,
         ]);
 
         $this->actingAs($admin)->get(route('admin.complaints.monitoring'))
             ->assertOk()
             ->assertSee('NWR-ADMIN-MONITOR')
-            ->assertSee('Pemantauan saja');
-        $this->actingAs($admin)->get(route('admin.complaints.show', $complaint))->assertForbidden();
-    }
+            ->assertSee('Pemantauan saja')
+            ->assertSee('Perkembangan Tim Anti-Bullying')
+            ->assertSee('Pendampingan awal telah dilakukan');
 
+        $this->actingAs($admin)->get(route('admin.complaints.show', $complaint))->assertForbidden();
+        $this->actingAs($admin)->post(route('principal.complaints.team.assign', $complaint), [
+            'staff_profile_ids' => [$teamMember->staffProfile->id],
+        ])->assertForbidden();
+    }
 }
