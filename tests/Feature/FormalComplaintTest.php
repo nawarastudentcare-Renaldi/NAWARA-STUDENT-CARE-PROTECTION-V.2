@@ -159,4 +159,61 @@ class FormalComplaintTest extends TestCase
         $this->actingAs($unassigned)->get(route('anti-bullying.complaints.index'))->assertOk()->assertDontSee('NWR-TEST-003');
         $this->actingAs($assigned)->get(route('anti-bullying.complaints.index'))->assertOk()->assertSee('NWR-TEST-003');
     }
+
+    public function test_admin_is_assigned_as_substitute_only_when_no_active_counselor_exists(): void
+    {
+        $student = $this->student('murid-admin-substitute');
+        $admin = $this->user('admin', 'admin-substitute');
+
+        $this->actingAs($student)->post(route('student.complaints.store'), [
+            'category' => 'lainnya',
+            'title' => 'Butuh petugas pengganti',
+            'description' => 'Belum tersedia Guru BK aktif untuk menerima pengaduan ini.',
+        ])->assertRedirect();
+
+        $complaint = FormalComplaint::firstOrFail();
+        $this->assertSame($admin->id, $complaint->assigned_to_user_id);
+
+        $this->actingAs($admin)->get(route('admin.complaints.index'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.complaints.show', $complaint))->assertOk();
+        $this->actingAs($admin)->patch(route('admin.complaints.update', $complaint), [
+            'status' => 'in_review',
+            'public_summary' => 'Pengaduan sedang ditindaklanjuti.',
+            'internal_notes' => 'Admin bertugas sebagai petugas pengganti.',
+        ])->assertRedirect();
+
+        $this->assertSame('in_review', $complaint->fresh()->status);
+    }
+
+    public function test_assigned_anti_bullying_member_can_record_case_progress(): void
+    {
+        $student = $this->student('murid-tim-progress');
+        $counselor = $this->staff('guru_bk', 'bk-tim-progress');
+        $member = $this->staff('anti_bullying', 'tim-progress');
+        $complaint = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $counselor->id,
+            'reference_number' => 'NWR-TEST-PROGRESS',
+            'category' => 'lainnya',
+            'title' => 'Kasus tindak lanjut tim',
+            'description' => 'Tim perlu mencatat perkembangan tindak lanjut kasus.',
+            'status' => 'escalated',
+            'escalated_at' => now(),
+            'escalation_note' => 'Kasus perlu penanganan lanjutan oleh tim.',
+        ]);
+        $assignment = $complaint->teamAssignments()->create([
+            'staff_profile_id' => $member->staffProfile->id,
+            'assigned_by_user_id' => $this->user('principal', 'kepsek-progress')->id,
+            'assigned_at' => now(),
+        ]);
+
+        $this->actingAs($member)->patch(route('anti-bullying.complaints.update', $assignment), [
+            'status' => 'in_progress',
+            'progress_note' => 'Tim sudah melakukan koordinasi awal dan pendalaman.',
+        ])->assertRedirect();
+
+        $this->assertSame('in_progress', $assignment->fresh()->status);
+        $this->assertNotNull($assignment->fresh()->last_updated_at);
+    }
+
 }
