@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class FormalComplaint extends Model
+{
+    protected $fillable = [
+        'student_id',
+        'assigned_to_user_id',
+        'reference_number',
+        'category',
+        'title',
+        'description',
+        'status',
+        'public_summary',
+        'internal_notes',
+        'assigned_at',
+        'escalated_at',
+        'escalation_note',
+        'resolved_at',
+        'retention_expires_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'assigned_at' => 'datetime',
+            'escalated_at' => 'datetime',
+            'resolved_at' => 'datetime',
+            'retention_expires_at' => 'datetime',
+        ];
+    }
+
+    public function student(): BelongsTo
+    {
+        return $this->belongsTo(Student::class);
+    }
+
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to_user_id');
+    }
+
+    public function teamAssignments(): HasMany
+    {
+        return $this->hasMany(FormalComplaintTeamAssignment::class);
+    }
+}
