@@ -43,7 +43,10 @@ class PersonnelController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $user, $data): void {
-            $profile = $user->staffProfile()->firstOrCreate(['user_id' => $user->id]);
+            $profile = $user->staffProfile()->firstOrCreate(
+                ['user_id' => $user->id],
+                ['employment_status' => 'active'],
+            );
             $old = [
                 'gender' => $profile->gender,
                 'join_date' => $profile->join_date?->toDateString(),
