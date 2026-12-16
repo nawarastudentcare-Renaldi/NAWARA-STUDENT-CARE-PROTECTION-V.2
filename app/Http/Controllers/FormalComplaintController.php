@@ -272,6 +272,19 @@ class FormalComplaintController extends Controller
         ]);
     }
 
+
+    public function adminMonitoringIndex(Request $request): View
+    {
+        abort_unless($request->user()->role === UserRole::Admin->value && $request->user()->status === 'approved', 403);
+
+        return view('admin.complaints.monitoring', [
+            'complaints' => FormalComplaint::query()
+                ->with(['student.user', 'assignee'])
+                ->latest()
+                ->paginate(20),
+        ]);
+    }
+
     private function authorizeCaseHandler(Request $request): void
     {
         $user = $request->user();
