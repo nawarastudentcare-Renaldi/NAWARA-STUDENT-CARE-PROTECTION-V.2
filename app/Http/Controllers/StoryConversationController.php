@@ -118,6 +118,20 @@ class StoryConversationController extends Controller
     }
 
 
+
+    public function adminAnonymousIndex(Request $request): View
+    {
+        abort_unless($request->user()->role === 'admin', 403);
+
+        $conversations = StoryConversation::query()
+            ->where('is_anonymous', true)
+            ->with('counselor.user')
+            ->latest()
+            ->paginate(15);
+
+        return view('admin.stories.anonymous-index', compact('conversations'));
+    }
+
     public function revealAnonymousIdentity(Request $request, StoryConversation $conversation): View
     {
         abort_unless($request->user()->role === 'admin', 403);
