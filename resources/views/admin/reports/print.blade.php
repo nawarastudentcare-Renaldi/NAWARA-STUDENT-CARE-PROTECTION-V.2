@@ -62,6 +62,6 @@ th{font-weight:700;background:#f5f6f8;color:#222}
 <div class="signature"><div class="role">Guru Bimbingan dan Konseling II</div><div class="space"></div><div class="name">( ................................ )</div><div class="identity">NIP. ............................</div></div>
 <div class="signature"><div class="role">Kepala Sekolah</div><div class="space"></div><div class="name">( ................................ )</div><div class="identity">NIP. ............................</div></div>
 </section>
-<footer class="foot"><span>NAWARA — Dokumen internal sekolah</span><span>Dicetak melalui sistem NAWARA</span></footer>
+<footer class="foot" style="display:block;text-align:center;line-height:1.6"><div>NAWARA — Dokumen internal sekolah</div><div>© {{ now()->format('Y') }} SMP Islam Al Azhar 52 Bengkulu. Hak cipta dilindungi.</div><div>System Developer: M. Renaldi A.S.</div><div>Dicetak melalui sistem NAWARA</div></footer>
 </main>
 </body></html>
