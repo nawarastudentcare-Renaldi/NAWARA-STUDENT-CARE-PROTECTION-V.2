@@ -196,3 +196,32 @@ class AntiBullyingEducationTest extends TestCase
     }
 
 }
+    public function test_admin_can_upload_a_small_static_poster_but_video_is_rejected(): void
+    {
+        Storage::fake('public');
+        $admin = $this->user('admin', 'admin-poster-test');
+
+        $this->actingAs($admin)->post(route('admin.anti-bullying-education.store'), [
+            'title' => 'Poster Mengenal Perundungan',
+            'category' => 'dasar',
+            'target_grade' => 'all',
+            'content' => 'Materi ini menjelaskan pengertian perundungan dan cara mengenalinya secara aman.',
+            'image' => UploadedFile::fake()->image('poster.webp')->size(500),
+        ])->assertRedirect(route('admin.anti-bullying-education.index'));
+
+        $lesson = AntiBullyingLesson::where('title', 'Poster Mengenal Perundungan')->firstOrFail();
+        $this->assertNotNull($lesson->image_path);
+        Storage::disk('public')->assertExists($lesson->image_path);
+
+        $this->from(route('admin.anti-bullying-education.create'))
+            ->post(route('admin.anti-bullying-education.store'), [
+                'title' => 'Video Tidak Didukung',
+                'category' => 'dasar',
+                'target_grade' => 'all',
+                'content' => 'Materi video sengaja tidak diizinkan untuk menjaga aplikasi tetap ringan.',
+                'image' => UploadedFile::fake()->create('materi.mp4', 500, 'video/mp4'),
+            ])->assertSessionHasErrors('image');
+
+        $this->assertDatabaseMissing('anti_bullying_lessons', ['title' => 'Video Tidak Didukung']);
+    }
+
