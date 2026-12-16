@@ -149,23 +149,47 @@ class AntiBullyingEducationTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_admin_and_counselors_can_open_the_education_reference_but_only_admin_can_manage_material(): void
+    public function test_guru_bk_can_manage_anti_bullying_lessons_and_view_quiz_results(): void
     {
-        $admin = $this->user('admin', 'admin-edukasi-view');
-        $bk = $this->user('guru_bk', 'bk-edukasi-viewer');
-
-        $this->actingAs($admin)->get(route('admin.anti-bullying-education.index'))
-            ->assertOk()
-            ->assertSee('Referensi Edukasi: Kasus Perundungan di Malang')
-            ->assertSee('Tambah Materi');
+        $bk = $this->user('guru_bk', 'bk-edukasi-manager');
 
         $this->actingAs($bk)->get(route('guru-bk.anti-bullying-education.index'))
             ->assertOk()
-            ->assertSee('Referensi Edukasi: Kasus Perundungan di Malang')
-            ->assertDontSee('Tambah Materi');
+            ->assertSee('Tambah Materi')
+            ->assertSee('Lihat Hasil Kuis Murid');
 
-        $this->actingAs($bk)->get(route('admin.anti-bullying-education.create'))
-            ->assertForbidden();
+        $this->get(route('guru-bk.anti-bullying-education.create'))->assertOk();
+
+        $this->post(route('guru-bk.anti-bullying-education.store'), [
+            'title' => 'Materi Peran Guru BK',
+            'category' => 'pencegahan',
+            'target_grade' => 'all',
+            'content' => 'Guru BK membantu murid mengenali perundungan, mencari bantuan, dan membangun lingkungan sekolah yang aman.',
+        ])->assertRedirect(route('admin.anti-bullying-education.index'));
+
+        $lesson = AntiBullyingLesson::where('title', 'Materi Peran Guru BK')->firstOrFail();
+        $this->assertSame($bk->id, $lesson->created_by_user_id);
+
+        $this->put(route('guru-bk.anti-bullying-education.update', $lesson), [
+            'title' => 'Materi Peran Guru BK Diperbarui',
+            'category' => 'dampak',
+            'target_grade' => 'VII',
+            'content' => 'Guru BK membantu murid memahami dampak perundungan dan cara memperoleh dukungan yang tepat.',
+        ])->assertRedirect(route('admin.anti-bullying-education.index'));
+
+        $lesson->refresh();
+        $this->assertSame('Materi Peran Guru BK Diperbarui', $lesson->title);
+
+        $this->patch(route('guru-bk.anti-bullying-education.status', $lesson))
+            ->assertRedirect();
+        $this->assertSame('published', $lesson->fresh()->status);
+
+        $this->get(route('guru-bk.anti-bullying-education.quiz-results'))->assertOk();
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $bk->id,
+            'event' => 'anti_bullying.lesson_status_changed',
+            'subject_id' => $lesson->id,
+        ]);
     }
     public function test_assessment_average_uses_latest_attempt_per_student(): void
     {
