@@ -38,6 +38,9 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         ->name('logout');
 
     Route::get('/profil', [ProfileController::class, 'show'])->name('profile.show');
+    Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifikasi/{notification}/baca', [NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifikasi/baca-semua', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
 
     Route::get('/dashboard', [DashboardController::class, 'redirectByRole'])
         ->name('dashboard');
@@ -61,6 +64,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:admin')->group(function () {
+        Route::get('/admin/laporan', [ReportController::class, 'index'])->name('admin.reports.index');
+        Route::get('/admin/laporan/ekspor', [ReportController::class, 'export'])->name('admin.reports.export');
         Route::get('/admin/audit-logs', [AuditLogController::class, 'index'])->name('admin.audit-logs.index');
         Route::get('/admin/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'adminIndex'])->name('admin.anti-bullying-education.index');
         Route::get('/admin/edukasi-anti-bullying/hasil-kuis', [AntiBullyingEducationController::class, 'quizResults'])->name('admin.anti-bullying-education.quiz-results');
