@@ -43,9 +43,12 @@ class AdminStudentManagementTest extends TestCase
             ]);
         }
 
+        static $classNumber = 0;
+        $classNumber++;
+
         return SchoolClass::forceCreate([
             'academic_year_id' => $year->id,
-            'name' => 'VII ' . strtoupper(substr($program, 0, 1)),
+            'name' => 'VII ' . strtoupper(substr($program, 0, 1)) . ' Test ' . $classNumber,
             'grade_level' => 'VII',
             'program' => $program,
             'capacity' => $capacity,
