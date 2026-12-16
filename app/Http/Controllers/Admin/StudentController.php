@@ -302,7 +302,7 @@ class StudentController extends Controller
                     'status' => 'active',
                 ]);
 
-                $credentials[] = ['name' => $data['nama'], 'nis' => $data['nis'], 'username' => $data['username'], 'password' => $password];
+                $credentials[] = ['name' => $data['nama'], 'nis' => $data['nis'], 'username' => $data['username'], 'password' => Crypt::encryptString($password)];
                 AuditLog::create([
                     'actor_user_id' => $request->user()->id,
                     'event' => 'student.imported',
@@ -334,6 +334,10 @@ class StudentController extends Controller
     {
         $credentials = $request->session()->pull('student_import_credentials', []);
         abort_if(empty($credentials), 404);
+        $credentials = array_map(function (array $item): array {
+            $item['password'] = Crypt::decryptString($item['password']);
+            return $item;
+        }, $credentials);
 
         return view('admin.students.import-credentials', compact('credentials'));
     }
