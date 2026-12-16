@@ -203,7 +203,7 @@ class StudentController extends Controller
                 $errors[] = 'Kelas aktif tidak ditemukan atau program/tahun ajaran tidak cocok.';
             } else {
                 $incomingCounts[$class->id] = ($incomingCounts[$class->id] ?? 0) + 1;
-                if ($class->capacity > SchoolClass::MAX_CAPACITY || $class->activeStudentCount() + $incomingCounts[$class->id] > min((int) $class->capacity, SchoolClass::MAX_CAPACITY)) {
+                if ($class->capacity > SchoolClass::MAX_CAPACITY || $initialCounts[$class->id] + $incomingCounts[$class->id] > min((int) $class->capacity, SchoolClass::MAX_CAPACITY)) {
                     $errors[] = 'Kapasitas kelas tidak mencukupi untuk seluruh baris impor.';
                 }
             }
@@ -251,6 +251,7 @@ class StudentController extends Controller
             })->unique()->filter()->values();
 
             $classes = SchoolClass::query()->whereIn('id', $classIds)->lockForUpdate()->get()->keyBy('id');
+            $initialCounts = $classes->mapWithKeys(fn (SchoolClass $class) => [$class->id => $class->activeStudentCount()])->all();
             $incomingCounts = [];
 
             foreach ($preview as $row) {
