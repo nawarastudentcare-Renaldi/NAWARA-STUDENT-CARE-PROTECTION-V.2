@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\StaffAccountController;
 use App\Http\Controllers\Admin\AcademicStructureController;
+use App\Http\Controllers\Admin\PersonnelController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordChangeController;
@@ -44,6 +45,17 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:admin')->group(function () {
+        Route::get('/admin/personnel', [PersonnelController::class, 'index'])
+            ->name('admin.personnel.index');
+        Route::patch('/admin/personnel/{user}/profile', [PersonnelController::class, 'updateProfile'])
+            ->whereNumber('user')->name('admin.personnel.profile.update');
+        Route::post('/admin/personnel/positions', [PersonnelController::class, 'storePosition'])
+            ->name('admin.personnel.positions.store');
+        Route::post('/admin/personnel/assignments', [PersonnelController::class, 'storeAssignment'])
+            ->name('admin.personnel.assignments.store');
+        Route::patch('/admin/personnel/assignments/{assignment}/end', [PersonnelController::class, 'endAssignment'])
+            ->whereNumber('assignment')->name('admin.personnel.assignments.end');
+
         Route::get('/admin/academic-structure', [AcademicStructureController::class, 'index'])
             ->name('admin.academic-structure.index');
         Route::post('/admin/academic-years', [AcademicStructureController::class, 'storeYear'])
