@@ -19,11 +19,11 @@ main{max-width:1120px;margin:auto;background:#fff;padding:24px;border-radius:12p
 <div class="card"><div class="muted">Rata-rata nilai</div><div class="value">{{ $summary->average_percentage === null ? '—' : number_format((float) $summary->average_percentage, 1).'%' }}</div></div>
 </section>
 <h2>Ringkasan per Kelas</h2>
-<div class="table-wrap"><table><thead><tr><th>Kelas</th><th>Murid ikut</th><th>Jumlah pengerjaan</th><th>Rata-rata nilai</th></tr></thead><tbody>
-@forelse($byClass as $class)<tr><td>{{ $class->class_name }}</td><td>{{ $class->students }}</td><td>{{ $class->attempts }}</td><td>{{ number_format((float) $class->average_percentage, 1) }}%</td></tr>
-@empty<tr><td colspan="4">Belum ada data kelas untuk ditampilkan.</td></tr>@endforelse
+<div class="table-wrap"><table><thead><tr><th>Kelas</th><th>Murid dinilai</th><th>Rata-rata nilai terbaru</th></tr></thead><tbody>
+@forelse($byClass as $class)<tr><td>{{ $class->class_name }}</td><td>{{ $class->students }}</td><td>{{ number_format((float) $class->average_percentage, 1) }}%</td></tr>
+@empty<tr><td colspan="3">Belum ada data kelas untuk ditampilkan.</td></tr>@endforelse
 </tbody></table></div>
-<p class="note">Catatan: satu murid dapat mengerjakan kuis lebih dari sekali. Rata-rata kelas dihitung dari seluruh percobaan yang tercatat, bukan hanya nilai terbaik. Data kelas mengikuti penempatan kelas aktif saat laporan dibuka.</p>
+<p class="note">Total pengerjaan menghitung seluruh percobaan. Rata-rata keseluruhan dan rata-rata kelas menggunakan nilai terbaru setiap murid agar latihan berulang tidak menggandakan bobot peserta. Data kelas mengikuti penempatan kelas aktif saat laporan dibuka.</p>
 <h2>Riwayat Pengerjaan</h2>
 <div class="table-wrap"><table><thead><tr><th>Murid</th><th>Username</th><th>Nilai</th><th>Waktu</th></tr></thead><tbody>
 @forelse($attempts as $attempt)<tr><td>{{ $attempt->user->name }}</td><td>{{ $attempt->user->username }}</td><td>{{ $attempt->score }}/{{ $attempt->total_questions }}</td><td>{{ $attempt->completed_at->format('d/m/Y H:i') }}</td></tr>
