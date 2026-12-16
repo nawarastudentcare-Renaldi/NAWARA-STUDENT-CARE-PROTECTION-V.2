@@ -78,7 +78,7 @@ class ReportController extends Controller
 
     public function print(Request $request): View
     {
-        abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
+        abort_unless(in_array($request->user()->role, ['admin', 'guru_bk'], true) && $request->user()->status === 'approved', 403);
         $filters = $this->filters($request);
         $summary = $this->summary($filters);
 
@@ -87,7 +87,7 @@ class ReportController extends Controller
 
     public function export(Request $request): StreamedResponse
     {
-        abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
+        abort_unless(in_array($request->user()->role, ['admin', 'guru_bk'], true) && $request->user()->status === 'approved', 403);
         $filters = $this->filters($request);
         $summary = $this->summary($filters);
 
