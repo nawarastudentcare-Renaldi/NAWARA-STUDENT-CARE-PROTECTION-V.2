@@ -237,7 +237,7 @@
                 <a class="nav-link" href="{{ route('admin.complaints.index') }}">Pengaduan yang Ditugaskan</a>
                 <a class="nav-link" href="{{ route('admin.consultations.index') }}">Pemantauan Konsultasi</a>
                 <a class="nav-link" href="{{ route('admin.anti-bullying-education.index') }}">Edukasi Anti-Bullying</a>
-                <a class="nav-link" href="#audit">Riwayat Audit</a>
+                <a class="nav-link" href="{{ route('admin.audit-logs.index') }}">Riwayat Audit</a>
             </nav>
 
             <form class="logout-form" method="POST" action="{{ route('logout') }}">
@@ -322,7 +322,7 @@
                 <section class="module" id="audit">
                     <h3>Riwayat Audit</h3>
                     <p>Pencatatan aktivitas penting dan akses terhadap data yang dilindungi.</p>
-                    <span class="status">Dalam pengembangan</span>
+                    <a class="status" style="text-decoration:none" href="{{ route('admin.audit-logs.index') }}">Buka Riwayat Audit →</a>
                 </section>
             </div>
 
