@@ -56,7 +56,7 @@ class FormalComplaintController extends Controller
             $workloads = FormalComplaint::query()
                 ->select('assigned_to_user_id', DB::raw('COUNT(*) as total'))
                 ->whereIn('status', ['submitted', 'in_review', 'waiting_student'])
-                ->whereIn('assigned_to_user_id', $eligible->pluck('user_id'))
+                ->whereIn('assigned_to_user_id', $eligibleUsers)
                 ->groupBy('assigned_to_user_id')
                 ->pluck('total', 'assigned_to_user_id');
 
@@ -67,7 +67,7 @@ class FormalComplaintController extends Controller
 
             $complaint = FormalComplaint::create([
                 'student_id' => $student->id,
-                'assigned_to_user_id' => $selected->user_id,
+                'assigned_to_user_id' => $selectedUserId,
                 'reference_number' => 'NWR-' . now()->format('ymd') . '-' . strtoupper(bin2hex(random_bytes(4))),
                 'category' => $data['category'],
                 'title' => $data['title'],
@@ -79,7 +79,7 @@ class FormalComplaintController extends Controller
 
             $this->audit($request, $complaint, 'complaint.submitted', null, [
                 'reference_number' => $complaint->reference_number,
-                'assigned_to_user_id' => $selected->user_id,
+                'assigned_to_user_id' => $selectedUserId,
                 'status' => 'submitted',
             ]);
 
