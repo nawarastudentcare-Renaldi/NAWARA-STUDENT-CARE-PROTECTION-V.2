@@ -10,8 +10,11 @@ class StudentClassHistory extends Model
     protected $fillable = [
 
 
+        'school_class_id',
         'start_date',
         'end_date',
+        'placement_method',
+        'status',
 
 
     ];
