@@ -175,6 +175,7 @@ class FormalComplaintTest extends TestCase
         $activeMember = $this->staff('anti_bullying', 'team-active-evidence');
         $formerMember = $this->staff('anti_bullying', 'team-former-evidence');
         $unassignedMember = $this->staff('anti_bullying', 'team-unassigned-evidence');
+        $inactiveMember = $this->staff('anti_bullying', 'team-inactive-evidence');
 
         $escalated = FormalComplaint::create([
             'student_id' => $student->student->id,
@@ -216,6 +217,12 @@ class FormalComplaintTest extends TestCase
             'assigned_at' => now()->subDay(),
             'ended_at' => now(),
         ]);
+        $escalated->teamAssignments()->create([
+            'staff_profile_id' => $inactiveMember->staffProfile->id,
+            'assigned_by_user_id' => $this->user('principal', 'principal-role-inactive-evidence')->id,
+            'assigned_at' => now(),
+        ]);
+        $inactiveMember->staffProfile->update(['employment_status' => 'inactive']);
 
         $principal = $this->user('principal', 'principal-evidence-access');
         $this->actingAs($principal)->get(route('principal.complaints.evidence', $escalated))->assertOk();
@@ -223,6 +230,7 @@ class FormalComplaintTest extends TestCase
 
         $this->actingAs($activeMember)->get(route('anti-bullying.complaints.evidence', $escalated))->assertOk();
         $this->actingAs($formerMember)->get(route('anti-bullying.complaints.evidence', $escalated))->assertForbidden();
+        $this->actingAs($inactiveMember)->get(route('anti-bullying.complaints.evidence', $escalated))->assertForbidden();
         $this->actingAs($unassignedMember)->get(route('anti-bullying.complaints.evidence', $escalated))->assertForbidden();
         $this->actingAs($activeMember)->get(route('anti-bullying.complaints.evidence', $notEscalated))->assertForbidden();
     }
