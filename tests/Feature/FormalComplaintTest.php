@@ -167,6 +167,66 @@ class FormalComplaintTest extends TestCase
         $this->actingAs($assigned)->get(route('anti-bullying.complaints.index'))->assertOk()->assertSee('NWR-TEST-003');
     }
 
+    public function test_principal_and_anti_bullying_evidence_access_is_limited_to_escalated_active_assignments(): void
+    {
+        Storage::fake('local');
+        $student = $this->student('student-role-evidence');
+        $counselor = $this->staff('guru_bk', 'bk-role-evidence');
+        $activeMember = $this->staff('anti_bullying', 'team-active-evidence');
+        $formerMember = $this->staff('anti_bullying', 'team-former-evidence');
+        $unassignedMember = $this->staff('anti_bullying', 'team-unassigned-evidence');
+
+        $escalated = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $counselor->id,
+            'reference_number' => 'NWR-ROLE-EVIDENCE-1',
+            'category' => 'lainnya',
+            'title' => 'Kasus eskalasi dengan bukti',
+            'description' => 'Lampiran hanya boleh diakses petugas sesuai kewenangan.',
+            'attachment_path' => 'formal-complaints/private/evidence-one.pdf',
+            'attachment_mime' => 'application/pdf',
+            'attachment_size' => 100,
+            'status' => 'escalated',
+            'escalated_at' => now(),
+        ]);
+        Storage::disk('local')->put($escalated->attachment_path, 'private evidence');
+
+        $notEscalated = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $counselor->id,
+            'reference_number' => 'NWR-ROLE-EVIDENCE-2',
+            'category' => 'lainnya',
+            'title' => 'Kasus belum eskalasi',
+            'description' => 'Kepala Sekolah dan Tim belum boleh membuka bukti.',
+            'attachment_path' => 'formal-complaints/private/evidence-two.pdf',
+            'attachment_mime' => 'application/pdf',
+            'attachment_size' => 100,
+            'status' => 'in_review',
+        ]);
+        Storage::disk('local')->put($notEscalated->attachment_path, 'private evidence');
+
+        $escalated->teamAssignments()->create([
+            'staff_profile_id' => $activeMember->staffProfile->id,
+            'assigned_by_user_id' => $this->user('principal', 'principal-role-evidence')->id,
+            'assigned_at' => now(),
+        ]);
+        $escalated->teamAssignments()->create([
+            'staff_profile_id' => $formerMember->staffProfile->id,
+            'assigned_by_user_id' => $this->user('principal', 'principal-role-former-evidence')->id,
+            'assigned_at' => now()->subDay(),
+            'ended_at' => now(),
+        ]);
+
+        $principal = $this->user('principal', 'principal-evidence-access');
+        $this->actingAs($principal)->get(route('principal.complaints.evidence', $escalated))->assertOk();
+        $this->get(route('principal.complaints.evidence', $notEscalated))->assertForbidden();
+
+        $this->actingAs($activeMember)->get(route('anti-bullying.complaints.evidence', $escalated))->assertOk();
+        $this->actingAs($formerMember)->get(route('anti-bullying.complaints.evidence', $escalated))->assertForbidden();
+        $this->actingAs($unassignedMember)->get(route('anti-bullying.complaints.evidence', $escalated))->assertForbidden();
+        $this->actingAs($activeMember)->get(route('anti-bullying.complaints.evidence', $notEscalated))->assertForbidden();
+    }
+
     public function test_admin_is_assigned_as_substitute_only_when_no_active_counselor_exists(): void
     {
         $student = $this->student('murid-admin-substitute');
