@@ -363,7 +363,8 @@ class StudentController extends Controller
         $sharedXml = $zip->getFromName('xl/sharedStrings.xml');
         if ($sharedXml !== false) {
             $xml = simplexml_load_string($sharedXml);
-            foreach ($xml->si as $item) {
+            $mainNs = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+            foreach ($xml->children($mainNs)->si as $item) {
                 $text = '';
                 foreach ($item->xpath('.//*[local-name()="t"]') ?: [] as $part) $text .= (string) $part;
                 $sharedStrings[] = $text;
@@ -378,17 +379,23 @@ class StudentController extends Controller
         if (!$xml) throw new \RuntimeException('Invalid worksheet XML.');
 
         $rows = [];
-        foreach ($xml->sheetData->row ?? [] as $row) {
+        $mainNs = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+        foreach ($xml->children($mainNs)->sheetData->children($mainNs)->row ?? [] as $row) {
             $values = [];
-            foreach ($row->c ?? [] as $cell) {
+            foreach ($row->children($mainNs)->c ?? [] as $cell) {
                 preg_match('/^([A-Z]+)/', (string) $cell['r'], $matches);
                 $column = 0;
                 foreach (str_split($matches[1] ?? 'A') as $letter) $column = $column * 26 + ord($letter) - 64;
                 $column--;
                 $type = (string) $cell['t'];
-                $value = (string) ($cell->v ?? '');
+                $cellChildren = $cell->children($mainNs);
+                $value = (string) ($cellChildren->v ?? '');
                 if ($type === 's') $value = $sharedStrings[(int) $value] ?? '';
-                elseif ($type === 'inlineStr') $value = implode('', array_map('strval', $cell->is->t ?? []));
+                elseif ($type === 'inlineStr') {
+                    $inlineText = '';
+                    foreach ($cellChildren->is->xpath('.//*[local-name()="t"]') ?: [] as $part) $inlineText .= (string) $part;
+                    $value = $inlineText;
+                }
                 $values[$column] = $value;
             }
             if ($values) {
