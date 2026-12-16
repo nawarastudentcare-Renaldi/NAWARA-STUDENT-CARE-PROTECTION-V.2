@@ -110,7 +110,27 @@ class ReportsAndNotificationsTest extends TestCase
             ->assertSee('SMP ISLAM AL AZHAR 52 BENGKULU');
 
         $bk = $this->account('guru_bk', 'bk-print-report');
-        $this->actingAs($bk)->get(route('admin.reports.print'))->assertForbidden();
+
+        $this->actingAs($bk)
+            ->get(route('admin.reports.index', ['date_from' => '2026-01-01', 'date_to' => '2026-12-31']))
+            ->assertOk()
+            ->assertSee('Filter Periode')
+            ->assertSee('2026-01-01');
+
+        $this->actingAs($bk)
+            ->get(route('admin.reports.print', ['date_from' => '2026-01-01', 'date_to' => '2026-12-31']))
+            ->assertOk()
+            ->assertSee('2026-01-01')
+            ->assertSee('Perlindungan privasi');
+
+        $this->actingAs($bk)
+            ->get(route('admin.reports.export', ['date_from' => '2026-01-01', 'date_to' => '2026-12-31']))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $student = $this->account('student', 'student-print-report');
+        $this->actingAs($student)->get(route('admin.reports.print'))->assertForbidden();
+        $this->actingAs($student)->get(route('admin.reports.export'))->assertForbidden();
     }
 
 
