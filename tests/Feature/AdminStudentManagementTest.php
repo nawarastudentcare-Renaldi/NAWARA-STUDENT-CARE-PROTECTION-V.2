@@ -329,4 +329,26 @@ class AdminStudentManagementTest extends TestCase
             ->assertForbidden();
     }
 
+
+    public function test_admin_can_monitor_but_cannot_change_student_class_placement(): void
+    {
+        $admin = $this->makeUser('admin');
+        $studentUser = $this->makeUser('student');
+        $student = $studentUser->student()->create([
+            'nis' => 'NIS-ADMIN-READONLY',
+            'gender' => 'L',
+            'program' => 'bilingual',
+            'enrollment_status' => 'active',
+        ]);
+        $target = $this->makeClass();
+
+        $this->actingAs($admin)
+            ->get(route('admin.students.index'))
+            ->assertOk();
+
+        $this->post(route('admin.students.placement.store', $student), [
+            'school_class_id' => $target->id,
+        ])->assertForbidden();
+    }
+
 }
