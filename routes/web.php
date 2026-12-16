@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordChangeController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ConsultationController;
 use App\Http\Controllers\StoryConversationController;
 use Illuminate\Support\Facades\Route;
 
@@ -106,6 +107,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:guru_bk')->group(function () {
+        Route::get('/guru-bk/konsultasi', [ConsultationController::class, 'counselorIndex'])->name('guru-bk.consultations.index');
+        Route::post('/guru-bk/konsultasi/{consultation}/tanggapan', [ConsultationController::class, 'counselorRespond'])->whereNumber('consultation')->name('guru-bk.consultations.respond');
         Route::get('/guru-bk/ruang-cerita', [StoryConversationController::class, 'counselorIndex'])->name('guru-bk.stories.index');
         Route::get('/guru-bk/ruang-cerita/{conversation}', [StoryConversationController::class, 'counselorShow'])->whereNumber('conversation')->name('guru-bk.stories.show');
         Route::post('/guru-bk/ruang-cerita/{conversation}/pesan', [StoryConversationController::class, 'counselorReply'])->whereNumber('conversation')->name('guru-bk.stories.reply');
@@ -115,6 +118,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:student')->group(function () {
+        Route::get('/murid/konsultasi', [ConsultationController::class, 'studentIndex'])->name('student.consultations.index');
+        Route::post('/murid/konsultasi', [ConsultationController::class, 'studentStore'])->name('student.consultations.store');
         Route::get('/murid/ruang-cerita', [StoryConversationController::class, 'studentIndex'])->name('student.stories.index');
         Route::post('/murid/ruang-cerita', [StoryConversationController::class, 'studentStore'])->name('student.stories.store');
         Route::get('/murid/ruang-cerita/{conversation}', [StoryConversationController::class, 'studentShow'])->whereNumber('conversation')->name('student.stories.show');
