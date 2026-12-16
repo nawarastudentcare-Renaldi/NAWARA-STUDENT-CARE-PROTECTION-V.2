@@ -260,4 +260,36 @@ class FormalComplaintTest extends TestCase
         ]);
     }
 
+
+    public function test_inactive_principal_and_anti_bullying_accounts_cannot_access_case_routes(): void
+    {
+        $principal = $this->user('principal', 'principal-inactive-case');
+        $principal->forceFill(['status' => 'inactive'])->save();
+        $this->actingAs($principal)->get(route('principal.complaints.index'))->assertForbidden();
+
+        $member = $this->staff('anti_bullying', 'team-inactive-case');
+        $member->forceFill(['status' => 'inactive'])->save();
+        $this->actingAs($member)->get(route('anti-bullying.complaints.index'))->assertForbidden();
+    }
+
+    public function test_admin_cannot_open_complaints_assigned_to_another_handler(): void
+    {
+        $student = $this->student('student-private-case');
+        $admin = $this->user('admin', 'admin-not-assigned');
+        $counselor = $this->staff('guru_bk', 'bk-private-case');
+        $complaint = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $counselor->id,
+            'reference_number' => 'NWR-TEST-PRIVATE',
+            'category' => 'lainnya',
+            'title' => 'Kasus privat',
+            'description' => 'Data kasus hanya boleh dibuka petugas yang ditugaskan.',
+            'status' => 'submitted',
+            'assigned_at' => now(),
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.complaints.show', $complaint))->assertForbidden();
+        $this->actingAs($admin)->get(route('admin.complaints.archive', $complaint))->assertForbidden();
+    }
+
 }
