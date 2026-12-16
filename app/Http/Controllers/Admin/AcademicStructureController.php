@@ -22,16 +22,17 @@ class AcademicStructureController extends Controller
                 ->whereHas('student', fn ($student) => $student->where('enrollment_status', 'active')),
         ])->orderByDesc('academic_year_id')->orderBy('grade_level')->orderBy('program')->orderBy('name')->get();
 
+        $activeYear = $years->firstWhere('status', 'active');
         $structure = [];
         foreach (['VII', 'VIII', 'IX'] as $grade) {
-            $gradeClasses = $classes->filter(fn (SchoolClass $class) => $class->grade_level === $grade);
+            $gradeClasses = $classes->filter(fn (SchoolClass $class) => $activeYear && (int) $class->academic_year_id === (int) $activeYear->id && $class->grade_level === $grade);
             $structure[$grade] = [
                 'bilingual' => $gradeClasses->where('program', 'bilingual')->count(),
                 'regular' => $gradeClasses->where('program', 'regular')->count(),
             ];
         }
 
-        return view('admin.academic-structure.index', compact('years', 'classes', 'structure'));
+        return view('admin.academic-structure.index', compact('years', 'classes', 'structure', 'activeYear'));
     }
 
     public function storeYear(Request $request): RedirectResponse
