@@ -372,11 +372,21 @@ class FormalComplaintController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $assignment, $data) {
-            $locked = FormalComplaintTeamAssignment::query()->lockForUpdate()->findOrFail($assignment->id);
+            $actor = User::query()->with('staffProfile')->lockForUpdate()->findOrFail($request->user()->id);
             abort_unless(
-                $locked->staff_profile_id === $request->user()->staffProfile->id
+                $actor->role === UserRole::AntiBullying->value
+                && $actor->status === 'approved'
+                && $actor->staffProfile
+                && $actor->staffProfile->employment_status === 'active',
+                403
+            );
+
+            $locked = FormalComplaintTeamAssignment::query()->lockForUpdate()->findOrFail($assignment->id);
+            $complaint = FormalComplaint::query()->lockForUpdate()->findOrFail($locked->formal_complaint_id);
+            abort_unless(
+                $locked->staff_profile_id === $actor->staffProfile->id
                 && $locked->ended_at === null
-                && $locked->complaint()->where('status', 'escalated')->exists(),
+                && $complaint->status === 'escalated',
                 403
             );
             $old = $locked->only(['status', 'progress_note']);
@@ -385,7 +395,7 @@ class FormalComplaintController extends Controller
                 'progress_note' => $data['progress_note'],
                 'last_updated_at' => now(),
             ])->save();
-            $this->audit($request, $locked->complaint, 'complaint.anti_bullying_progress_updated', $old,
+            $this->audit($request, $complaint, 'complaint.anti_bullying_progress_updated', $old,
                 $locked->only(['status', 'progress_note']));
         });
 
