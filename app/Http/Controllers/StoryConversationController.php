@@ -102,7 +102,7 @@ class StoryConversationController extends Controller
     public function studentShow(Request $request, StoryConversation $conversation): View
     {
         $student = $request->user()->student;
-        abort_unless($student && $conversation->student_id === $student->id, 404);
+        abort_unless($student && $student->enrollment_status === 'active' && $conversation->student_id === $student->id, 404);
 
         $conversation->load(['counselor.user', 'messages.sender']);
         return view('student.stories.show', compact('conversation'));
@@ -111,18 +111,21 @@ class StoryConversationController extends Controller
     public function studentReply(Request $request, StoryConversation $conversation): RedirectResponse
     {
         $student = $request->user()->student;
-        abort_unless($student && $conversation->student_id === $student->id, 404);
-        abort_if($conversation->closed_at, 403, 'Percakapan ini sudah ditutup.');
+        abort_unless($student && $student->enrollment_status === 'active' && $conversation->student_id === $student->id, 404);
 
         $data = $request->validate(['message' => ['required', 'string', 'min:1', 'max:10000']]);
 
         DB::transaction(function () use ($request, $conversation, $data) {
+            $locked = StoryConversation::query()->lockForUpdate()->findOrFail($conversation->id);
+            abort_unless($locked->student_id === $request->user()->student?->id, 404);
+            abort_if($locked->closed_at, 403, 'Percakapan ini sudah ditutup.');
+
             StoryMessage::query()->forceCreate([
-                'story_conversation_id' => $conversation->id,
+                'story_conversation_id' => $locked->id,
                 'sender_user_id' => $request->user()->id,
                 'message' => $data['message'],
             ]);
-            $conversation->forceFill(['status' => 'waiting_response'])->save();
+            $locked->forceFill(['status' => 'waiting_response'])->save();
         });
 
         $conversation->loadMissing('counselor.user');
@@ -329,16 +332,18 @@ class StoryConversationController extends Controller
             && $conversation->counselor_staff_profile_id === $profile->id,
             404
         );
-        abort_if($conversation->closed_at, 403, 'Percakapan ini sudah ditutup.');
-
         $data = $request->validate(['message' => ['required', 'string', 'min:1', 'max:10000']]);
 
-        DB::transaction(function () use ($request, $conversation, $data) {
-            $conversation->messages()->forceCreate([
+        DB::transaction(function () use ($request, $conversation, $profile, $data) {
+            $locked = StoryConversation::query()->lockForUpdate()->findOrFail($conversation->id);
+            abort_unless($locked->counselor_staff_profile_id === $profile->id, 404);
+            abort_if($locked->closed_at, 403, 'Percakapan ini sudah ditutup.');
+
+            $locked->messages()->forceCreate([
                 'sender_user_id' => $request->user()->id,
                 'message' => $data['message'],
             ]);
-            $conversation->forceFill(['status' => 'waiting_student'])->save();
+            $locked->forceFill(['status' => 'waiting_student'])->save();
         });
 
         $conversation->loadMissing('student.user');
