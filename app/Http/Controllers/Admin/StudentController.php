@@ -163,6 +163,7 @@ class StudentController extends Controller
 
         $seenNis = [];
         $seenUsername = [];
+        $incomingCounts = [];
         $preview = [];
 
         foreach ($rows as $index => $values) {
@@ -178,10 +179,6 @@ class StudentController extends Controller
 
             if ($data['tanggal_lahir'] !== '' && is_numeric($data['tanggal_lahir'])) {
                 $data['tanggal_lahir'] = gmdate('Y-m-d', (int) round(((float) $data['tanggal_lahir'] - 25569) * 86400));
-            }
-
-            $errors = [];
-            if (false) {
             }
 
             $errors = [];
@@ -203,8 +200,11 @@ class StudentController extends Controller
 
             if (!$class) {
                 $errors[] = 'Kelas aktif tidak ditemukan atau program/tahun ajaran tidak cocok.';
-            } elseif ($class->activeStudentCount() >= min((int) $class->capacity, SchoolClass::MAX_CAPACITY)) {
-                $errors[] = 'Kelas sudah penuh.';
+            } else {
+                $incomingCounts[$class->id] = ($incomingCounts[$class->id] ?? 0) + 1;
+                if ($class->capacity > SchoolClass::MAX_CAPACITY || $class->activeStudentCount() + $incomingCounts[$class->id] > min((int) $class->capacity, SchoolClass::MAX_CAPACITY)) {
+                    $errors[] = 'Kapasitas kelas tidak mencukupi untuk seluruh baris impor.';
+                }
             }
 
             $seenNis[$data['nis']] = true;
