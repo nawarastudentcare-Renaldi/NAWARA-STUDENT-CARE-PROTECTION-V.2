@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordChangeController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\StudentDisciplineController;
 use App\Http\Controllers\ConsultationController;
 use App\Http\Controllers\FormalComplaintController;
 use App\Http\Controllers\StoryConversationController;
