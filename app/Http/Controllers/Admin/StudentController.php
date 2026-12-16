@@ -125,7 +125,7 @@ class StudentController extends Controller
         return view('admin.students.import');
     }
 
-    public function downloadTemplate(): \\Symfony\\Component\\HttpFoundation\\StreamedResponse
+    public function downloadTemplate(): \Symfony\Component\HttpFoundation\StreamedResponse
     {
         $headers = ['nama', 'nis', 'username', 'jenis_kelamin', 'tanggal_lahir', 'program', 'kelas', 'tahun_ajaran'];
         $sample = ['Ahmad Contoh', '2026001', 'ahmad_2026', 'L', '2013-05-10', 'bilingual', 'VII Bilingual 1', '2026/2027'];
@@ -147,7 +147,7 @@ class StudentController extends Controller
 
         try {
             $rows = $this->readImportFile($request->file('file')->getRealPath(), $request->file('file')->getClientOriginalExtension());
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             return back()->withErrors(['file' => 'Berkas tidak dapat dibaca. Pastikan menggunakan template NAWARA dan format XLSX atau CSV.']);
         }
 
@@ -174,6 +174,14 @@ class StudentController extends Controller
             foreach ($required as $field) {
                 $position = array_search($field, $headers, true);
                 $data[$field] = trim((string) ($values[$position] ?? ''));
+            }
+
+            if ($data['tanggal_lahir'] !== '' && is_numeric($data['tanggal_lahir'])) {
+                $data['tanggal_lahir'] = gmdate('Y-m-d', (int) round(((float) $data['tanggal_lahir'] - 25569) * 86400));
+            }
+
+            $errors = [];
+            if (false) {
             }
 
             $errors = [];
@@ -256,18 +264,18 @@ class StudentController extends Controller
                 if ($class->status !== 'active'
                     || $class->capacity > SchoolClass::MAX_CAPACITY
                     || $class->activeStudentCount() + $incomingCounts[$class->id] > min((int) $class->capacity, SchoolClass::MAX_CAPACITY)) {
-                    throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                    throw \Illuminate\Validation\ValidationException::withMessages([
                         'file' => 'Kapasitas kelas berubah atau tidak mencukupi. Unggah ulang dan periksa pratinjau.',
                     ]);
                 }
 
                 if (User::where('username', $data['username'])->exists() || Student::where('nis', $data['nis'])->exists()) {
-                    throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                    throw \Illuminate\Validation\ValidationException::withMessages([
                         'file' => 'Ada username atau NIS yang sudah digunakan. Unggah ulang untuk memperbarui validasi.',
                     ]);
                 }
 
-                $password = \\Illuminate\\Support\\Str::random(16);
+                $password = \Illuminate\Support\Str::random(16);
                 $user = new User();
                 $user->forceFill([
                     'name' => $data['nama'],
@@ -340,16 +348,16 @@ class StudentController extends Controller
             $rows = [];
             while (($row = fgetcsv($handle, 0, $delimiter)) !== false) $rows[] = $row;
             fclose($handle);
-            if (isset($rows[0][0])) $rows[0][0] = preg_replace('/^\\xEF\\xBB\\xBF/', '', $rows[0][0]);
+            if (isset($rows[0][0])) $rows[0][0] = preg_replace('/^\xEF\xBB\xBF/', '', $rows[0][0]);
             return $rows;
         }
 
-        if (!class_exists(\\ZipArchive::class)) {
-            throw new \\RuntimeException('PHP ZIP extension is required to read XLSX.');
+        if (!class_exists(\ZipArchive::class)) {
+            throw new \RuntimeException('PHP ZIP extension is required to read XLSX.');
         }
 
-        $zip = new \\ZipArchive();
-        if ($zip->open($path) !== true) throw new \\RuntimeException('Invalid XLSX file.');
+        $zip = new \ZipArchive();
+        if ($zip->open($path) !== true) throw new \RuntimeException('Invalid XLSX file.');
 
         $sharedStrings = [];
         $sharedXml = $zip->getFromName('xl/sharedStrings.xml');
@@ -364,10 +372,10 @@ class StudentController extends Controller
 
         $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml');
         $zip->close();
-        if ($sheetXml === false) throw new \\RuntimeException('Worksheet not found.');
+        if ($sheetXml === false) throw new \RuntimeException('Worksheet not found.');
 
         $xml = simplexml_load_string($sheetXml);
-        if (!$xml) throw new \\RuntimeException('Invalid worksheet XML.');
+        if (!$xml) throw new \RuntimeException('Invalid worksheet XML.');
 
         $rows = [];
         foreach ($xml->sheetData->row ?? [] as $row) {
