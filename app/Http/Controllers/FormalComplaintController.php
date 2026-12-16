@@ -44,76 +44,84 @@ class FormalComplaintController extends Controller
         ]);
 
         $evidence = $data['attachment'] ?? null;
-        $complaint = DB::transaction(function () use ($request, $student, $data, $evidence) {
-            // Assign to the least-loaded active BK. Admin is used only as fallback when no BK is active.
-            $eligibleUsers = StaffProfile::query()
-                ->where('employment_status', 'active')
-                ->whereHas('user', fn ($q) => $q
-                    ->where('role', UserRole::GuruBK->value)
-                    ->where('status', 'approved'))
-                ->orderBy('user_id')
-                ->lockForUpdate()
-                ->pluck('user_id');
+        $attachmentPath = null;
+        if ($evidence) {
+            $extension = $evidence->guessExtension() ?: 'bin';
+            $filename = (string) Str::uuid() . '.' . $extension;
+            $attachmentPath = Storage::disk('local')->putFileAs(
+                'formal-complaints/' . $student->id,
+                $evidence,
+                $filename
+            );
+            abort_if(!$attachmentPath, 500, 'Bukti pengaduan gagal disimpan.');
+        }
 
-            if ($eligibleUsers->isEmpty()) {
-                $eligibleUsers = User::query()
-                    ->where('role', UserRole::Admin->value)
-                    ->where('status', 'approved')
-                    ->orderBy('id')
-                    ->limit(1)
+        try {
+            $complaint = DB::transaction(function () use ($request, $student, $data, $evidence, $attachmentPath) {
+                // Assign to the least-loaded active BK. Admin is used only as fallback when no BK is active.
+                $eligibleUsers = StaffProfile::query()
+                    ->where('employment_status', 'active')
+                    ->whereHas('user', fn ($q) => $q
+                        ->where('role', UserRole::GuruBK->value)
+                        ->where('status', 'approved'))
+                    ->orderBy('user_id')
                     ->lockForUpdate()
-                    ->pluck('id');
+                    ->pluck('user_id');
+
+                if ($eligibleUsers->isEmpty()) {
+                    $eligibleUsers = User::query()
+                        ->where('role', UserRole::Admin->value)
+                        ->where('status', 'approved')
+                        ->orderBy('id')
+                        ->limit(1)
+                        ->lockForUpdate()
+                        ->pluck('id');
+                }
+
+                abort_if($eligibleUsers->isEmpty(), 503, 'Pengaduan belum dapat dikirim karena petugas penanganan belum tersedia.');
+
+                $workloads = FormalComplaint::query()
+                    ->select('assigned_to_user_id', DB::raw('COUNT(*) as total'))
+                    ->whereIn('status', ['submitted', 'in_review', 'waiting_student'])
+                    ->whereIn('assigned_to_user_id', $eligibleUsers)
+                    ->groupBy('assigned_to_user_id')
+                    ->pluck('total', 'assigned_to_user_id');
+
+                $selectedUserId = $eligibleUsers->sort(function ($a, $b) use ($workloads) {
+                    $count = ($workloads[$a] ?? 0) <=> ($workloads[$b] ?? 0);
+                    return $count !== 0 ? $count : ($a <=> $b);
+                })->first();
+
+                $complaint = FormalComplaint::create([
+                    'student_id' => $student->id,
+                    'assigned_to_user_id' => $selectedUserId,
+                    'reference_number' => 'NWR-' . now()->format('ymd') . '-' . strtoupper(bin2hex(random_bytes(4))),
+                    'category' => $data['category'],
+                    'title' => $data['title'],
+                    'description' => $data['description'],
+                    'attachment_path' => $attachmentPath,
+                    'attachment_mime' => $evidence?->getMimeType(),
+                    'attachment_size' => $evidence?->getSize(),
+                    'status' => 'submitted',
+                    'assigned_at' => now(),
+                    'retention_expires_at' => null,
+                ]);
+
+                $this->audit($request, $complaint, 'complaint.submitted', null, [
+                    'reference_number' => $complaint->reference_number,
+                    'assigned_to_user_id' => $selectedUserId,
+                    'has_attachment' => $attachmentPath !== null,
+                    'status' => 'submitted',
+                ]);
+
+                return $complaint;
+            });
+        } catch (\\Throwable $exception) {
+            if ($attachmentPath) {
+                Storage::disk('local')->delete($attachmentPath);
             }
-
-            abort_if($eligibleUsers->isEmpty(), 503, 'Pengaduan belum dapat dikirim karena petugas penanganan belum tersedia.');
-
-            $workloads = FormalComplaint::query()
-                ->select('assigned_to_user_id', DB::raw('COUNT(*) as total'))
-                ->whereIn('status', ['submitted', 'in_review', 'waiting_student'])
-                ->whereIn('assigned_to_user_id', $eligibleUsers)
-                ->groupBy('assigned_to_user_id')
-                ->pluck('total', 'assigned_to_user_id');
-
-            $selectedUserId = $eligibleUsers->sort(function ($a, $b) use ($workloads) {
-                $count = ($workloads[$a] ?? 0) <=> ($workloads[$b] ?? 0);
-                return $count !== 0 ? $count : ($a <=> $b);
-            })->first();
-
-            $attachmentPath = null;
-            if ($evidence) {
-                $extension = $evidence->guessExtension() ?: 'bin';
-                $filename = (string) Str::uuid() . '.' . $extension;
-                $attachmentPath = Storage::disk('local')->putFileAs(
-                    'formal-complaints/' . $student->id,
-                    $evidence,
-                    $filename
-                );
-                abort_if(!$attachmentPath, 500, 'Bukti pengaduan gagal disimpan.');
-            }
-
-            $complaint = FormalComplaint::create([
-                'student_id' => $student->id,
-                'assigned_to_user_id' => $selectedUserId,
-                'reference_number' => 'NWR-' . now()->format('ymd') . '-' . strtoupper(bin2hex(random_bytes(4))),
-                'category' => $data['category'],
-                'title' => $data['title'],
-                'description' => $data['description'],
-                'attachment_path' => $attachmentPath,
-                'attachment_mime' => $evidence?->getMimeType(),
-                'attachment_size' => $evidence?->getSize(),
-                'status' => 'submitted',
-                'assigned_at' => now(),
-                'retention_expires_at' => null,
-            ]);
-
-            $this->audit($request, $complaint, 'complaint.submitted', null, [
-                'reference_number' => $complaint->reference_number,
-                'assigned_to_user_id' => $selectedUserId,
-                'status' => 'submitted',
-            ]);
-
-            return $complaint;
-        });
+            throw $exception;
+        }
 
         return redirect()->route('student.complaints.index')
             ->with('success', 'Pengaduan berhasil dikirim. Nomor pengaduan: ' . $complaint->reference_number);
