@@ -119,7 +119,7 @@ class FormalComplaintController extends Controller
         $this->authorizeCaseHandler($request);
         abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
 
-        return view('guru-bk.complaints.show', compact('complaint') + [
+        return view('guru-bk.complaints.show', [
             'complaint' => $complaint->load('student.user', 'teamAssignments.staffProfile.user'),
         ]);
     }
@@ -298,7 +298,7 @@ class FormalComplaintController extends Controller
                     ->where('staff_profile_id', $profile->id)
                     ->whereNull('ended_at'))
                 ->where('status', 'escalated')
-                ->with('student.user', 'assignee')
+                ->with('student.user', 'assignee', 'teamAssignments')
                 ->latest('escalated_at')
                 ->paginate(15),
         ]);
