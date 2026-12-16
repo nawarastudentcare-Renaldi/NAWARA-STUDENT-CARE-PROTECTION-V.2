@@ -220,6 +220,45 @@ class FormalComplaintTest extends TestCase
     }
 
 
+    public function test_anti_bullying_member_cannot_update_ended_assignment_or_non_escalated_case(): void
+    {
+        $student = $this->student('student-ended-team-assignment');
+        $counselor = $this->staff('guru_bk', 'bk-ended-team-assignment');
+        $member = $this->staff('anti_bullying', 'team-ended-assignment');
+        $complaint = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $counselor->id,
+            'reference_number' => 'NWR-TEST-ENDED-TEAM',
+            'category' => 'lainnya',
+            'title' => 'Kasus yang penugasannya berakhir',
+            'description' => 'Penugasan tim harus aktif dan kasus tetap dalam status eskalasi.',
+            'status' => 'escalated',
+            'escalated_at' => now(),
+        ]);
+        $assignment = $complaint->teamAssignments()->create([
+            'staff_profile_id' => $member->staffProfile->id,
+            'assigned_by_user_id' => $this->user('principal', 'principal-ended-team')->id,
+            'assigned_at' => now(),
+        ]);
+
+        $assignment->forceFill(['ended_at' => now()])->save();
+
+        $this->actingAs($member)->patch(route('anti-bullying.complaints.update', $assignment), [
+            'status' => 'in_progress',
+            'progress_note' => 'Tim mencoba memperbarui penugasan yang sudah berakhir.',
+        ])->assertForbidden();
+
+        $assignment->forceFill(['ended_at' => null])->save();
+        $complaint->forceFill(['status' => 'resolved'])->save();
+
+        $this->actingAs($member)->patch(route('anti-bullying.complaints.update', $assignment), [
+            'status' => 'completed',
+            'progress_note' => 'Tim mencoba memperbarui kasus yang bukan lagi eskalasi.',
+        ])->assertForbidden();
+
+        $this->assertSame('assigned', $assignment->fresh()->status);
+    }
+
     public function test_retention_command_warns_before_deleting_expired_case(): void
     {
         Storage::fake('local');
