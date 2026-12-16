@@ -237,7 +237,7 @@ class FormalComplaintController extends Controller
     public function antiBullyingUpdate(Request $request, FormalComplaintTeamAssignment $assignment): RedirectResponse
     {
         $profile = $request->user()->staffProfile;
-        abort_unless($profile && $profile->employment_status === 'active', 403);
+        abort_unless($request->user()->status === 'approved' && $profile && $profile->employment_status === 'active', 403);
         abort_unless($assignment->staff_profile_id === $profile->id && $assignment->ended_at === null, 403);
         abort_unless($assignment->complaint()->where('status', 'escalated')->exists(), 403);
 
@@ -262,8 +262,10 @@ class FormalComplaintController extends Controller
         return back()->with('success', 'Perkembangan Tim Anti-Bullying berhasil disimpan.');
     }
 
-    public function principalIndex(): View
+    public function principalIndex(Request $request): View
     {
+        abort_unless($request->user()->status === 'approved', 403);
+
         return view('principal.complaints.index', [
             'complaints' => FormalComplaint::query()
                 ->where('status', 'escalated')
@@ -318,7 +320,7 @@ class FormalComplaintController extends Controller
     public function antiBullyingIndex(Request $request): View
     {
         $profile = $request->user()->staffProfile;
-        abort_unless($profile && $profile->employment_status === 'active', 403);
+        abort_unless($request->user()->status === 'approved' && $profile && $profile->employment_status === 'active', 403);
 
         return view('anti-bullying.complaints.index', [
             'complaints' => FormalComplaint::query()
