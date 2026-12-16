@@ -1,13 +1,13 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Models\\AuditLog;
-use App\\Models\\StaffAssignment;
-use App\\Models\\StaffPosition;
-use App\\Models\\User;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Tests\\TestCase;
+use App\Models\AuditLog;
+use App\Models\StaffAssignment;
+use App\Models\StaffPosition;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class PersonnelManagementTest extends TestCase
 {
