@@ -79,6 +79,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
 
     Route::middleware('role:admin')->group(function () {
         Route::get('/admin/laporan', [ReportController::class, 'index'])->name('admin.reports.index');
+        Route::get('/admin/laporan/cetak', [ReportController::class, 'print'])->name('admin.reports.print');
         Route::get('/admin/laporan/ekspor', [ReportController::class, 'export'])->name('admin.reports.export');
         Route::get('/admin/audit-logs', [AuditLogController::class, 'index'])->name('admin.audit-logs.index');
         Route::get('/admin/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'adminIndex'])->name('admin.anti-bullying-education.index');
