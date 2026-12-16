@@ -75,6 +75,16 @@ class ReportController extends Controller
         return view('admin.reports.index', compact('filters', 'summary'));
     }
 
+
+    public function print(Request $request): View
+    {
+        abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
+        $filters = $this->filters($request);
+        $summary = $this->summary($filters);
+
+        return view('admin.reports.print', compact('filters', 'summary'));
+    }
+
     public function export(Request $request): StreamedResponse
     {
         abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
