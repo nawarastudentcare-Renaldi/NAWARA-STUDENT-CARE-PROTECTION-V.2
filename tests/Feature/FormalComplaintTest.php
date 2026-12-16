@@ -221,6 +221,7 @@ class FormalComplaintTest extends TestCase
 
     public function test_retention_command_warns_before_deleting_expired_case(): void
     {
+        Storage::fake('local');
         $student = $this->student('murid-retention');
         $counselor = $this->staff('guru_bk', 'bk-retention');
         $reminderCase = FormalComplaint::create([
@@ -235,6 +236,9 @@ class FormalComplaintTest extends TestCase
             'retention_expires_at' => now()->addDays(20),
         ]);
 
+        $expiredEvidencePath = 'formal-complaints/1/expired-proof.pdf';
+        Storage::disk('local')->put($expiredEvidencePath, 'private evidence');
+
         $expiredCase = FormalComplaint::create([
             'student_id' => $student->student->id,
             'assigned_to_user_id' => $counselor->id,
@@ -242,6 +246,7 @@ class FormalComplaintTest extends TestCase
             'category' => 'lainnya',
             'title' => 'Kasus kedaluwarsa',
             'description' => 'Kasus yang sudah melewati masa retensi.',
+            'attachment_path' => $expiredEvidencePath,
             'status' => 'resolved',
             'resolved_at' => now()->subMonths(7),
             'retention_expires_at' => now()->subDay(),
@@ -256,6 +261,7 @@ class FormalComplaintTest extends TestCase
             'type' => 'formal_complaint_retention_reminder',
         ]);
         $this->assertDatabaseMissing('formal_complaints', ['id' => $expiredCase->id]);
+        Storage::disk('local')->assertMissing($expiredEvidencePath);
         $this->assertDatabaseHas('audit_logs', [
             'event' => 'complaint.retention_deleted',
             'subject_id' => $expiredCase->id,
