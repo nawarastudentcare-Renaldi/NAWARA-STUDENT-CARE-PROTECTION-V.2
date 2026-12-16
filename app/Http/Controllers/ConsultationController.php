@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AuditLog;
+use App\Models\ConsultationRequest;
+use App\Models\StaffProfile;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class ConsultationController extends Controller
+{
+    public function studentIndex(Request $request): View
+    {
+        $student = $request->user()->student;
+        abort_unless($student && $student->enrollment_status === 'active', 403);
+
+        $requests = ConsultationRequest::query()
+            ->where('student_id', $student->id)
+            ->with('counselor.user')
+            ->latest()
+            ->paginate(10);
+
+        $counselors = User::query()
+            ->where('role', 'guru_bk')
+            ->where('status', 'approved')
+            ->whereHas('staffProfile', fn ($q) => $q->where('employment_status', 'active'))
+            ->with('staffProfile')
+            ->orderBy('name')
+            ->get();
+
+        return view('student.consultations.index', compact('requests', 'counselors'));
+    }
+
+    public function studentStore(Request $request): RedirectResponse
+    {
+        $student = $request->user()->student;
+        abort_unless($student && $student->enrollment_status === 'active', 403);
+
+        $data = $request->validate([
+            'counselor_staff_profile_id' => ['required', 'integer', 'exists:staff_profiles,id'],
+            'topic' => ['required', 'string', 'min:3', 'max:150'],
+            'details' => ['required', 'string', 'min:10', 'max:5000'],
+            'preferred_at' => ['nullable', 'date', 'after:now'],
+        ]);
+
+        $counselor = StaffProfile::query()
+            ->whereKey($data['counselor_staff_profile_id'])
+            ->where('employment_status', 'active')
+            ->whereHas('user', fn ($q) => $q->where('role', 'guru_bk')->where('status', 'approved'))
+            ->firstOrFail();
+
+        $consultation = DB::transaction(function () use ($request, $student, $counselor, $data) {
+            $consultation = ConsultationRequest::create([
+                'student_id' => $student->id,
+                'counselor_staff_profile_id' => $counselor->id,
+                'topic' => $data['topic'],
+                'details' => $data['details'],
+                'preferred_at' => $data['preferred_at'] ?? null,
+                'status' => 'pending',
+            ]);
+
+            AuditLog::create([
+                'actor_user_id' => $request->user()->id,
+                'event' => 'consultation.requested',
+                'subject_type' => ConsultationRequest::class,
+                'subject_id' => $consultation->id,
+                'old_values' => [],
+                'new_values' => [
+                    'counselor_staff_profile_id' => $counselor->id,
+                    'topic' => $consultation->topic,
+                    'status' => 'pending',
+                ],
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'created_at' => now(),
+            ]);
+
+            return $consultation;
+        });
+
+        return redirect()->route('student.consultations.index')
+            ->with('success', 'Permohonan konsultasi berhasil dikirim.');
+    }
+
+    public function counselorIndex(Request $request): View
+    {
+        $profile = $request->user()->staffProfile;
+        abort_unless($request->user()->role === 'guru_bk' && $profile && $profile->employment_status === 'active', 403);
+
+        $requests = ConsultationRequest::query()
+            ->where('counselor_staff_profile_id', $profile->id)
+            ->with('student.user')
+            ->latest()
+            ->paginate(15);
+
+        return view('guru-bk.consultations.index', compact('requests'));
+    }
+
+    public function counselorRespond(Request $request, ConsultationRequest $consultation): RedirectResponse
+    {
+        $profile = $request->user()->staffProfile;
+        abort_unless($request->user()->role === 'guru_bk' && $profile
+            && $profile->employment_status === 'active'
+            && $consultation->counselor_staff_profile_id === $profile->id, 404);
+
+        $data = $request->validate([
+            'decision' => ['required', 'in:accepted,rejected'],
+            'response_note' => ['required', 'string', 'min:5', 'max:2000'],
+        ]);
+
+        DB::transaction(function () use ($request, $consultation, $data) {
+            $locked = ConsultationRequest::query()->lockForUpdate()->findOrFail($consultation->id);
+            abort_unless($locked->status === 'pending', 409, 'Permohonan ini sudah ditanggapi.');
+
+            $old = ['status' => $locked->status, 'response_note' => $locked->response_note];
+            $locked->update([
+                'status' => $data['decision'],
+                'response_note' => $data['response_note'],
+                'responded_at' => now(),
+            ]);
+
+            AuditLog::create([
+                'actor_user_id' => $request->user()->id,
+                'event' => 'consultation.responded',
+                'subject_type' => ConsultationRequest::class,
+                'subject_id' => $locked->id,
+                'old_values' => $old,
+                'new_values' => ['status' => $locked->status, 'response_note' => $locked->response_note],
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'created_at' => now(),
+            ]);
+        });
+
+        return back()->with('success', 'Tanggapan konsultasi berhasil disimpan.');
+    }
+}
