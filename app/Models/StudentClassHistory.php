@@ -14,6 +14,7 @@ class StudentClassHistory extends Model
         'start_date',
         'end_date',
         'placement_method',
+        'reason',
         'status',
 
 
