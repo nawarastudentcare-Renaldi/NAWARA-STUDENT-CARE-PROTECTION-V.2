@@ -1192,4 +1192,16 @@ class StoryConversationTest extends TestCase
             ->count());
     }
 
+
+    public function test_shared_pdf_renderer_uses_navy_gold_and_ivory_visual_system(): void
+    {
+        $pdf = \\App\\Support\\NawaraPdfReport::render(['Isi laporan umum.']);
+
+        $this->assertStringStartsWith('%PDF-1.4', $pdf);
+        $this->assertStringContainsString('0.97 0.96 0.92 rg', $pdf); // Ivory page background.
+        $this->assertStringContainsString('0.06 0.15 0.31 rg', $pdf); // Navy header.
+        $this->assertStringContainsString('0.85 0.70 0.27 rg', $pdf); // Gold accent.
+        $this->assertStringContainsString('(NAWARA) Tj', $pdf);
+    }
+
 }
