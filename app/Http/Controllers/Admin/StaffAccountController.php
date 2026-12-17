@@ -197,22 +197,22 @@ class StaffAccountController extends Controller
         abort_unless($this->isManagedStaff($user), 404);
 
         $newStatus = DB::transaction(function () use ($request, $user): string {
-            // Lock the staff profile before the user row. Student intake flows
-            // use the same order so a new assignment cannot race deactivation.
-            StaffProfile::query()
-                ->where('user_id', $user->id)
-                ->lockForUpdate()
-                ->first();
-
+            // Use the same User -> StaffProfile lock order as student intake
+            // and personnel updates to avoid cross-flow deadlocks.
             $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
             abort_unless($this->isManagedStaff($lockedUser), 404);
+
+            $staffProfile = StaffProfile::query()
+                ->where('user_id', $lockedUser->id)
+                ->lockForUpdate()
+                ->first();
 
             $oldStatus = $lockedUser->status;
             $newStatus = $oldStatus === 'approved' ? 'inactive' : 'approved';
 
             // Do not deactivate staff while they still own active case work.
             if ($newStatus === 'inactive') {
-                $staffProfileId = $lockedUser->staffProfile()->value('id');
+                $staffProfileId = $staffProfile?->id;
 
                 $hasOpenComplaints = $lockedUser->role === UserRole::GuruBK->value
                     && FormalComplaint::query()
