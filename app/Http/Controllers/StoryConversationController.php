@@ -253,7 +253,7 @@ class StoryConversationController extends Controller
             $lines[] = str_repeat('-', 88);
         }
 
-        return response(\\App\\Support\\NawaraPdfReport::render($lines), 200, [
+        return response(\App\Support\NawaraPdfReport::render($lines), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="nawara-ruang-cerita-anonim-' . now()->format('Ymd-His') . '.pdf"',
             'Cache-Control' => 'private, no-store, no-cache, must-revalidate', 'X-Content-Type-Options' => 'nosniff',
@@ -310,7 +310,7 @@ class StoryConversationController extends Controller
             $lines[] = str_repeat('=', 88);
         }
 
-        return response(\\App\\Support\\NawaraPdfReport::render($lines, true), 200, [
+        return response(\App\Support\NawaraPdfReport::render($lines, true), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="nawara-investigasi-rahasia-' . now()->format('Ymd-His') . '.pdf"',
             'Cache-Control' => 'private, no-store, no-cache, must-revalidate', 'X-Content-Type-Options' => 'nosniff',
