@@ -98,9 +98,12 @@ class ReportsAndNotificationsTest extends TestCase
         );
         $this->assertContains(['Murid yang menyatakan Deklarasi Anti-Bullying', '1'], $rows);
 
-        $this->actingAs($admin)->get(route('admin.reports.print'))
-            ->assertOk()
-            ->assertSee('Murid yang menyatakan Deklarasi Anti-Bullying</span><strong>1</strong>', false);
+        $pdf = $this->actingAs($admin)->get(route('admin.reports.print'));
+        $pdf->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-1.4', $pdf->getContent());
+        $this->assertStringContainsString('LAPORAN & REKAPITULASI', $pdf->getContent());
+        $this->assertStringContainsString('Murid yang menyatakan Deklarasi Anti-Bullying: 1', $pdf->getContent());
+        $this->assertStringContainsString('NAWARA - INTERNAL', $pdf->getContent());
     }
 
     public function test_current_active_suspensions_are_not_hidden_by_an_unrelated_report_creation_period(): void
@@ -280,19 +283,15 @@ class ReportsAndNotificationsTest extends TestCase
     {
         $admin = $this->account('admin', 'admin-print-report');
 
-        $this->actingAs($admin)
-            ->get(route('admin.reports.print'))
-            ->assertOk()
-            ->assertSee('Cetak / Simpan sebagai PDF')
-            ->assertSee('Catatan:')
-            ->assertSee('SMP ISLAM AL AZHAR 52 BENGKULU')
-            ->assertSee('Guru Bimbingan dan Konseling I')
-            ->assertSee('Guru Bimbingan dan Konseling II')
-            ->assertSee('Kepala Sekolah')
-            ->assertSee('All Rights Reserved.')
-            ->assertSee('Developed by M. Renaldi A.S.')
-            ->assertSee('VERIFIKASI DOKUMEN')
-            ->assertSee('qrcode.min.js');
+        $pdf = $this->actingAs($admin)->get(route('admin.reports.print'));
+        $pdf->assertOk()
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertHeader('cache-control', 'private, no-store, no-cache, must-revalidate')
+            ->assertHeader('x-content-type-options', 'nosniff');
+        $this->assertStringStartsWith('%PDF-1.4', $pdf->getContent());
+        foreach (['LAPORAN & REKAPITULASI', 'SMP ISLAM AL AZHAR 52 BENGKULU', 'All Rights Reserved.', 'Developed by M. Renaldi A.S.', 'VERIFIKASI DOKUMEN', 'NAWARA - INTERNAL'] as $expected) {
+            $this->assertStringContainsString($expected, $pdf->getContent());
+        }
 
         $bk = $this->account('guru_bk', 'bk-print-report');
         $bk->staffProfile()->create(['employment_status' => 'active']);
@@ -303,11 +302,10 @@ class ReportsAndNotificationsTest extends TestCase
             ->assertSee('Filter Periode')
             ->assertSee('2026-01-01');
 
-        $this->actingAs($bk)
-            ->get(route('admin.reports.print', ['date_from' => '2026-01-01', 'date_to' => '2026-12-31']))
-            ->assertOk()
-            ->assertSee('2026-01-01')
-            ->assertSee('Catatan:');
+        $bkPdf = $this->actingAs($bk)->get(route('admin.reports.print', ['date_from' => '2026-01-01', 'date_to' => '2026-12-31']));
+        $bkPdf->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('2026-01-01', $bkPdf->getContent());
+        $this->assertStringContainsString('CATATAN PRIVASI:', $bkPdf->getContent());
 
         $this->actingAs($bk)
             ->get(route('admin.reports.export', ['date_from' => '2026-01-01', 'date_to' => '2026-12-31']))
