@@ -15,7 +15,7 @@ header{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid 
 <body>
 <header><div class="wrap nav">
 <a class="brand" href="{{ route('home') }}"><span class="mark">N</span><span><strong>NAWARA</strong><small>STUDENT CARE &amp; PROTECTION</small></span></a>
-<nav class="links" aria-label="Navigasi utama"><a href="#layanan">Layanan</a><a href="{{ route('about') }}">Tentang</a><a href="#nilai">Nilai Kami</a><a class="btn" href="{{ route('login') }}">Masuk / Login</a></nav>
+<nav class="links" aria-label="Navigasi utama"><a href="#layanan">Layanan</a><a href="{{ route('about') }}">Tentang</a><a href="{{ route('guide') }}">Panduan &amp; FAQ</a><a href="#nilai">Nilai Kami</a><a class="btn" href="{{ route('login') }}">Masuk / Login</a></nav>
 </div></header>
 <main>
 <section class="hero"><div class="wrap">
