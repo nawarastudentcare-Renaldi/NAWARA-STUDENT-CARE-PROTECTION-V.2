@@ -749,4 +749,50 @@ class AdminStudentManagementTest extends TestCase
         $this->assertSame('Pengguna Uji', $studentUser->fresh()->name);
     }
 
+
+    public function test_student_profile_update_rejects_duplicate_nis_and_future_birth_date_without_writing_audit(): void
+    {
+        $admin = $this->makeUser('admin');
+        $firstUser = $this->makeUser('student');
+        $first = $firstUser->student()->create([
+            'nis' => 'NIS-VALIDATION-ONE',
+            'gender' => 'L',
+            'program' => 'regular',
+            'enrollment_status' => 'active',
+        ]);
+        $secondUser = User::forceCreate([
+            'name' => 'Murid Kedua',
+            'username' => 'murid-kedua',
+            'email' => 'murid-kedua@example.test',
+            'role' => 'student',
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+        $second = $secondUser->student()->create([
+            'nis' => 'NIS-VALIDATION-TWO',
+            'gender' => 'P',
+            'program' => 'regular',
+            'enrollment_status' => 'active',
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.students.edit', $first))
+            ->put(route('admin.students.update', $first), [
+                'name' => 'Nama Tidak Boleh Tersimpan',
+                'nis' => $second->nis,
+                'gender' => 'P',
+                'date_of_birth' => now()->addDay()->toDateString(),
+            ])
+            ->assertSessionHasErrors(['nis', 'date_of_birth']);
+
+        $this->assertSame('Pengguna Uji', $firstUser->fresh()->name);
+        $this->assertSame('NIS-VALIDATION-ONE', $first->fresh()->nis);
+        $this->assertDatabaseMissing('audit_logs', [
+            'event' => 'student.profile_updated',
+            'subject_type' => Student::class,
+            'subject_id' => $first->id,
+        ]);
+    }
+
 }
