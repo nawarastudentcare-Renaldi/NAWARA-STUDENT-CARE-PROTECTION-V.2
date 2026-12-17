@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\StaffProfile;
 use App\Models\StoryConversation;
 use App\Models\StoryMessage;
+use App\Models\StoryIdentitySetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -487,5 +488,76 @@ class StoryConversationTest extends TestCase
         $this->assertNull($conversation->fresh()->closed_at);
     }
 
+
+
+    public function test_admin_can_initialize_and_rotate_anonymous_identity_code_with_audit(): void
+    {
+        $admin = $this->user('admin', 'admin-identity-settings');
+        config()->set('story_identity.code_hash', '');
+
+        $this->actingAs($admin)->get(route('admin.story-identity-settings.edit'))
+            ->assertOk()
+            ->assertSee('Kode rahasia belum diatur');
+
+        $this->actingAs($admin)->put(route('admin.story-identity-settings.update'), [
+            'new_code' => 'KodeAwal-SangatAman-2026',
+            'new_code_confirmation' => 'KodeAwal-SangatAman-2026',
+        ])->assertRedirect(route('admin.story-identity-settings.edit'));
+
+        $setting = StoryIdentitySetting::query()->findOrFail(1);
+        $this->assertTrue(Hash::check('KodeAwal-SangatAman-2026', $setting->code_hash));
+        $this->assertNotSame('KodeAwal-SangatAman-2026', $setting->code_hash);
+
+        $this->actingAs($admin)->put(route('admin.story-identity-settings.update'), [
+            'current_code' => 'KodeAwal-SangatAman-2026',
+            'new_code' => 'KodePengganti-SangatAman-2026',
+            'new_code_confirmation' => 'KodePengganti-SangatAman-2026',
+        ])->assertRedirect(route('admin.story-identity-settings.edit'));
+
+        $this->assertTrue(Hash::check('KodePengganti-SangatAman-2026', $setting->fresh()->code_hash));
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $admin->id,
+            'event' => 'story.identity_code_initialized_or_changed',
+            'subject_id' => 1,
+        ]);
+    }
+
+    public function test_admin_must_verify_current_identity_code_before_rotating_it(): void
+    {
+        $admin = $this->user('admin', 'admin-identity-settings-invalid');
+        StoryIdentitySetting::query()->forceCreate([
+            'id' => 1,
+            'code_hash' => Hash::make('KodeSaatIni-SangatAman-2026'),
+            'changed_by_user_id' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)->put(route('admin.story-identity-settings.update'), [
+            'current_code' => 'KodeYangSalah-SangatAman',
+            'new_code' => 'KodeBaru-SangatAman-2026',
+            'new_code_confirmation' => 'KodeBaru-SangatAman-2026',
+        ])->assertSessionHasErrors('current_code');
+
+        $this->assertTrue(Hash::check(
+            'KodeSaatIni-SangatAman-2026',
+            StoryIdentitySetting::query()->findOrFail(1)->code_hash
+        ));
+        $this->assertDatabaseMissing('audit_logs', [
+            'event' => 'story.identity_code_initialized_or_changed',
+        ]);
+    }
+
+    public function test_only_approved_admin_can_manage_anonymous_identity_code(): void
+    {
+        $counselor = $this->counselor('bk-identity-settings-access');
+
+        $this->actingAs($counselor)->get(route('admin.story-identity-settings.edit'))
+            ->assertForbidden();
+        $this->actingAs($counselor)->put(route('admin.story-identity-settings.update'), [
+            'new_code' => 'KodeBaru-SangatAman-2026',
+            'new_code_confirmation' => 'KodeBaru-SangatAman-2026',
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('story_identity_settings', 0);
+    }
 
 }
