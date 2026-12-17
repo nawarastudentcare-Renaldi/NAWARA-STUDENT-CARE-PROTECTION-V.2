@@ -287,8 +287,8 @@ class AdminStudentManagementTest extends TestCase
         $otherBk = $this->makeUser('guru_bk');
         $this->makeClass('bilingual', 40);
 
-        $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\\n"
-            . "Murid Rahasia;NIS-SESSION-01;murid_session01;L;;bilingual;VII B;2026/2027\\n";
+        $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\n"
+            . "Murid Rahasia;NIS-SESSION-01;murid_session01;L;;bilingual;VII B;2026/2027\n";
 
         $this->actingAs($admin)
             ->post(route('admin.students.import.preview'), [
@@ -313,9 +313,9 @@ class AdminStudentManagementTest extends TestCase
         $admin = $this->makeUser('admin');
         $this->makeClass('bilingual', 40);
 
-        $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\\n";
+        $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\n";
         for ($index = 1; $index <= 501; $index++) {
-            $csv .= "Murid {$index};NIS-LIMIT-{$index};murid_limit_{$index};L;;bilingual;VII B;2026/2027\\n";
+            $csv .= "Murid {$index};NIS-LIMIT-{$index};murid_limit_{$index};L;;bilingual;VII B;2026/2027\n";
         }
 
         $this->actingAs($admin)
@@ -332,8 +332,8 @@ class AdminStudentManagementTest extends TestCase
     public function test_import_preview_rejects_duplicate_column_headers(): void
     {
         $admin = $this->makeUser('admin');
-        $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran;nis\\n"
-            . "Murid;NIS-HEADER-01;murid_header01;L;;bilingual;VII B;2026/2027;NIS-OTHER\\n";
+        $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran;nis\n"
+            . "Murid;NIS-HEADER-01;murid_header01;L;;bilingual;VII B;2026/2027;NIS-OTHER\n";
 
         $this->actingAs($admin)
             ->from(route('admin.students.import'))
