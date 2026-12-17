@@ -399,7 +399,7 @@ class StoryConversationController extends Controller
             $oldValues = [
                 'status' => $locked->status,
                 'closed_at' => $locked->closed_at?->toISOString(),
-                'closing_note' => $locked->closing_note,
+                'closing_note_recorded' => filled($locked->closing_note),
             ];
 
             $locked->forceFill([
@@ -417,7 +417,7 @@ class StoryConversationController extends Controller
                 'new_values' => [
                     'status' => 'closed',
                     'closed_at' => $locked->closed_at?->toISOString(),
-                    'closing_note' => $locked->closing_note,
+                    'closing_note_recorded' => filled($locked->closing_note),
                 ],
                 'ip_address' => $request->ip(),
                 'user_agent' => $request->userAgent(),
