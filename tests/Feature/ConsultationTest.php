@@ -195,4 +195,38 @@ class ConsultationTest extends TestCase
     }
 
 
+
+    public function test_counselor_inbox_view_is_audited_without_recording_consultation_content(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-consultation-inbox-audit');
+        ConsultationRequest::create([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'topic' => 'Topik rahasia murid',
+            'details' => 'Isi konsultasi pribadi tidak boleh masuk metadata audit.',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($counselor)->get(route('guru-bk.consultations.index'))
+            ->assertOk()
+            ->assertSee('Topik rahasia murid');
+
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $counselor->id,
+            'event' => 'consultation.counselor_inbox_viewed',
+            'subject_type' => ConsultationRequest::class,
+            'subject_id' => null,
+        ]);
+
+        $audit = \App\Models\AuditLog::query()
+            ->where('actor_user_id', $counselor->id)
+            ->where('event', 'consultation.counselor_inbox_viewed')
+            ->firstOrFail();
+
+        $metadata = json_encode($audit->new_values);
+        $this->assertStringNotContainsString('Topik rahasia murid', $metadata);
+        $this->assertStringNotContainsString('Isi konsultasi pribadi', $metadata);
+    }
+
 }
