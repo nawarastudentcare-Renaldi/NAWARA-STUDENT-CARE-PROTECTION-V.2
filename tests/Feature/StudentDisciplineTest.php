@@ -236,6 +236,45 @@ class StudentDisciplineTest extends TestCase
         ]);
     }
 
+    public function test_student_cannot_view_or_submit_tasks_after_suspension_is_cancelled(): void
+    {
+        $student = $this->student('murid-skorsing-dibatalkan');
+        $counselor = $this->counselor('bk-skorsing-dibatalkan');
+
+        $suspension = StudentSuspension::create([
+            'student_id' => $student->student->id,
+            'created_by_user_id' => $counselor->id,
+            'starts_on' => now()->toDateString(),
+            'ends_on' => now()->addDays(2)->toDateString(),
+            'internal_reason' => 'Alasan internal untuk menguji pembatalan masa skorsing.',
+            'status' => 'active',
+        ]);
+        $task = $suspension->tasks()->create([
+            'created_by_user_id' => $counselor->id,
+            'title' => 'Tugas skorsing yang dibatalkan',
+            'instructions' => 'Tugas ini tidak lagi dapat diakses setelah skorsing dibatalkan.',
+            'status' => 'assigned',
+        ]);
+
+        $this->actingAs($counselor)->patch(
+            route('staff.discipline.suspensions.cancel', [$student->student, $suspension]),
+            ['cancellation_reason' => 'Skorsing dibatalkan setelah evaluasi dan keputusan petugas sekolah.']
+        )->assertRedirect(route('staff.discipline.show', $student->student));
+
+        $this->actingAs($student)->get(route('student.suspension-tasks.index'))
+            ->assertOk()
+            ->assertDontSee('Tugas skorsing yang dibatalkan');
+
+        $this->actingAs($student)->post(route('student.suspension-tasks.submit', $task), [
+            'student_response' => 'Saya mencoba mengirim tugas setelah masa skorsing dibatalkan.',
+        ])->assertNotFound();
+
+        $this->assertDatabaseHas('suspension_tasks', [
+            'id' => $task->id,
+            'status' => 'assigned',
+        ]);
+    }
+
     public function test_student_cannot_access_staff_violation_records_or_other_students_suspension_tasks(): void
     {
         $first = $this->student('murid-pembatasan-a');
