@@ -467,42 +467,79 @@ class FormalComplaintController extends Controller
 
     public function downloadEvidence(Request $request, FormalComplaint $complaint)
     {
-        $user = $request->user();
-        abort_unless($user->status === 'approved' && $complaint->attachment_path, 404);
+        $actorId = $request->user()->id;
 
-        if (in_array($user->role, [UserRole::Admin->value, UserRole::GuruBK->value], true)) {
-            $this->authorizeCaseHandler($request);
+        return DB::transaction(function () use ($request, $complaint, $actorId) {
+            $user = User::query()->lockForUpdate()->findOrFail($actorId);
+            abort_unless($user->status === 'approved', 404);
 
-            if ($user->role === UserRole::GuruBK->value) {
-                abort_unless($complaint->assigned_to_user_id === $user->id, 403);
-            } else {
-                $isSuperAdmin = (int) StoryIdentitySetting::query()->value('authorized_admin_user_id') === (int) $user->id;
+            $lockedComplaint = FormalComplaint::query()
+                ->lockForUpdate()
+                ->findOrFail($complaint->id);
+            abort_unless($lockedComplaint->attachment_path, 404);
+
+            if (in_array($user->role, [UserRole::Admin->value, UserRole::GuruBK->value], true)) {
                 abort_unless(
-                    $isSuperAdmin || $complaint->assigned_to_user_id === $user->id,
+                    $user->role === UserRole::Admin->value
+                    || $user->role === UserRole::GuruBK->value,
                     403
                 );
-            }
-        } elseif ($user->role === UserRole::Principal->value) {
-            abort_unless($complaint->status === 'escalated', 403);
-        } elseif ($user->role === UserRole::AntiBullying->value) {
-            $profile = $user->staffProfile;
-            abort_unless($profile && $profile->employment_status === 'active'
-                && $complaint->status === 'escalated'
-                && $complaint->teamAssignments()->where('staff_profile_id', $profile->id)->whereNull('ended_at')->exists(), 403);
-        } else {
-            abort(403);
-        }
 
-        abort_unless(Storage::disk('local')->exists($complaint->attachment_path), 404);
-        $this->audit($request, $complaint, 'complaint.evidence_download_requested', null, [
-            'reference_number' => $complaint->reference_number,
-            'actor_role' => $user->role,
-        ]);
-        $extension = pathinfo($complaint->attachment_path, PATHINFO_EXTENSION);
-        return Storage::disk('local')->download(
-            $complaint->attachment_path,
-            'Bukti-' . $complaint->reference_number . '.' . $extension
-        );
+                if ($user->role === UserRole::GuruBK->value) {
+                    $profile = StaffProfile::query()
+                        ->where('user_id', $user->id)
+                        ->lockForUpdate()
+                        ->first();
+                    abort_unless(
+                        $profile?->employment_status === 'active'
+                        && $lockedComplaint->assigned_to_user_id === $user->id,
+                        403
+                    );
+                } else {
+                    $isSuperAdmin = (int) StoryIdentitySetting::query()
+                        ->lockForUpdate()
+                        ->value('authorized_admin_user_id') === (int) $user->id;
+                    abort_unless(
+                        $isSuperAdmin || $lockedComplaint->assigned_to_user_id === $user->id,
+                        403
+                    );
+                }
+            } elseif ($user->role === UserRole::Principal->value) {
+                abort_unless($lockedComplaint->status === 'escalated', 403);
+            } elseif ($user->role === UserRole::AntiBullying->value) {
+                $profile = StaffProfile::query()
+                    ->where('user_id', $user->id)
+                    ->lockForUpdate()
+                    ->first();
+                abort_unless(
+                    $profile?->employment_status === 'active'
+                    && $lockedComplaint->status === 'escalated'
+                    && $lockedComplaint->teamAssignments()
+                        ->where('staff_profile_id', $profile->id)
+                        ->whereNull('ended_at')
+                        ->exists(),
+                    403
+                );
+            } else {
+                abort(403);
+            }
+
+            abort_unless(
+                Storage::disk('local')->exists($lockedComplaint->attachment_path),
+                404
+            );
+
+            $this->audit($request, $lockedComplaint, 'complaint.evidence_download_requested', null, [
+                'reference_number' => $lockedComplaint->reference_number,
+                'actor_role' => $user->role,
+            ]);
+
+            $extension = pathinfo($lockedComplaint->attachment_path, PATHINFO_EXTENSION);
+            return Storage::disk('local')->download(
+                $lockedComplaint->attachment_path,
+                'Bukti-' . $lockedComplaint->reference_number . '.' . $extension
+            );
+        });
     }
 
     public function downloadCaseArchive(Request $request, FormalComplaint $complaint)
