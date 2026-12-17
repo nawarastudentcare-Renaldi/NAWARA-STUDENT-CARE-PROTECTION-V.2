@@ -111,6 +111,32 @@ class AntiBullyingEducationTest extends TestCase
             ->assertDontSee('Materi Draf Rahasia');
     }
 
+    public function test_student_education_material_escapes_untrusted_html_content(): void
+    {
+        $student = $this->user('student', 'murid-edukasi-xss');
+        $student->student()->create([
+            'nis' => 'NIS-EDUKASI-XSS',
+            'gender' => 'P',
+            'program' => 'regular',
+            'enrollment_status' => 'active',
+        ]);
+        $admin = $this->user('admin', 'admin-edukasi-xss');
+
+        AntiBullyingLesson::create([
+            'title' => 'Materi Uji Keamanan HTML',
+            'category' => 'dasar',
+            'target_grade' => 'all',
+            'content' => 'Materi pengujian keamanan tampilan. <script>alert("xss")</script>',
+            'status' => 'published',
+            'created_by_user_id' => $admin->id,
+        ]);
+
+        $this->actingAs($student)->get(route('student.anti-bullying-education.index'))
+            ->assertOk()
+            ->assertSee('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;', false)
+            ->assertDontSee('<script>alert("xss")</script>', false);
+    }
+
     public function test_student_can_accept_declaration_once_and_admin_can_monitor_it(): void
     {
         $student = $this->user('student', 'murid-deklarasi-test');
