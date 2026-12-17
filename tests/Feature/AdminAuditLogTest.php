@@ -74,6 +74,6 @@ class AdminAuditLogTest extends TestCase
 
         $this->actingAs($pendingAdmin)
             ->get(route('admin.audit-logs.index'))
-            ->assertForbidden();
+            ->assertUnauthorized();
     }
 }
