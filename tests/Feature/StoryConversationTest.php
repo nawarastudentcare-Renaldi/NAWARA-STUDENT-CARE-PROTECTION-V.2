@@ -11,6 +11,7 @@ use App\Models\StoryIdentityDisclosureRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -79,6 +80,17 @@ class StoryConversationTest extends TestCase
     }
 
 
+    private function notificationIdForEvent(int $userId, string $event): string
+    {
+        $notice = DB::table('notifications')
+            ->where('notifiable_type', User::class)
+            ->where('notifiable_id', $userId)
+            ->get()
+            ->first(fn ($item) => (json_decode($item->data, true)['event'] ?? null) === $event);
+
+        return (string) ($notice?->id ?? '');
+    }
+
     public function test_student_can_create_anonymous_story_and_choose_active_counselor(): void
     {
         $student = $this->student();
@@ -96,6 +108,16 @@ class StoryConversationTest extends TestCase
         $this->assertTrue($conversation->is_anonymous);
         $this->assertSame($student->id, $conversation->messages()->firstOrFail()->sender_user_id);
         $this->assertDatabaseHas('audit_logs', ['event' => 'story.created']);
+        $storyNotice = DB::table('notifications')
+            ->where('notifiable_type', User::class)
+            ->where('notifiable_id', $counselor->id)
+            ->first();
+        $this->assertNotNull($storyNotice, 'Guru BK yang dipilih harus menerima notifikasi cerita baru.');
+        $this->assertSame('story.created', json_decode($storyNotice->data, true)['event']);
+        $this->assertDatabaseMissing('notifications', [
+            'notifiable_type' => User::class,
+            'notifiable_id' => $student->id,
+        ]);
     }
 
     public function test_student_cannot_open_another_students_story(): void
@@ -203,6 +225,12 @@ class StoryConversationTest extends TestCase
             'sender_user_id' => $counselor->id,
         ]);
         $this->assertSame('waiting_student', $conversation->fresh()->status);
+        $studentNotice = DB::table('notifications')
+            ->where('notifiable_type', User::class)
+            ->where('notifiable_id', $student->id)
+            ->first();
+        $this->assertNotNull($studentNotice, 'Murid harus menerima notifikasi balasan Guru BK.');
+        $this->assertSame('story.counselor_replied', json_decode($studentNotice->data, true)['event']);
 
         $this->actingAs($student)->post(route('student.stories.reply', $conversation), [
             'message' => 'Terima kasih, Bu.',
@@ -214,6 +242,13 @@ class StoryConversationTest extends TestCase
             'message' => 'Terima kasih, Bu.',
         ]);
         $this->assertSame('waiting_response', $conversation->fresh()->status);
+        $counselorNotice = DB::table('notifications')
+            ->where('notifiable_type', User::class)
+            ->where('notifiable_id', $counselor->id)
+            ->where('id', '!=', $storyNoticeId = $this->notificationIdForEvent($counselor->id, 'story.created'))
+            ->first();
+        $this->assertNotNull($counselorNotice, 'Guru BK yang ditugaskan harus menerima notifikasi pesan lanjutan murid.');
+        $this->assertSame('story.student_replied', json_decode($counselorNotice->data, true)['event']);
     }
 
 
