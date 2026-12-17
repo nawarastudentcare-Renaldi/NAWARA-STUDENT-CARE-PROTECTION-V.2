@@ -146,7 +146,7 @@ class AntiBullyingEducationTest extends TestCase
         try {
             $record->update(['declaration_text' => 'Teks yang dimanipulasi.']);
             $this->fail('Catatan komitmen seharusnya tidak dapat diubah.');
-        } catch (\\LogicException $exception) {
+        } catch (\LogicException $exception) {
             $this->assertSame('Catatan komitmen deklarasi tidak dapat diubah.', $exception->getMessage());
         }
 
@@ -155,7 +155,7 @@ class AntiBullyingEducationTest extends TestCase
         try {
             $record->delete();
             $this->fail('Catatan komitmen seharusnya tidak dapat dihapus.');
-        } catch (\\LogicException $exception) {
+        } catch (\LogicException $exception) {
             $this->assertSame('Catatan komitmen deklarasi tidak dapat dihapus.', $exception->getMessage());
         }
 
