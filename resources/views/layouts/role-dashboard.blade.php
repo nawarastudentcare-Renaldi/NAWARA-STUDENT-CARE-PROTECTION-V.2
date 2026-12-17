@@ -13,6 +13,8 @@
 .navtitle{font-size:10px;font-weight:bold;color:var(--muted);letter-spacing:1.2px;padding:0 10px 12px}
 nav a{display:block;text-decoration:none;color:var(--navy);font-size:13px;padding:11px 10px;border-radius:7px;margin-bottom:4px}
 nav a:hover,nav a.active{background:#eef1f7;font-weight:bold}
+.notification-count{display:inline-block;min-width:19px;padding:2px 6px;margin-left:5px;border-radius:20px;background:var(--gold);color:var(--navy);font-size:10px;font-weight:800;text-align:center;vertical-align:middle}
+.userbox .notification-count{background:var(--gold);color:var(--navy)}
 .logout{margin-top:18px}.logout button{width:100%;border:0;background:var(--navy);color:#fff;border-radius:7px;padding:11px;cursor:pointer}
 main{flex:1;min-width:0;padding:28px}
 .welcome{background:var(--navy);color:#fff;padding:25px 27px;border-radius:12px;border-bottom:4px solid var(--gold)}
@@ -28,10 +30,11 @@ footer{border-top:1px solid var(--line);margin-top:30px;padding:18px 0;color:var
 @media(max-width:420px){.topbar{align-items:flex-start;flex-direction:column}.userbox{text-align:left}}
 </style></head>
 <body>
+@php($unreadNotificationCount = auth()->user()->unreadNotifications()->count())
 <header class="topbar">
 <div><div class="brand">NAWARA</div><div class="tagline">STUDENT CARE & PROTECTION · SMP ISLAM AL AZHAR 52 BENGKULU</div></div>
 <div class="userbox"><strong>{{ auth()->user()->name }}</strong><br>{{ $roleLabel }}<br><a href="{{ route('profile.show') }}">Profil Akun</a>
-<a href="{{ route('notifications.index') }}">Notifikasi</a>
+<a href="{{ route('notifications.index') }}">Notifikasi @if($unreadNotificationCount > 0)<span class="notification-count">{{ $unreadNotificationCount > 99 ? '99+' : $unreadNotificationCount }}</span>@endif</a>
 @if(in_array(auth()->user()->role, ['admin', 'guru_bk'], true))
 <a href="{{ route('admin.reports.index') }}">Laporan & Rekapitulasi</a>
 @endif</div>
