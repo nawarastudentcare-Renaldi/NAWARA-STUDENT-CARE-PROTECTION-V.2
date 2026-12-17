@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\StaffAccountController;
 use App\Http\Controllers\Admin\AcademicStructureController;
 use App\Http\Controllers\Admin\PersonnelController;
 use App\Http\Controllers\Admin\StudentController;
+use App\Http\Controllers\Admin\StoryIdentitySettingController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordChangeController;
 use App\Http\Controllers\DashboardController;
@@ -93,8 +94,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
 
     Route::middleware('role:admin')->group(function () {
         Route::get('/admin/audit-logs', [AuditLogController::class, 'index'])->name('admin.audit-logs.index');
-        Route::get('/admin/pengaturan/kode-identitas-anonim', [\\App\\Http\\Controllers\\Admin\\StoryIdentitySettingController::class, 'edit'])->name('admin.story-identity-settings.edit');
-        Route::put('/admin/pengaturan/kode-identitas-anonim', [\\App\\Http\\Controllers\\Admin\\StoryIdentitySettingController::class, 'update'])->name('admin.story-identity-settings.update');
+        Route::get('/admin/pengaturan/kode-identitas-anonim', [StoryIdentitySettingController::class, 'edit'])->name('admin.story-identity-settings.edit');
+        Route::put('/admin/pengaturan/kode-identitas-anonim', [StoryIdentitySettingController::class, 'update'])->name('admin.story-identity-settings.update');
         Route::get('/admin/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'adminIndex'])->name('admin.anti-bullying-education.index');
         Route::get('/admin/edukasi-anti-bullying/hasil-deklarasi', [AntiBullyingEducationController::class, 'declarationResults'])->name('admin.anti-bullying-education.declaration-results');
         Route::post('/admin/edukasi-anti-bullying/deklarasi/versi', [AntiBullyingEducationController::class, 'storeDeclarationDraft'])->name('admin.anti-bullying-education.declaration-version.store');
