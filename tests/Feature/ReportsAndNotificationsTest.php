@@ -236,4 +236,29 @@ class ReportsAndNotificationsTest extends TestCase
     }
 
 
+    public function test_inactive_account_cannot_open_or_change_notifications(): void
+    {
+        $user = $this->account('student', 'student-notification-inactive');
+        $id = (string) Str::uuid();
+
+        DB::table('notifications')->insert([
+            'id' => $id,
+            'type' => 'nawara.system',
+            'notifiable_type' => User::class,
+            'notifiable_id' => $user->id,
+            'data' => json_encode(['title' => 'Privat', 'message' => 'Pesan', 'url' => '/notifikasi']),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $user->forceFill(['status' => 'inactive'])->save();
+
+        $this->actingAs($user)->get(route('notifications.index'))->assertForbidden();
+        $this->actingAs($user)->post(route('notifications.read', $id))->assertForbidden();
+        $this->actingAs($user)->post(route('notifications.read-all'))->assertForbidden();
+
+        $this->assertDatabaseHas('notifications', ['id' => $id, 'read_at' => null]);
+    }
+
+
 }
