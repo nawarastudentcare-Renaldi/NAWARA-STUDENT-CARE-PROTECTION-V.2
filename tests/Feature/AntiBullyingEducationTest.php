@@ -623,4 +623,40 @@ class AntiBullyingEducationTest extends TestCase
     }
 
 
+
+    public function test_lesson_update_audit_does_not_store_full_educational_content_or_image_path(): void
+    {
+        $admin = $this->user('admin', 'admin-audit-materi-minimal');
+        $lesson = AntiBullyingLesson::create([
+            'title' => 'Materi Audit Minimal',
+            'category' => 'dasar',
+            'target_grade' => 'all',
+            'content' => 'Konten lama yang tidak boleh disalin seluruhnya ke metadata audit.',
+            'status' => 'published',
+            'created_by_user_id' => $admin->id,
+            'image_path' => 'anti-bullying-lessons/private-random-poster.jpg',
+        ]);
+
+        $this->actingAs($admin)->put(route('admin.anti-bullying-education.update', $lesson), [
+            'title' => 'Materi Audit Minimal Diperbarui',
+            'category' => 'pencegahan',
+            'target_grade' => 'VII',
+            'content' => 'Konten baru juga tidak boleh disimpan utuh di metadata audit.',
+        ])->assertRedirect();
+
+        $audit = \App\Models\AuditLog::query()
+            ->where('event', 'anti_bullying.lesson_updated')
+            ->where('subject_id', $lesson->id)
+            ->latest('id')
+            ->firstOrFail();
+
+        $this->assertArrayNotHasKey('content', $audit->old_values ?? []);
+        $this->assertArrayNotHasKey('content', $audit->new_values ?? []);
+        $this->assertArrayNotHasKey('image_path', $audit->old_values ?? []);
+        $this->assertArrayNotHasKey('image_path', $audit->new_values ?? []);
+        $this->assertTrue($audit->new_values['content_changed']);
+        $this->assertFalse($audit->new_values['image_changed']);
+    }
+
+
 }
