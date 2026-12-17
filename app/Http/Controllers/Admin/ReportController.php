@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\AntiBullyingQuizAttempt;
 use App\Models\ConsultationRequest;
 use App\Models\FormalComplaint;
 use App\Models\StoryConversation;
@@ -43,11 +42,6 @@ class ReportController extends Controller
         $apply($stories);
         $storyStatuses = (clone $stories)->select('status', DB::raw('COUNT(*) as total'))->groupBy('status')->pluck('total', 'status')->all();
 
-        // Quiz attempts are reported by completion time, which is the meaningful event date.
-        $quiz = AntiBullyingQuizAttempt::query()
-            ->when($filters['date_from'] ?? null, fn ($q, $date) => $q->whereDate('completed_at', '>=', $date))
-            ->when($filters['date_to'] ?? null, fn ($q, $date) => $q->whereDate('completed_at', '<=', $date));
-
         $violations = StudentViolation::query()->where('status', 'active')
             ->when($filters['date_from'] ?? null, fn ($q, $date) => $q->whereDate('incident_date', '>=', $date))
             ->when($filters['date_to'] ?? null, fn ($q, $date) => $q->whereDate('incident_date', '<=', $date));
@@ -62,8 +56,7 @@ class ReportController extends Controller
             'consultation_statuses' => $consultationStatuses,
             'story_total' => (clone $stories)->count(),
             'story_statuses' => $storyStatuses,
-            'quiz_attempts' => (clone $quiz)->count(),
-            'quiz_average' => round((float) ((clone $quiz)->avg('score') ?? 0), 1),
+            'declaration_participants' => DB::table('anti_bullying_declarations')->where('declaration_version', '2026.1')->distinct('user_id')->count('user_id'),
             'violation_records' => (clone $violations)->count(),
             'active_violation_points' => (int) (clone $violations)->sum('points'),
             'active_suspensions' => (clone $suspensions)->whereDate('starts_on', '<=', now()->toDateString())->whereDate('ends_on', '>=', now()->toDateString())->count(),
@@ -140,8 +133,7 @@ class ReportController extends Controller
             foreach ($summary['story_statuses'] as $status => $total) {
                 fputcsv($out, ['  Status Ruang Cerita - ' . str_replace('_', ' ', ucfirst($status)), $total], ';');
             }
-            fputcsv($out, ['Percobaan kuis edukasi anti-bullying', $summary['quiz_attempts']], ';');
-            fputcsv($out, ['Rata-rata skor kuis', $summary['quiz_average']], ';');
+            fputcsv($out, ['Murid yang menyatakan Deklarasi Anti-Bullying', $summary['declaration_participants']], ';');
             fputcsv($out, ['Catatan pelanggaran aktif pada periode', $summary['violation_records']], ';');
             fputcsv($out, ['Total poin pelanggaran aktif pada periode', $summary['active_violation_points']], ';');
             fputcsv($out, ['Skorsing yang sedang berlangsung saat ekspor', $summary['active_suspensions']], ';');
