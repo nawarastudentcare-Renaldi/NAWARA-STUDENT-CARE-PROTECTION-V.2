@@ -321,6 +321,38 @@ class FormalComplaintTest extends TestCase
         $this->actingAs($inactiveMember)->get(route('anti-bullying.complaints.evidence', $escalated))->assertForbidden();
         $this->actingAs($unassignedMember)->get(route('anti-bullying.complaints.evidence', $escalated))->assertForbidden();
         $this->actingAs($activeMember)->get(route('anti-bullying.complaints.evidence', $notEscalated))->assertForbidden();
+
+        // Every successful sensitive-file access is auditable; denied requests must not create access records.
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $principal->id,
+            'event' => 'complaint.evidence_download_requested',
+            'subject_id' => $escalated->id,
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $admin->id,
+            'event' => 'complaint.evidence_download_requested',
+            'subject_id' => $resolved->id,
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $admin->id,
+            'event' => 'complaint.archive_download_requested',
+            'subject_id' => $resolved->id,
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $activeMember->id,
+            'event' => 'complaint.evidence_download_requested',
+            'subject_id' => $escalated->id,
+        ]);
+        $this->assertDatabaseMissing('audit_logs', [
+            'actor_user_id' => $formerMember->id,
+            'event' => 'complaint.evidence_download_requested',
+            'subject_id' => $escalated->id,
+        ]);
+        $this->assertDatabaseMissing('audit_logs', [
+            'actor_user_id' => $unassignedMember->id,
+            'event' => 'complaint.evidence_download_requested',
+            'subject_id' => $escalated->id,
+        ]);
     }
 
     public function test_admin_is_assigned_as_substitute_only_when_no_active_counselor_exists(): void
