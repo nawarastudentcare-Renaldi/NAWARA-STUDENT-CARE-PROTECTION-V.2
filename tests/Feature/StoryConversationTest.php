@@ -403,4 +403,32 @@ class StoryConversationTest extends TestCase
             ->assertDontSee($student->name);
     }
 
+    public function test_unapproved_counselor_cannot_open_reply_to_or_close_assigned_story(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-pending-assigned');
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+        $counselor->forceFill(['status' => 'pending'])->save();
+
+        $this->actingAs($counselor)->get(route('guru-bk.stories.index'))
+            ->assertUnauthorized();
+        $this->actingAs($counselor)->get(route('guru-bk.stories.show', $conversation))
+            ->assertNotFound();
+        $this->actingAs($counselor)->post(route('guru-bk.stories.reply', $conversation), [
+            'message' => 'Pesan dari akun yang belum disetujui.',
+        ])->assertNotFound();
+        $this->actingAs($counselor)->post(route('guru-bk.stories.close', $conversation), [
+            'closing_note' => 'Penutupan dari akun yang belum disetujui.',
+        ])->assertNotFound();
+
+        $this->assertDatabaseCount('story_messages', 0);
+        $this->assertNull($conversation->fresh()->closed_at);
+    }
+
+
 }
