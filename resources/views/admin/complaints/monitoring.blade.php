@@ -49,7 +49,8 @@
             @if($c->assigned_to_user_id === auth()->id())
                 <a href="{{ route('admin.complaints.show', $c) }}">Buka penanganan yang ditugaskan →</a>
             @else
-                <span class="muted">Pemantauan saja — bukan kasus yang ditugaskan kepada akun Admin ini.</span>
+                <a href="{{ route('admin.complaints.show', $c) }}">Lihat detail dan unduh arsip/bukti (mode pemantauan) →</a>
+                <p class="muted">Kasus ini tidak ditugaskan kepada akun Admin ini. Perubahan penanganan tetap dilakukan petugas yang ditugaskan.</p>
             @endif
         </article>
     @empty
