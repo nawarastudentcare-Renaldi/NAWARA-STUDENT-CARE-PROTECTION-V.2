@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,12 +23,19 @@ class LoginController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $loginIdentifier = $credentials['username'];\n        $matchedUsername = User::query()\n            ->where('username', $loginIdentifier)\n            ->orWhereHas('student', fn ($query) => $query->where('nis', $loginIdentifier))\n            ->value('username');\n\n        $credentials['username'] = $matchedUsername ?? $loginIdentifier;\n        $credentials['status'] = 'approved';
+        $loginIdentifier = $credentials['username'];
+        $matchedUsername = User::query()
+            ->where('username', $loginIdentifier)
+            ->orWhereHas('student', fn ($query) => $query->where('nis', $loginIdentifier))
+            ->value('username');
+
+        $credentials['username'] = $matchedUsername ?? $loginIdentifier;
+        $credentials['status'] = 'approved';
 
         if (! Auth::attempt($credentials)) {
             return back()
                 ->withErrors([
-                    'username' => 'Username atau password salah, atau akun belum disetujui.',
+                    'username' => 'NIS/username atau password salah, atau akun belum disetujui.',
                 ])
                 ->onlyInput('username');
         }
