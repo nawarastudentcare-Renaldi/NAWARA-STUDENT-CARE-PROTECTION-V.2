@@ -528,6 +528,16 @@ class FormalComplaintTest extends TestCase
             'old_values' => json_encode(['retention_policy' => 'six_months']),
             'new_values' => json_encode(['case_content_deleted' => true, 'private_evidence_deleted_after_commit' => true]),
         ]);
+
+        // A repeated scheduled run must not duplicate reminders or retention audit events.
+        $this->artisan('nawara:process-complaint-retention')->assertExitCode(0);
+
+        $this->assertSame(1, DB::table('notifications')
+            ->where('type', 'formal_complaint_retention_reminder')
+            ->where('notifiable_id', $counselor->id)
+            ->whereJsonContains('data->formal_complaint_id', $reminderCase->id)
+            ->count());
+        $this->assertSame(1, AuditLog::where('event', 'complaint.retention_deleted')->count());
     }
 
 
