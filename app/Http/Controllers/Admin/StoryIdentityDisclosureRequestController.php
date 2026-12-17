@@ -38,7 +38,7 @@ class StoryIdentityDisclosureRequestController extends Controller
         $path = $file->store('story-identity-disclosure-requests', 'local');
 
         try {
-            $disclosureRequest = StoryIdentityDisclosureRequest::query()->create([
+            $disclosureRequest = StoryIdentityDisclosureRequest::query()->forceCreate([
                 'story_conversation_id' => $conversation->id,
                 'requested_by_user_id' => $request->user()->id,
                 'status' => 'pending',
