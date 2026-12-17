@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 
 class SchoolClass extends Model
 {
-    public const MAX_CAPACITY = 40;
+    public const MAX_CAPACITY = 35;
 
     protected $fillable = [
         'name',
