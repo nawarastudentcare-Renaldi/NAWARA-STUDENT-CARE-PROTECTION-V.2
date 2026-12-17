@@ -421,10 +421,10 @@ class StoryConversationTest extends TestCase
             ->assertUnauthorized();
         $this->actingAs($counselor)->post(route('guru-bk.stories.reply', $conversation), [
             'message' => 'Pesan dari akun yang belum disetujui.',
-        ])->assertNotFound();
+        ])->assertUnauthorized();
         $this->actingAs($counselor)->post(route('guru-bk.stories.close', $conversation), [
             'closing_note' => 'Penutupan dari akun yang belum disetujui.',
-        ])->assertNotFound();
+        ])->assertUnauthorized();
 
         $this->assertDatabaseCount('story_messages', 0);
         $this->assertNull($conversation->fresh()->closed_at);
