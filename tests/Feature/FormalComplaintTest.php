@@ -703,6 +703,19 @@ class FormalComplaintTest extends TestCase
         $this->actingAs($admin)->get(route('admin.complaints.show', $complaint))
             ->assertOk()
             ->assertSee('Mode pemantauan Admin');
+        $this->actingAs($admin)->patch(route('admin.complaints.update', $complaint), [
+            'status' => 'resolved',
+            'public_summary' => 'Admin tidak boleh mengubah kasus yang ditugaskan kepada Guru BK.',
+            'internal_notes' => 'Percobaan perubahan tanpa penugasan.',
+        ])->assertForbidden();
+
+        $this->actingAs($admin)->post(route('admin.complaints.escalate', $complaint), [
+            'escalation_note' => 'Admin tidak boleh mengeskalasi kasus yang bukan penugasannya.',
+        ])->assertForbidden();
+
+        $this->assertSame('escalated', $complaint->fresh()->status);
+        $this->assertSame($counselor->id, $complaint->fresh()->assigned_to_user_id);
+
         $this->actingAs($admin)->post(route('principal.complaints.team.assign', $complaint), [
             'staff_profile_ids' => [$teamMember->staffProfile->id],
         ])->assertForbidden();
