@@ -327,4 +327,74 @@ class AntiBullyingEducationTest extends TestCase
             ->assertDontSee('Materi Kelas VIII');
     }
 
+
+    public function test_admin_can_publish_a_new_immutable_declaration_version_and_students_must_accept_it_again(): void
+    {
+        $admin = $this->user('admin', 'admin-deklarasi-versioning');
+        $student = $this->user('student', 'murid-deklarasi-versioning');
+        $student->student()->create([
+            'nis' => 'NIS-DEKLARASI-VERSIONING',
+            'gender' => 'P',
+            'program' => 'regular',
+            'enrollment_status' => 'active',
+        ]);
+
+        $this->actingAs($student)->post(route('student.anti-bullying-education.declaration.accept'), [
+            'commitment' => '1',
+        ])->assertRedirect();
+
+        $this->actingAs($admin)->post(route('admin.anti-bullying-education.declaration-version.store'), [
+            'version' => '2026.2',
+            'title' => 'Deklarasi Sahabat Anti-Bullying NAWARA',
+            'items' => [
+                'Menghormati setiap teman tanpa membeda-bedakan.',
+                'Tidak melakukan perundungan dalam bentuk apa pun.',
+                'Mencari bantuan orang dewasa tepercaya saat diperlukan.',
+            ],
+        ])->assertRedirect();
+
+        $draft = \\App\\Models\\AntiBullyingDeclarationVersion::where('version', '2026.2')->firstOrFail();
+        $this->assertSame('draft', $draft->status);
+
+        $this->actingAs($admin)->patch(route('admin.anti-bullying-education.declaration-version.publish', $draft))
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('anti_bullying_declaration_versions', ['version' => '2026.1', 'status' => 'archived']);
+        $this->assertDatabaseHas('anti_bullying_declaration_versions', ['version' => '2026.2', 'status' => 'published']);
+
+        $this->actingAs($student)->get(route('student.anti-bullying-education.index'))
+            ->assertOk()
+            ->assertSee('Versi 2026.2')
+            ->assertSee('Mencari bantuan orang dewasa tepercaya saat diperlukan.');
+
+        $this->post(route('student.anti-bullying-education.declaration.accept'), [
+            'commitment' => '1',
+        ])->assertRedirect();
+
+        $this->assertDatabaseCount('anti_bullying_declarations', 2);
+        $this->assertDatabaseHas('anti_bullying_declarations', [
+            'user_id' => $student->id,
+            'declaration_version' => '2026.1',
+        ]);
+        $this->assertDatabaseHas('anti_bullying_declarations', [
+            'user_id' => $student->id,
+            'declaration_version' => '2026.2',
+        ]);
+    }
+
+    public function test_published_declaration_version_cannot_be_published_again(): void
+    {
+        $admin = $this->user('admin', 'admin-deklarasi-double-publish');
+        $version = \\App\\Models\\AntiBullyingDeclarationVersion::where('version', '2026.1')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.anti-bullying-education.declaration-version.publish', $version))
+            ->assertUnprocessable();
+
+        $this->assertDatabaseHas('anti_bullying_declaration_versions', [
+            'version' => '2026.1',
+            'status' => 'published',
+        ]);
+    }
+
 }
