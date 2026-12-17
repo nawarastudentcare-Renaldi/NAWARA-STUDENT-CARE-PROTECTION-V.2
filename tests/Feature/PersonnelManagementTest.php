@@ -149,6 +149,40 @@ class PersonnelManagementTest extends TestCase
         $this->assertDatabaseCount('audit_logs', 0);
     }
 
+    public function test_admin_can_deactivate_position_only_after_active_assignments_end_and_audit_it(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-position-deactivate');
+        $staff = $this->makeUser('guru_bk', 'bk-position-deactivate');
+        $profile = $staff->staffProfile()->create(['employment_status' => 'active']);
+        $position = StaffPosition::create([
+            'name' => 'Jabatan Dinonaktifkan',
+            'code' => 'jabatan_dinonaktifkan',
+            'is_active' => true,
+        ]);
+        $assignment = StaffAssignment::create([
+            'staff_profile_id' => $profile->id,
+            'staff_position_id' => $position->id,
+            'assigned_by_user_id' => $admin->id,
+            'start_date' => '2026-01-01',
+        ]);
+
+        $this->actingAs($admin)->patch(route('admin.personnel.positions.deactivate', $position))
+            ->assertStatus(422);
+        $this->assertTrue($position->fresh()->is_active);
+        $this->assertDatabaseCount('audit_logs', 0);
+
+        $assignment->update(['end_date' => '2026-12-16']);
+
+        $this->patch(route('admin.personnel.positions.deactivate', $position))
+            ->assertRedirect();
+
+        $this->assertFalse($position->fresh()->is_active);
+        $this->assertSame('2026-12-16', $assignment->fresh()->end_date->toDateString());
+        $audit = AuditLog::where('event', 'staff_position.deactivated')->firstOrFail();
+        $this->assertTrue($audit->old_values['is_active']);
+        $this->assertFalse($audit->new_values['is_active']);
+    }
+
     public function test_admin_can_create_position_and_assign_it_to_active_staff(): void
     {
         $admin = $this->makeUser('admin', 'admin-assignment');
