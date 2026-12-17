@@ -279,7 +279,7 @@ class FormalComplaintTest extends TestCase
 
         $this->assertDatabaseHas('formal_complaint_team_assignments', [
             'id' => $assignment->id,
-            'status' => 'pending',
+            'status' => 'assigned',
             'progress_note' => null,
             'ended_at' => null,
         ]);
