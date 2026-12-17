@@ -32,20 +32,26 @@ class StoryConversationTest extends TestCase
 
     private function approvedDisclosureRequest(StoryConversation $conversation, User $admin): StoryIdentityDisclosureRequest
     {
-        return StoryIdentityDisclosureRequest::query()->firstOrCreate(
-            [
-                'story_conversation_id' => $conversation->id,
-                'status' => 'approved',
-                'reviewed_by_user_id' => $admin->id,
-            ],
-            [
-                'requested_by_user_id' => $admin->id,
-                'reason' => 'Permohonan resmi untuk kepentingan keselamatan murid.',
-                'document_path' => 'story-identity-disclosure-requests/test.pdf',
-                'document_original_name' => 'berita-acara.pdf',
-                'reviewed_at' => now(),
-            ]
-        );
+        $existing = StoryIdentityDisclosureRequest::query()
+            ->where('story_conversation_id', $conversation->id)
+            ->where('status', 'approved')
+            ->where('reviewed_by_user_id', $admin->id)
+            ->first();
+
+        if ($existing) {
+            return $existing;
+        }
+
+        return StoryIdentityDisclosureRequest::query()->forceCreate([
+            'story_conversation_id' => $conversation->id,
+            'requested_by_user_id' => $admin->id,
+            'reviewed_by_user_id' => $admin->id,
+            'status' => 'approved',
+            'reason' => 'Permohonan resmi untuk kepentingan keselamatan murid.',
+            'document_path' => 'story-identity-disclosure-requests/test.pdf',
+            'document_original_name' => 'berita-acara.pdf',
+            'reviewed_at' => now(),
+        ]);
     }
 
     private function student(): User
