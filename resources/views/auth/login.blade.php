@@ -34,6 +34,8 @@
         .secure-note{margin-top:18px;padding:12px 13px;border-radius:9px;background:var(--ivory);color:#667085;font-size:11px;line-height:1.65}
         .footer{margin-top:34px;padding-top:17px;border-top:1px solid var(--line);color:#858b95;font-size:10px;line-height:1.8}
         .footer strong{color:var(--navy);font-weight:700}
+        .status-note{padding:12px 14px;margin-bottom:18px;background:#edf7ed;border:1px solid #c8e4c8;border-radius:9px;color:#245b2a;font-size:12px;line-height:1.6}
+        .register-link{display:block;margin-top:17px;text-align:center;color:var(--navy);font-size:12px;font-weight:700}
         @media(max-width:720px){body{padding:14px}.shell{grid-template-columns:1fr;max-width:480px;min-height:0}.intro{padding:27px 26px 25px}.school{margin-top:30px}.intro h1{font-size:30px}.intro-copy{font-size:13px}.motto{margin-top:23px}.intro-foot{margin-top:25px}.panel{padding:32px 26px}.back{margin-bottom:30px}}
     </style>
 </head>
@@ -59,6 +61,10 @@
             <h2>Selamat Datang</h2>
             <p class="sub">Silakan masuk menggunakan NIS atau username dan kata sandi akun Anda.</p>
 
+            @if (session('status'))
+                <div class="status-note" role="status">{{ session('status') }}</div>
+            @endif
+
             @if ($errors->any())
                 <div class="error-summary" role="alert">{{ $errors->first() }}</div>
             @endif
@@ -77,6 +83,8 @@
                 </div>
                 <button type="submit">Masuk ke NAWARA</button>
             </form>
+
+            <a class="register-link" href="{{ route('student.register') }}">Belum memiliki akun? Daftar sebagai murid</a>
 
             <div class="secure-note">Gunakan akun yang diberikan atau disetujui oleh sekolah. Jaga kerahasiaan kata sandi dan jangan membagikannya kepada siapa pun.</div>
             <footer class="footer">
