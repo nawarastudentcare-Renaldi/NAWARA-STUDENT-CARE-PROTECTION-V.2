@@ -28,6 +28,7 @@ class FormalComplaintController extends Controller
         return view('student.complaints.index', [
             'complaints' => FormalComplaint::query()
                 ->where('student_id', $student->id)
+                ->with('messages.sender')
                 ->latest()
                 ->paginate(10),
         ]);
