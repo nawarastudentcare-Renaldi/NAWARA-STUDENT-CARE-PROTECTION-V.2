@@ -8,6 +8,7 @@ use App\Models\FormalComplaint;
 use App\Models\FormalComplaintMessage;
 use App\Models\FormalComplaintTeamAssignment;
 use App\Models\StaffProfile;
+use App\Models\StoryIdentitySetting;
 use App\Models\User;
 use App\Support\InAppNotification;
 use Illuminate\Http\RedirectResponse;
@@ -233,6 +234,8 @@ class FormalComplaintController extends Controller
     public function counselorShow(Request $request, FormalComplaint $complaint): View
     {
         $this->authorizeCaseHandler($request);
+        $isSuperAdmin = $request->user()->role === UserRole::Admin->value
+            && (int) StoryIdentitySetting::query()->value('authorized_admin_user_id') === (int) $request->user()->id;
         $isAdminReadOnly = $request->user()->role === UserRole::Admin->value
             && $complaint->assigned_to_user_id !== $request->user()->id;
         if ($request->user()->role === UserRole::GuruBK->value || $request->user()->role === UserRole::Admin->value && !$isAdminReadOnly) {
@@ -251,12 +254,15 @@ class FormalComplaintController extends Controller
         // private student-handler conversation history.
         $complaint->setRelation(
             'messages',
-            $isAdminReadOnly ? collect() : $complaint->messages()->with('sender')->get()
+            ($isAdminReadOnly && !$isSuperAdmin)
+                ? collect()
+                : $complaint->messages()->with('sender')->get()
         );
 
         return view('guru-bk.complaints.show', [
             'complaint' => $complaint,
             'isAdminReadOnly' => $isAdminReadOnly,
+            'isSuperAdmin' => $isSuperAdmin,
         ]);
     }
 
