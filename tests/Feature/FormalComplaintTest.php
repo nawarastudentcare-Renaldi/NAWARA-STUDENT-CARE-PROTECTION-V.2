@@ -636,13 +636,15 @@ class FormalComplaintTest extends TestCase
             'status' => 'in_review',
             'public_summary' => 'Guru BK sedang melakukan tindak lanjut.',
             'internal_notes' => 'CATATAN INTERNAL RAHASIA PETUGAS',
+            'escalation_note' => 'CATATAN ESKALASI RAHASIA KEPALA SEKOLAH',
             'assigned_at' => now(),
         ]);
 
         $this->actingAs($student)->get(route('student.complaints.index'))
             ->assertOk()
             ->assertSee('Guru BK sedang melakukan tindak lanjut.')
-            ->assertDontSee('CATATAN INTERNAL RAHASIA PETUGAS');
+            ->assertDontSee('CATATAN INTERNAL RAHASIA PETUGAS')
+            ->assertDontSee('CATATAN ESKALASI RAHASIA KEPALA SEKOLAH');
     }
 
     public function test_admin_can_monitor_all_complaints_and_team_progress_without_changing_assignments(): void
