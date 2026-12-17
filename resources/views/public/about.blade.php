@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102855"><title>Tentang NAWARA</title>
+<style>
+:root{--n:#102855;--g:#D9B64F;--i:#F8F7F1;--m:#667085;--l:#e8e6de}*{box-sizing:border-box}body{margin:0;background:var(--i);color:#263247;font-family:Arial,Helvetica,sans-serif;line-height:1.7}a{text-decoration:none;color:inherit}.wrap{width:min(960px,calc(100% - 40px));margin:auto}header{background:#fff;border-bottom:1px solid var(--l)}.nav{height:72px;display:flex;align-items:center;justify-content:space-between}.brand{font-size:20px;font-weight:800;letter-spacing:2px;color:var(--n)}.nav a:last-child{font-size:13px;font-weight:700;color:var(--n);border:1px solid var(--g);padding:10px 17px;border-radius:8px}.hero{background:var(--n);color:white;padding:55px 0;border-bottom:4px solid var(--g)}.hero small{color:#ead58c;letter-spacing:2px;text-transform:uppercase;font-weight:bold}.hero h1{font-size:40px;margin:8px 0}.hero p{color:#e2e8f0;max-width:700px;margin:0}.content{padding:48px 0}.panel{background:#fff;border:1px solid var(--l);border-radius:13px;padding:26px;margin-bottom:17px}.panel h2{color:var(--n);margin:0 0 10px;font-size:21px}.panel p{margin:0;color:#596579}.values{display:grid;grid-template-columns:repeat(2,1fr);gap:15px}.value{padding:20px;background:#fff;border:1px solid var(--l);border-top:3px solid var(--g);border-radius:10px}.value strong{color:var(--n)}.value p{font-size:13px;color:var(--m);margin:6px 0 0}footer{background:#0c1e3d;color:#e8edf6;padding:25px 0;font-size:11px}footer div{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}footer span:last-child{text-align:right}@media(max-width:650px){.hero h1{font-size:32px}.values{grid-template-columns:1fr}footer span:last-child{text-align:left}}
+</style></head><body>
+<header><div class="wrap nav"><a class="brand" href="{{ route('home') }}">NAWARA</a><a href="{{ route('login') }}">Masuk / Login</a></div></header>
+<section class="hero"><div class="wrap"><small>Student Care &amp; Protection</small><h1>Tentang NAWARA</h1><p>Inisiatif pendampingan dan perlindungan murid SMP Islam Al Azhar 52 Bengkulu yang berangkat dari keyakinan bahwa setiap anak layak dihargai dan didengarkan.</p></div></section>
+<main class="wrap content">
+<section class="panel"><h2>Makna nama dan motto</h2><p>NAWARA membawa semangat kepedulian terhadap murid melalui motto <strong>“Setiap Anak Berharga, Setiap Suara Bermakna.”</strong> Setiap murid memiliki martabat, pengalaman, dan suara yang patut diperlakukan dengan hormat.</p></section>
+<section class="panel"><h2>Tujuan</h2><p>Mendukung lingkungan sekolah yang aman dan peduli melalui ruang cerita, konsultasi Bimbingan dan Konseling, pengaduan formal, edukasi anti-bullying, serta tindak lanjut yang terarah dan bertanggung jawab.</p></section>
+<section class="panel"><h2>Prinsip layanan</h2><div class="values">
+<div class="value"><strong>Berpusat pada murid</strong><p>Menghargai kebutuhan, martabat, dan kepentingan terbaik setiap anak.</p></div>
+<div class="value"><strong>Kerahasiaan</strong><p>Informasi ditangani secara terbatas sesuai peran dan kebutuhan penanganan.</p></div>
+<div class="value"><strong>Empati dan keadilan</strong><p>Mendengarkan tanpa merendahkan serta menindaklanjuti secara proporsional.</p></div>
+<div class="value"><strong>Akuntabilitas</strong><p>Proses dan akses penting ditangani dengan tanggung jawab serta pencatatan yang semestinya.</p></div>
+</div></section>
+<section class="panel"><h2>Landasan nilai</h2><p>“Dan tolong-menolonglah kamu dalam (mengerjakan) kebajikan dan takwa.” — <strong>QS. Al-Mā’idah: 2</strong>. Nilai saling menolong menjadi salah satu semangat dalam membangun budaya sekolah yang saling menjaga.</p></section>
+</main>
+<footer><div class="wrap"><span>© {{ date('Y') }} NAWARA. All Rights Reserved.<br>Developed by M. Renaldi A.S.</span><span>SMP Islam Al Azhar 52 Bengkulu</span></div></footer>
+</body></html>
