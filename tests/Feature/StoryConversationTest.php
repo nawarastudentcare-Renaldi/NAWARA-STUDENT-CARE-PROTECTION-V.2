@@ -944,6 +944,60 @@ class StoryConversationTest extends TestCase
         ]);
     }
 
+    public function test_only_designated_admin_can_download_request_document_and_access_is_audited(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('story-identity-disclosure-requests/berita-acara.pdf', '%PDF-1.4 dokumen uji');
+
+        $adminUtama = $this->user('admin', 'admin-dokumen-utama');
+        $schoolAdmin = $this->user('admin', 'admin-dokumen-sekolah');
+        StoryIdentitySetting::query()->forceCreate([
+            'id' => 1,
+            'code_hash' => Hash::make('KodeDokumen-UjiAman-2026'),
+            'authorized_admin_user_id' => $adminUtama->id,
+            'changed_by_user_id' => $adminUtama->id,
+        ]);
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_user_id' => $this->student()->id,
+            'counselor_user_id' => $this->counselor()->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+        $identityRequest = StoryIdentityDisclosureRequest::query()->forceCreate([
+            'story_conversation_id' => $conversation->id,
+            'requested_by_user_id' => $schoolAdmin->id,
+            'status' => 'pending',
+            'reason' => 'Dokumen resmi untuk pemeriksaan dugaan pelanggaran.',
+            'document_path' => 'story-identity-disclosure-requests/berita-acara.pdf',
+            'document_original_name' => 'berita-acara.pdf',
+        ]);
+
+        $this->actingAs($schoolAdmin)
+            ->get(route('admin.stories.identity-requests.document', $identityRequest))
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('audit_logs', [
+            'actor_user_id' => $schoolAdmin->id,
+            'event' => 'story.identity_disclosure_document_accessed',
+        ]);
+
+        $response = $this->actingAs($adminUtama)
+            ->get(route('admin.stories.identity-requests.document', $identityRequest));
+
+        $response->assertOk()
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertHeader('x-content-type-options', 'nosniff')
+            ->assertHeader('cache-control', 'private, no-store, no-cache, must-revalidate')
+            ->assertHeader('pragma', 'no-cache')
+            ->assertHeader('expires', '0');
+
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $adminUtama->id,
+            'event' => 'story.identity_disclosure_document_accessed',
+            'subject_id' => $identityRequest->id,
+        ]);
+    }
+
     public function test_school_admin_cannot_download_confidential_anonymous_investigation_export(): void
     {
         $adminUtama = $this->user('admin', 'admin-export-main');
