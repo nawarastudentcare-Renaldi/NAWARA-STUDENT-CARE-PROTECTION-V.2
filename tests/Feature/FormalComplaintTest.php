@@ -531,6 +531,28 @@ class FormalComplaintTest extends TestCase
     }
 
 
+    public function test_retention_reminder_is_not_marked_sent_when_complaint_has_no_assigned_counselor(): void
+    {
+        $student = $this->student('murid-retention-unassigned');
+        $complaint = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => null,
+            'reference_number' => 'NWR-RETENTION-UNASSIGNED',
+            'category' => 'lainnya',
+            'title' => 'Kasus tanpa petugas',
+            'description' => 'Pengingat tidak boleh dianggap terkirim jika belum ada Guru BK penerima.',
+            'status' => 'submitted',
+            'retention_expires_at' => now()->addDays(10),
+        ]);
+
+        $this->artisan('nawara:process-complaint-retention')->assertExitCode(0);
+
+        $this->assertNull($complaint->fresh()->retention_reminder_sent_at);
+        $this->assertDatabaseMissing('notifications', [
+            'type' => 'formal_complaint_retention_reminder',
+        ]);
+    }
+
     public function test_inactive_principal_and_anti_bullying_accounts_cannot_access_case_routes(): void
     {
         $principal = $this->user('principal', 'principal-inactive-case');
