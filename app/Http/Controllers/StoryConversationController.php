@@ -212,137 +212,109 @@ class StoryConversationController extends Controller
         return view('admin.stories.anonymous-index', compact('conversations', 'isDesignatedAdmin'));
     }
 
-    public function downloadAnonymousData(Request $request): StreamedResponse
+    public function downloadAnonymousData(Request $request)
     {
         $actor = $request->user();
         abort_unless($actor && $actor->role === 'admin' && $actor->status === 'approved', 403);
-
         $setting = StoryIdentitySetting::query()->whereKey(1)->first();
         abort_unless($setting && (int) $setting->authorized_admin_user_id === (int) $actor->id, 403,
             'Hanya Admin Utama yang dapat mengunduh data Ruang Cerita anonim.');
 
-        $conversations = StoryConversation::query()
-            ->where('is_anonymous', true)
+        $conversations = StoryConversation::query()->where('is_anonymous', true)
             ->with(['student:id,user_id', 'counselor.user', 'messages' => fn ($query) => $query->orderBy('created_at')->orderBy('id')])
-            ->orderBy('created_at')
-            ->get();
+            ->orderBy('created_at')->get();
 
         AuditLog::create([
-            'actor_user_id' => $actor->id,
-            'event' => 'story.anonymous_data_exported',
-            'subject_type' => StoryConversation::class,
-            'subject_id' => null,
-            'old_values' => [],
-            'new_values' => ['conversation_count' => $conversations->count(), 'message_count' => $conversations->sum(fn ($item) => $item->messages->count()), 'format' => 'csv'],
-            'ip_address' => $request->ip(),
-            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            'actor_user_id' => $actor->id, 'event' => 'story.anonymous_data_exported',
+            'subject_type' => StoryConversation::class, 'subject_id' => null,
+            'old_values' => [], 'new_values' => [
+                'conversation_count' => $conversations->count(),
+                'message_count' => $conversations->sum(fn ($item) => $item->messages->count()), 'format' => 'pdf',
+            ],
+            'ip_address' => $request->ip(), 'user_agent' => substr((string) $request->userAgent(), 0, 1000),
             'created_at' => now(),
         ]);
 
-        return response()->streamDownload(function () use ($conversations) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\\xEF\\xBB\\xBF");
-            fputcsv($out, ['NAWARA — Ekspor Data Ruang Cerita Anonim'], ';');
-            fputcsv($out, ['Catatan privasi', 'Identitas murid dan ID akun tidak disertakan. Isi pesan dapat memuat informasi pengenal diri; Admin Utama wajib meninjau dan menyamarkan informasi sensitif sebelum membagikan berkas. Bukti/media tidak disertakan.'], ';');
-            fputcsv($out, ['ID percakapan', 'Tanggal percakapan', 'Status', 'Guru BK penerima', 'Waktu pesan', 'Pengirim', 'Isi pesan'], ';');
-
-            foreach ($conversations as $conversation) {
-                if ($conversation->messages->isEmpty()) {
-                    fputcsv($out, [$conversation->id, $conversation->created_at?->format('d-m-Y H:i:s'), str_replace('_', ' ', $conversation->status), $conversation->counselor?->user?->name ?? 'Petugas tidak tersedia', '', '', ''], ';');
-                    continue;
-                }
-
-                foreach ($conversation->messages as $message) {
-                    $senderLabel = (int) $message->sender_user_id === (int) $conversation->student?->user_id
-                        ? 'Murid (Anonim)'
-                        : (($conversation->counselor?->user?->id === $message->sender_user_id) ? 'Guru BK' : 'Petugas NAWARA');
-                    fputcsv($out, [
-                        $conversation->id,
-                        $conversation->created_at?->format('d-m-Y H:i:s'),
-                        str_replace('_', ' ', $conversation->status),
-                        $conversation->counselor?->user?->name ?? 'Petugas tidak tersedia',
-                        $message->created_at?->format('d-m-Y H:i:s'),
-                        $senderLabel,
-                        $message->message,
-                    ], ';');
-                }
+        $lines = [
+            'LAPORAN RUANG CERITA ANONIM', 'Dibuat: ' . now()->format('d-m-Y H:i:s'),
+            'Jumlah percakapan: ' . $conversations->count(),
+            'CATATAN PRIVASI: Identitas murid dan ID akun tidak disertakan. Isi pesan dapat memuat informasi pengenal diri; tinjau dan samarkan sebelum dokumen dibagikan. Bukti/media tidak disertakan.',
+            str_repeat('-', 88),
+        ];
+        foreach ($conversations as $conversation) {
+            $lines[] = 'Percakapan #' . $conversation->id . ' | ' . $conversation->created_at?->format('d-m-Y H:i:s') . ' | Status: ' . str_replace('_', ' ', $conversation->status);
+            $lines[] = 'Guru BK penerima: ' . ($conversation->counselor?->user?->name ?? 'Petugas tidak tersedia');
+            foreach ($conversation->messages as $message) {
+                $sender = (int) $message->sender_user_id === (int) $conversation->student?->user_id
+                    ? 'Murid (Anonim)' : (($conversation->counselor?->user?->id === $message->sender_user_id) ? 'Guru BK' : 'Petugas NAWARA');
+                $lines[] = '[' . $message->created_at?->format('d-m-Y H:i:s') . '] ' . $sender . ': ' . $message->message;
             }
-            fclose($out);
-        }, 'nawara-ruang-cerita-anonim-' . now()->format('Ymd-His') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+            if ($conversation->messages->isEmpty()) $lines[] = 'Belum ada pesan.';
+            $lines[] = str_repeat('-', 88);
+        }
+
+        return response(\\App\\Support\\NawaraPdfReport::render($lines), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="nawara-ruang-cerita-anonim-' . now()->format('Ymd-His') . '.pdf"',
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate', 'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function downloadAnonymousInvestigationData(Request $request)
     {
         $actor = $request->user();
         abort_unless($actor && $actor->role === 'admin' && $actor->status === 'approved', 403);
-
         $setting = StoryIdentitySetting::query()->whereKey(1)->first();
         abort_unless($setting && (int) $setting->authorized_admin_user_id === (int) $actor->id, 403,
             'Hanya Admin Utama yang dapat mengunduh data investigasi identitas anonim.');
 
-        $conversations = StoryConversation::query()
-            ->where('is_anonymous', true)
+        $conversations = StoryConversation::query()->where('is_anonymous', true)
             ->with(['student.user', 'counselor.user', 'messages' => fn ($query) => $query->orderBy('created_at')->orderBy('id')])
-            ->orderBy('created_at')
-            ->get();
+            ->orderBy('created_at')->get();
 
         AuditLog::create([
-            'actor_user_id' => $actor->id,
-            'event' => 'story.anonymous_investigation_exported',
-            'subject_type' => StoryConversation::class,
-            'subject_id' => null,
-            'old_values' => [],
-            'new_values' => [
+            'actor_user_id' => $actor->id, 'event' => 'story.anonymous_investigation_exported',
+            'subject_type' => StoryConversation::class, 'subject_id' => null,
+            'old_values' => [], 'new_values' => [
                 'conversation_count' => $conversations->count(),
                 'message_count' => $conversations->sum(fn ($item) => $item->messages->count()),
-                'format' => 'csv',
-                'contains_student_identity' => true,
-                'confidential' => true,
+                'format' => 'pdf', 'contains_student_identity' => true, 'confidential' => true,
             ],
-            'ip_address' => $request->ip(),
-            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            'ip_address' => $request->ip(), 'user_agent' => substr((string) $request->userAgent(), 0, 1000),
             'created_at' => now(),
         ]);
 
-        return response()->streamDownload(function () use ($conversations) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\\xEF\\xBB\\xBF");
-            fputcsv($out, ['NAWARA — DATA INVESTIGASI RAHASIA RUANG CERITA ANONIM'], ';');
-            fputcsv($out, ['PERINGATAN', 'BERISI IDENTITAS MURID DAN DATA SENSITIF. KHUSUS ADMIN UTAMA UNTUK PENANGANAN INVESTIGASI. DILARANG MEMBAGIKAN TANPA PROSEDUR DAN PERSETUJUAN RESMI.'], ';');
-            fputcsv($out, ['ID percakapan', 'ID murid internal', 'NIS', 'Nama murid', 'Nama akun', 'Email akun', 'Tanggal percakapan', 'Status', 'Guru BK penerima', 'Waktu pesan', 'Pengirim', 'Isi pesan'], ';');
-
-            foreach ($conversations as $conversation) {
-                $student = $conversation->student;
-                $user = $student?->user;
-                $identity = [
-                    $conversation->id,
-                    $student?->id,
-                    $student?->nis,
-                    $user?->name,
-                    $user?->name,
-                    $user?->email,
-                ];
-                if ($conversation->messages->isEmpty()) {
-                    fputcsv($out, array_merge($identity, [$conversation->created_at?->format('d-m-Y H:i:s'), str_replace('_', ' ', $conversation->status), $conversation->counselor?->user?->name ?? 'Petugas tidak tersedia', '', '', '']), ';');
-                    continue;
-                }
-
-                foreach ($conversation->messages as $message) {
-                    $senderLabel = (int) $message->sender_user_id === (int) $user?->id
-                        ? 'Murid (Identitas terhubung)'
-                        : (($conversation->counselor?->user?->id === $message->sender_user_id) ? 'Guru BK' : 'Petugas NAWARA');
-                    fputcsv($out, array_merge($identity, [
-                        $conversation->created_at?->format('d-m-Y H:i:s'),
-                        str_replace('_', ' ', $conversation->status),
-                        $conversation->counselor?->user?->name ?? 'Petugas tidak tersedia',
-                        $message->created_at?->format('d-m-Y H:i:s'),
-                        $senderLabel,
-                        $message->message,
-                    ]), ';');
-                }
+        $lines = [
+            'PERINGATAN: DOKUMEN RAHASIA - KHUSUS ADMIN UTAMA',
+            'Berisi identitas murid dan data sensitif. Dilarang membagikan tanpa prosedur dan persetujuan resmi.',
+            'Dibuat: ' . now()->format('d-m-Y H:i:s'), 'Jumlah percakapan: ' . $conversations->count(),
+            str_repeat('=', 88),
+        ];
+        foreach ($conversations as $conversation) {
+            $student = $conversation->student;
+            $user = $student?->user;
+            $lines[] = 'INVESTIGASI PERCAKAPAN #' . $conversation->id;
+            $lines[] = 'ID murid internal: ' . ($student?->id ?? '-');
+            $lines[] = 'NIS: ' . ($student?->nis ?? '-');
+            $lines[] = 'Nama murid: ' . ($user?->name ?? 'Data tidak tersedia');
+            $lines[] = 'Nama akun: ' . ($user?->name ?? '-');
+            $lines[] = 'Email akun: ' . ($user?->email ?? '-');
+            $lines[] = 'Tanggal: ' . $conversation->created_at?->format('d-m-Y H:i:s') . ' | Status: ' . str_replace('_', ' ', $conversation->status);
+            $lines[] = 'Guru BK penerima: ' . ($conversation->counselor?->user?->name ?? 'Petugas tidak tersedia');
+            foreach ($conversation->messages as $message) {
+                $sender = (int) $message->sender_user_id === (int) $user?->id
+                    ? 'Murid (Identitas terhubung)' : (($conversation->counselor?->user?->id === $message->sender_user_id) ? 'Guru BK' : 'Petugas NAWARA');
+                $lines[] = '[' . $message->created_at?->format('d-m-Y H:i:s') . '] ' . $sender . ': ' . $message->message;
             }
-            fclose($out);
-        }, 'nawara-ruang-cerita-investigasi-rahasia-' . now()->format('Ymd-His') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+            if ($conversation->messages->isEmpty()) $lines[] = 'Belum ada pesan.';
+            $lines[] = str_repeat('=', 88);
+        }
+
+        return response(\\App\\Support\\NawaraPdfReport::render($lines, true), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="nawara-investigasi-rahasia-' . now()->format('Ymd-His') . '.pdf"',
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate', 'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function adminShow(Request $request, StoryConversation $conversation): View
