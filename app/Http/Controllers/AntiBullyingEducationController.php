@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AntiBullyingLesson;
+use App\Models\AntiBullyingDeclaration;
 use App\Models\AntiBullyingQuizAttempt;
 use App\Models\AuditLog;
 use Illuminate\Http\RedirectResponse;
@@ -12,6 +13,16 @@ use Illuminate\View\View;
 
 class AntiBullyingEducationController extends Controller
 {
+    private const DECLARATION_VERSION = '2026.1';
+    private const DECLARATION_TEXT = [
+        'Menghormati dan menghargai setiap teman tanpa membeda-bedakan.',
+        'Tidak melakukan perundungan, baik secara fisik, verbal, sosial, maupun digital.',
+        'Tidak ikut menertawakan, mendukung, atau menyebarkan tindakan perundungan.',
+        'Berani peduli dan membantu teman yang mengalami perundungan dengan cara yang aman.',
+        'Melaporkan tindakan perundungan kepada Guru BK atau pihak sekolah.',
+        'Menjaga lingkungan sekolah agar aman, nyaman, dan penuh persaudaraan.',
+    ];
+
     private const CATEGORIES = [
         'dasar' => 'Mengenal Perundungan',
         'dampak' => 'Dampak Perundungan',
@@ -37,6 +48,9 @@ class AntiBullyingEducationController extends Controller
             'lessons' => AntiBullyingLesson::query()->with('creator')->latest()->paginate(15),
             'categories' => self::CATEGORIES,
             'isAdmin' => $request->user()->role === 'admin',
+            'declarations' => AntiBullyingDeclaration::query()->with('user.student')->latest('accepted_at')->paginate(20, ['*'], 'declarations_page'),
+            'declarationCount' => AntiBullyingDeclaration::query()->where('declaration_version', self::DECLARATION_VERSION)->count(),
+            'declarationStudentCount' => AntiBullyingDeclaration::query()->where('declaration_version', self::DECLARATION_VERSION)->distinct('user_id')->count('user_id'),
         ]);
     }
 
@@ -122,8 +136,66 @@ class AntiBullyingEducationController extends Controller
 
         return view('student.anti-bullying-education.index', [
             'lessons' => $lessons, 'categories' => self::CATEGORIES,
-            'latestAttempt' => AntiBullyingQuizAttempt::query()->where('user_id', $request->user()->id)->latest('completed_at')->first(),
+            'declaration' => AntiBullyingDeclaration::query()->where('user_id', $request->user()->id)->where('declaration_version', self::DECLARATION_VERSION)->first(),
+            'declarationItems' => self::DECLARATION_TEXT,
         ]);
+    }
+
+    public function acceptDeclaration(Request $request): RedirectResponse
+    {
+        $student = $this->activeStudent($request);
+        $request->validate(['commitment' => ['required', 'accepted']]);
+
+        $className = $student->classHistories()
+            ->where('status', 'active')
+            ->with('schoolClass')
+            ->latest('start_date')
+            ->first()?->schoolClass?->name;
+
+        $declaration = AntiBullyingDeclaration::query()
+            ->where('user_id', $request->user()->id)
+            ->where('declaration_version', self::DECLARATION_VERSION)
+            ->first();
+
+        if (!$declaration) {
+            $declaration = AntiBullyingDeclaration::create([
+                'user_id' => $request->user()->id,
+                'declaration_version' => self::DECLARATION_VERSION,
+                'declaration_text' => implode("\n", array_map(
+                    fn ($item, $index) => ($index + 1).'. '.$item,
+                    self::DECLARATION_TEXT,
+                    array_keys(self::DECLARATION_TEXT)
+                )),
+                'class_name' => $className,
+                'accepted_at' => now(),
+            ]);
+
+            $this->audit($request, $declaration, 'anti_bullying.declaration_accepted', [], [
+                'declaration_version' => self::DECLARATION_VERSION,
+                'class_name' => $className,
+                'accepted_at' => $declaration->accepted_at->toIso8601String(),
+            ]);
+        }
+
+        return redirect()->route('student.anti-bullying-education.index')
+            ->with('success', 'Terima kasih. Komitmen Sahabat Anti-Bullying NAWARA telah tercatat.');
+    }
+
+    public function declarationResults(Request $request): View
+    {
+        $this->authorizeEditor($request);
+        $declarations = AntiBullyingDeclaration::query()
+            ->with('user.student')
+            ->where('declaration_version', self::DECLARATION_VERSION)
+            ->latest('accepted_at')
+            ->paginate(25);
+
+        $summary = [
+            'total' => (clone $declarations)->total(),
+            'version' => self::DECLARATION_VERSION,
+        ];
+
+        return view('admin.anti-bullying-education.declaration-results', compact('declarations', 'summary'));
     }
 
     public function quiz(Request $request): View
