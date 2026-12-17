@@ -383,6 +383,31 @@ class AntiBullyingEducationTest extends TestCase
         ]);
     }
 
+    public function test_published_and_archived_declaration_content_cannot_be_changed_or_deleted(): void
+    {
+        $published = AntiBullyingDeclarationVersion::where('version', '2026.1')->firstOrFail();
+
+        try {
+            $published->update(['title' => 'Judul yang Diubah']);
+            $this->fail('Versi terbit seharusnya tidak dapat diubah.');
+        } catch (\\LogicException $exception) {
+            $this->assertSame('Isi deklarasi yang telah diterbitkan tidak dapat diubah.', $exception->getMessage());
+        }
+
+        try {
+            $published->delete();
+            $this->fail('Versi terbit seharusnya tidak dapat dihapus.');
+        } catch (\\LogicException $exception) {
+            $this->assertSame('Versi deklarasi yang telah diterbitkan tidak dapat dihapus.', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('anti_bullying_declaration_versions', [
+            'version' => '2026.1',
+            'title' => 'Deklarasi Sahabat Anti-Bullying NAWARA',
+            'status' => 'published',
+        ]);
+    }
+
     public function test_published_declaration_version_cannot_be_published_again(): void
     {
         $admin = $this->user('admin', 'admin-deklarasi-double-publish');
