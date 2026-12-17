@@ -110,6 +110,35 @@ class StudentDisciplineTest extends TestCase
             ->assertSee('Catatan internal untuk memastikan Admin dapat memantau rincian pembinaan.');
     }
 
+    public function test_admin_can_monitor_suspension_reasons_and_student_task_responses(): void
+    {
+        $student = $this->student('murid-pemantauan-skorsing');
+        $admin = $this->user('admin', 'admin-pemantauan-skorsing');
+
+        $suspension = StudentSuspension::create([
+            'student_id' => $student->student->id,
+            'created_by_user_id' => $admin->id,
+            'starts_on' => now()->toDateString(),
+            'ends_on' => now()->addDays(2)->toDateString(),
+            'internal_reason' => 'Alasan internal skorsing untuk pemantauan Admin yang berwenang.',
+            'status' => 'active',
+        ]);
+
+        $suspension->tasks()->create([
+            'created_by_user_id' => $admin->id,
+            'title' => 'Tugas refleksi murid',
+            'instructions' => 'Tuliskan refleksi tentang sikap saling menghormati di lingkungan sekolah.',
+            'student_response' => 'Saya akan menghargai teman dan tidak melakukan tindakan perundungan.',
+            'status' => 'submitted',
+            'submitted_at' => now(),
+        ]);
+
+        $this->actingAs($admin)->get(route('staff.discipline.show', $student->student))
+            ->assertOk()
+            ->assertSee('Alasan internal skorsing untuk pemantauan Admin yang berwenang.')
+            ->assertSee('Saya akan menghargai teman dan tidak melakukan tindakan perundungan.');
+    }
+
     public function test_counselor_can_create_suspension_and_student_can_submit_online_task_without_seeing_internal_reason(): void
     {
         $student = $this->student('murid-skors');
