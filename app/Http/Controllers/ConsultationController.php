@@ -111,7 +111,7 @@ class ConsultationController extends Controller
     public function counselorIndex(Request $request): View
     {
         $profile = $request->user()->staffProfile;
-        abort_unless($request->user()->role === 'guru_bk' && $profile && $profile->employment_status === 'active', 403);
+        abort_unless($request->user()->role === 'guru_bk' && $request->user()->status === 'approved' && $profile && $profile->employment_status === 'active', 403);
 
         $requests = ConsultationRequest::query()
             ->where('counselor_staff_profile_id', $profile->id)
@@ -125,7 +125,7 @@ class ConsultationController extends Controller
     public function counselorRespond(Request $request, ConsultationRequest $consultation): RedirectResponse
     {
         $profile = $request->user()->staffProfile;
-        abort_unless($request->user()->role === 'guru_bk' && $profile
+        abort_unless($request->user()->role === 'guru_bk' && $request->user()->status === 'approved' && $profile
             && $profile->employment_status === 'active'
             && $consultation->counselor_staff_profile_id === $profile->id, 404);
 
@@ -135,7 +135,14 @@ class ConsultationController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $consultation, $data) {
+            $actor = User::query()->with('staffProfile')->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->role === 'guru_bk'
+                && $actor->status === 'approved'
+                && $actor->staffProfile?->employment_status === 'active'
+                && $consultation->counselor_staff_profile_id === $actor->staffProfile->id, 403);
+
             $locked = ConsultationRequest::query()->lockForUpdate()->findOrFail($consultation->id);
+            abort_unless($locked->counselor_staff_profile_id === $actor->staffProfile->id, 403);
             abort_unless($locked->status === 'pending', 409, 'Permohonan ini sudah ditanggapi.');
 
             $old = ['status' => $locked->status, 'response_note' => $locked->response_note];
