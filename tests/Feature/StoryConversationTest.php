@@ -1218,8 +1218,8 @@ class StoryConversationTest extends TestCase
     {
         $longReport = array_fill(0, 85, 'Baris laporan untuk menguji dokumen beberapa halaman.');
 
-        $anonymousPdf = \\App\\Support\\NawaraPdfReport::render($longReport);
-        $investigationPdf = \\App\\Support\\NawaraPdfReport::render($longReport, true);
+        $anonymousPdf = \App\Support\NawaraPdfReport::render($longReport);
+        $investigationPdf = \App\Support\NawaraPdfReport::render($longReport, true);
 
         $this->assertSame(3, substr_count($anonymousPdf, '(NAWARA - INTERNAL) Tj'));
         $this->assertSame(3, substr_count($investigationPdf, '(RAHASIA - DOKUMEN INVESTIGASI KASUS) Tj'));
