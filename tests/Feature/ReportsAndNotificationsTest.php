@@ -475,4 +475,21 @@ class ReportsAndNotificationsTest extends TestCase
     }
 
 
+    public function test_nawara_pdf_report_preserves_unicode_boundaries_and_escapes_pdf_text_delimiters(): void
+    {
+        $longUnicodeLine = str_repeat('Percakapan murid: äöü éñ — ', 8);
+        $pdf = NawaraPdfReport::render([
+            'Nama: Dwi (Murid) \\ akun',
+            $longUnicodeLine,
+            'Akhir pesan: selesai.',
+        ]);
+
+        $this->assertStringStartsWith('%PDF-1.4', $pdf);
+        $this->assertStringContainsString('Dwi \\(Murid\\) \\\\ akun', $pdf);
+        $this->assertStringContainsString('Percakapan murid:', $pdf);
+        $this->assertStringContainsString('Akhir pesan: selesai.', $pdf);
+        $this->assertStringContainsString('/Count 1', $pdf);
+    }
+
+
 }
