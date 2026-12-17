@@ -659,4 +659,40 @@ class AntiBullyingEducationTest extends TestCase
     }
 
 
+
+    public function test_lesson_publication_transitions_are_audited_in_both_directions(): void
+    {
+        $admin = $this->user('admin', 'admin-lesson-transition-audit');
+        $lesson = AntiBullyingLesson::create([
+            'title' => 'Materi Transisi',
+            'category' => 'dasar',
+            'target_grade' => 'all',
+            'content' => 'Materi edukasi untuk pengujian transisi publikasi.',
+            'status' => 'published',
+            'created_by_user_id' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)->patch(route('admin.anti-bullying-education.status', $lesson))
+            ->assertRedirect();
+        $this->assertSame('draft', $lesson->fresh()->status);
+
+        $this->patch(route('admin.anti-bullying-education.status', $lesson))
+            ->assertRedirect();
+        $this->assertSame('published', $lesson->fresh()->status);
+
+        $this->assertDatabaseHas('audit_logs', [
+            'event' => 'anti_bullying.lesson_status_changed',
+            'subject_id' => $lesson->id,
+            'old_values->status' => 'published',
+            'new_values->status' => 'draft',
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'event' => 'anti_bullying.lesson_status_changed',
+            'subject_id' => $lesson->id,
+            'old_values->status' => 'draft',
+            'new_values->status' => 'published',
+        ]);
+    }
+
+
 }
