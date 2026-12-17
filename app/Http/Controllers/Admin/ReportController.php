@@ -166,6 +166,27 @@ class ReportController extends Controller
         $this->authorizeReportAccess($request);
         $filters = $this->filters($request);
         $summary = $this->summary($filters);
+        $issuedAt = now();
+
+        AuditLog::create([
+            'actor_user_id' => $request->user()->id,
+            'event' => 'report.aggregate_csv_downloaded',
+            'subject_type' => FormalComplaint::class,
+            'subject_id' => null,
+            'old_values' => [],
+            'new_values' => [
+                'format' => 'csv',
+                'report_type' => 'aggregate_school_summary',
+                'date_from' => $filters['date_from'] ?? null,
+                'date_to' => $filters['date_to'] ?? null,
+                'complaint_total' => $summary['complaint_total'],
+                'actor_role' => $request->user()->role,
+                'contains_student_identity' => false,
+            ],
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            'created_at' => $issuedAt,
+        ]);
 
         return response()->streamDownload(function () use ($summary, $filters) {
             $out = fopen('php://output', 'w');
