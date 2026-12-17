@@ -260,6 +260,11 @@ class StudentDisciplineTest extends TestCase
             'status' => 'assigned',
         ]);
 
+        $this->actingAs($first)->get(route('student.suspension-tasks.index'))
+            ->assertOk()
+            ->assertDontSee('Tugas khusus murid lain')
+            ->assertDontSee('Alasan internal skorsing untuk pengujian pembatasan akses.');
+
         $this->actingAs($first)->post(route('student.suspension-tasks.submit', $task), [
             'student_response' => 'Jawaban yang tidak boleh dapat dikirim oleh murid yang berbeda.',
         ])->assertNotFound();
