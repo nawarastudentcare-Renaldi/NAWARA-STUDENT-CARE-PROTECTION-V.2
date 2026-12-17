@@ -25,18 +25,23 @@ class NawaraPdfReport
             $streamId = $pageId + 1;
             $pageIds[] = $pageId . ' 0 R';
             $commands = ["q", "0.97 0.96 0.92 rg", "0 0 595 842 re f", "Q",
-                "q", "0.06 0.15 0.31 rg", "0 770 595 72 re f", "Q",
-                "q", "0.85 0.70 0.27 rg", "0 766 595 4 re f", "Q"];
-            $title = $confidential ? 'LAPORAN INVESTIGASI RAHASIA' : 'LAPORAN RUANG CERITA ANONIM';
-            $commands[] = self::text($title, 38, 811, 15, '1 1 1');
-            $commands[] = self::text($confidential ? 'RAHASIA - DOKUMEN INVESTIGASI KASUS' : 'IDENTITAS MURID TIDAK DICANTUMKAN', 38, 789, 9, '1 0.86 0.35');
+                "q", "1 1 1 rg", "0 0 595 842 re f", "Q",
+                "q", "0.06 0.15 0.31 RG", "38 778 m 557 778 l S", "Q",
+                "q", "0.85 0.70 0.27 RG", "38 774 m 557 774 l S", "Q"];
+            $title = $confidential ? 'LAPORAN INVESTIGASI' : 'LAPORAN RUANG CERITA';
+            $commands[] = self::text('NAWARA', 38, 814, 19, '0.06 0.15 0.31');
+            $commands[] = self::text('STUDENT CARE & PROTECTION', 38, 798, 7, '0.30 0.34 0.40');
+            $commands[] = self::text('SMP ISLAM AL AZHAR 52 BENGKULU', 350, 812, 8, '0.12 0.17 0.25');
+            $commands[] = self::text('Dokumen laporan internal', 425, 798, 7, '0.30 0.34 0.40');
+            $commands[] = self::text($title, 38, 744, 14, '0.06 0.15 0.31');
+            $commands[] = self::text($confidential ? 'RAHASIA - DOKUMEN INVESTIGASI KASUS' : 'IDENTITAS MURID TIDAK DICANTUMKAN', 38, 727, 8, '0.45 0.32 0.08');
 
-            $y = 740;
+            $y = 704;
             foreach ($chunk as $line) {
                 $commands[] = self::text($line, 38, $y, 8.5, '0.12 0.17 0.25');
                 $y -= 15;
             }
-            $commands[] = self::text('NAWARA - DOKUMEN ' . ($confidential ? 'RAHASIA' : 'INTERNAL') . ' | Halaman ' . ($index + 1) . ' dari ' . count($chunks), 38, 25, 8, '0.35 0.39 0.45');
+            $commands[] = self::text('NAWARA - DOKUMEN ' . ($confidential ? 'RAHASIA' : 'INTERNAL') . ' | © ' . date('Y') . ' SMP Islam Al Azhar 52 Bengkulu | Halaman ' . ($index + 1) . ' dari ' . count($chunks), 38, 25, 8, '0.35 0.39 0.45');
             $stream = implode("\n", $commands) . "\n";
             $objects[$pageId] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ' . $fontId . ' 0 R >> >> /Contents ' . $streamId . ' 0 R >>';
             $objects[$streamId] = '<< /Length ' . strlen($stream) . " >>\nstream\n" . $stream . "endstream";
