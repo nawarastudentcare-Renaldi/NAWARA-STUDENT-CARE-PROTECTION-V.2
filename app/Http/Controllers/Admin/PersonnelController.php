@@ -52,6 +52,22 @@ class PersonnelController extends Controller
             );
             $profile = $profile->newQuery()->lockForUpdate()->findOrFail($profile->id);
 
+            // Do not mark a staff member inactive/on leave/retired while
+            // active assignments still exist. Admin must close each assignment
+            // explicitly first so its historical end date is accurate.
+            if ($data['employment_status'] !== 'active' && $profile->employment_status === 'active') {
+                $hasActiveAssignments = $profile->assignments()
+                    ->whereNull('end_date')
+                    ->lockForUpdate()
+                    ->exists();
+
+                abort_unless(
+                    ! $hasActiveAssignments,
+                    422,
+                    'Akhiri seluruh penugasan aktif personel sebelum mengubah status kepegawaian.'
+                );
+            }
+
             $old = [
                 'gender' => $profile->gender,
                 'join_date' => $profile->join_date?->toDateString(),
