@@ -12,6 +12,9 @@ use App\Support\InAppNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class StoryConversationController extends Controller
@@ -236,7 +239,36 @@ class StoryConversationController extends Controller
 
         $data = $request->validate([
             'reason' => ['required', 'string', 'min:15', 'max:1000'],
+            'secret_code' => ['required', 'string', 'min:8', 'max:255'],
         ]);
+
+        $limiterKey = 'story-identity-reveal:'.$request->user()->id.':'.hash('sha256', (string) $request->ip());
+        if (RateLimiter::tooManyAttempts($limiterKey, 5)) {
+            abort(429, 'Batas percobaan pembukaan identitas tercapai. Silakan coba kembali setelah masa pembatasan berakhir.');
+        }
+
+        $codeHash = (string) config('story_identity.code_hash');
+        if ($codeHash === '' || ! Hash::check($data['secret_code'], $codeHash)) {
+            RateLimiter::hit($limiterKey, 900);
+
+            AuditLog::create([
+                'actor_user_id' => $request->user()->id,
+                'event' => 'story.identity_reveal_failed',
+                'subject_type' => StoryConversation::class,
+                'subject_id' => $conversation->id,
+                'old_values' => [],
+                'new_values' => ['reason_provided' => true, 'attempts_remaining' => RateLimiter::remaining($limiterKey, 5)],
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+                'created_at' => now(),
+            ]);
+
+            throw ValidationException::withMessages([
+                'secret_code' => 'Kode rahasia tidak valid.',
+            ]);
+        }
+
+        RateLimiter::clear($limiterKey);
 
         $student = DB::transaction(function () use ($request, $conversation, $data) {
             $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
