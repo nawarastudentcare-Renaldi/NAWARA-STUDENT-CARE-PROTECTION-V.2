@@ -136,16 +136,21 @@ class AntiBullyingEducationController extends Controller
     {
         $student = $this->activeStudent($request);
         $request->validate(['commitment' => ['required', 'accepted']]);
-        $activeVersion = AntiBullyingDeclarationVersion::query()->where('status', 'published')->latest('published_at')->first();
-        abort_unless($activeVersion, 404, 'Deklarasi belum diterbitkan.');
-
         $className = $student->classHistories()
             ->where('status', 'active')
             ->with('schoolClass')
             ->latest('start_date')
             ->first()?->schoolClass?->name;
 
-        DB::transaction(function () use ($request, $className, $activeVersion): void {
+        DB::transaction(function () use ($request, $className): void {
+            // Lock the published version so acceptance cannot race with publication.
+            $activeVersion = AntiBullyingDeclarationVersion::query()
+                ->where('status', 'published')
+                ->latest('published_at')
+                ->lockForUpdate()
+                ->first();
+            abort_unless($activeVersion, 404, 'Deklarasi belum diterbitkan.');
+
             $request->user()->newQuery()
                 ->whereKey($request->user()->id)
                 ->lockForUpdate()
