@@ -45,29 +45,7 @@ a{color:#102855}
 <button type="submit">{{ $configured ? 'Ganti Kode Rahasia' : 'Aktifkan Kode Rahasia' }}</button>
 </form>
 
-@if($authorizedAdmin && $eligibleAdmins->isNotEmpty())
-<hr style="border:0;border-top:1px solid #e5e7eb;margin:24px 0">
-<h2 style="font-size:18px">Alihkan Kewenangan Admin</h2>
-<p class="muted">Gunakan saat pergantian petugas. Hanya Admin berwenang saat ini yang dapat melakukan pengalihan. Kode rahasia tetap sama.</p>
-<form method="POST" action="{{ route('admin.story-identity-settings.transfer') }}">
-@csrf
-<label for="new_admin_id">Admin penerima kewenangan</label>
-<select id="new_admin_id" name="new_admin_id" required style="width:100%;padding:12px;border:1px solid #cbd2df;border-radius:7px;font-size:16px">
-<option value="">Pilih Admin</option>
-@foreach($eligibleAdmins as $admin)
-<option value="{{ $admin->id }}" @selected(old('new_admin_id') == $admin->id)>{{ $admin->name }} ({{ $admin->username }})</option>
-@endforeach
-</select>
-@error('new_admin_id')<p class="error">{{ $message }}</p>@enderror
-<label for="transfer_current_code">Verifikasi kode rahasia saat ini</label>
-<input id="transfer_current_code" name="current_code" type="password" minlength="8" maxlength="255" autocomplete="current-password" required>
-@error('current_code')<p class="error">{{ $message }}</p>@enderror
-<label for="transfer_reason">Alasan pengalihan</label>
-<textarea id="transfer_reason" name="reason" minlength="10" maxlength="1000" required style="width:100%;padding:12px;border:1px solid #cbd2df;border-radius:7px;font:inherit">{{ old('reason') }}</textarea>
-@error('reason')<p class="error">{{ $message }}</p>@enderror
-<button type="submit" onclick="return confirm('Alihkan kewenangan kepada Admin yang dipilih? Anda tidak lagi dapat mengelola kode atau membuka identitas anonim setelah pengalihan.')">Alihkan Kewenangan</button>
-</form>
-@endif
+
 
 <p><a href="{{ route('admin.stories.anonymous.index') }}">← Kembali ke Ruang Cerita</a></p>
 </section></main></body></html>
