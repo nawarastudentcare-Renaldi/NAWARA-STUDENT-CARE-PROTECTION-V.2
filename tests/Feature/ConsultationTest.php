@@ -229,4 +229,37 @@ class ConsultationTest extends TestCase
         $this->assertStringNotContainsString('Isi konsultasi pribadi', $metadata);
     }
 
+
+    public function test_consultation_response_audit_does_not_store_private_response_text(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-consultation-private-audit');
+        $consultation = ConsultationRequest::create([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'topic' => 'Konsultasi pribadi',
+            'details' => 'Rincian pribadi dari murid untuk pengujian.',
+            'status' => 'pending',
+        ]);
+        $privateNote = 'Catatan tanggapan pribadi yang tidak boleh tersimpan di audit.';
+
+        $this->actingAs($counselor)->post(route('guru-bk.consultations.respond', $consultation), [
+            'decision' => 'accepted',
+            'response_note' => $privateNote,
+        ])->assertRedirect();
+
+        $audit = \App\Models\AuditLog::query()
+            ->where('event', 'consultation.responded')
+            ->where('subject_id', $consultation->id)
+            ->firstOrFail();
+
+        $metadata = json_encode([$audit->old_values, $audit->new_values]);
+        $this->assertStringNotContainsString($privateNote, $metadata);
+        $this->assertStringNotContainsString('Rincian pribadi dari murid', $metadata);
+        $this->assertSame('pending', $audit->old_values['status']);
+        $this->assertSame('accepted', $audit->new_values['status']);
+        $this->assertTrue($audit->new_values['response_note_changed']);
+        $this->assertSame($privateNote, $consultation->fresh()->response_note);
+    }
+
 }
