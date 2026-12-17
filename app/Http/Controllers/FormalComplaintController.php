@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\FormalComplaint;
+use App\Models\FormalComplaintMessage;
 use App\Models\FormalComplaintTeamAssignment;
 use App\Models\StaffProfile;
 use App\Models\User;
@@ -148,6 +149,58 @@ class FormalComplaintController extends Controller
 
         return redirect()->route('student.complaints.index')
             ->with('success', 'Pengaduan berhasil dikirim. Nomor pengaduan: ' . $complaint->reference_number);
+    }
+
+    public function studentReply(Request $request, FormalComplaint $complaint): RedirectResponse
+    {
+        $student = $request->user()->student;
+        abort_unless($student && $student->enrollment_status === 'active', 403);
+        abort_unless($complaint->student_id === $student->id, 404);
+
+        $data = $request->validate([
+            'message' => ['required', 'string', 'min:2', 'max:5000'],
+        ]);
+
+        $message = DB::transaction(function () use ($request, $complaint, $student, $data) {
+            $locked = FormalComplaint::query()->lockForUpdate()->findOrFail($complaint->id);
+            abort_unless($locked->student_id === $student->id, 404);
+            abort_unless($locked->status === 'waiting_student', 409, 'Petugas belum meminta informasi tambahan atau pengaduan sudah diproses.');
+
+            $created = FormalComplaintMessage::create([
+                'formal_complaint_id' => $locked->id,
+                'sender_user_id' => $request->user()->id,
+                'message' => trim($data['message']),
+            ]);
+
+            $oldStatus = $locked->status;
+            $locked->status = 'in_review';
+            $locked->save();
+
+            $this->audit($request, $locked, 'complaint.student_replied',
+                ['status' => $oldStatus],
+                ['status' => $locked->status, 'message_id' => $created->id, 'message_length' => mb_strlen($created->message)]);
+
+            return $created;
+        });
+
+        $complaint->loadMissing('assignee');
+        $assignee = $complaint->assignee;
+        if ($assignee) {
+            $targetRoute = $assignee->role === UserRole::Admin->value
+                ? route('admin.complaints.show', $complaint)
+                : route('guru-bk.complaints.show', $complaint);
+
+            InAppNotification::send(
+                $assignee,
+                'Informasi tambahan dari murid',
+                'Murid telah mengirim informasi tambahan untuk pengaduan ' . $complaint->reference_number . '. Silakan buka detail pengaduan untuk meninjau pesan.',
+                $targetRoute,
+                'complaint.student_replied'
+            );
+        }
+
+        return redirect()->route('student.complaints.index')
+            ->with('success', 'Informasi tambahan berhasil dikirim kepada petugas.');
     }
 
     public function counselorIndex(Request $request): View
