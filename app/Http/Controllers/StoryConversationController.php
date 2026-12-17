@@ -56,9 +56,17 @@ class StoryConversationController extends Controller
             ->firstOrFail();
 
         $conversation = DB::transaction(function () use ($request, $student, $counselor, $data) {
+            // Match staff deactivation lock order and recheck eligibility after locking.
+            $lockedCounselor = StaffProfile::query()
+                ->whereKey($lockedCounselor->id)
+                ->where('employment_status', 'active')
+                ->whereHas('user', fn ($q) => $q->where('role', 'guru_bk')->where('status', 'approved'))
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $conversation = StoryConversation::query()->forceCreate([
                 'student_id' => $student->id,
-                'counselor_staff_profile_id' => $counselor->id,
+                'counselor_staff_profile_id' => $lockedCounselor->id,
                 'is_anonymous' => (bool) $data['is_anonymous'],
                 'status' => 'waiting_response',
             ]);
@@ -77,7 +85,7 @@ class StoryConversationController extends Controller
                 'old_values' => [],
                 'new_values' => [
                     'is_anonymous' => (bool) $data['is_anonymous'],
-                    'counselor_staff_profile_id' => $counselor->id,
+                    'counselor_staff_profile_id' => $lockedCounselor->id,
                 ],
                 'ip_address' => $request->ip(),
                 'user_agent' => $request->userAgent(),
