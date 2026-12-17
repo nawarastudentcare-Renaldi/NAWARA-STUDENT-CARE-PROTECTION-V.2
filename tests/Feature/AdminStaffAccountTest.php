@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\ConsultationRequest;
 use App\Models\FormalComplaint;
+use App\Models\StoryConversation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -202,14 +204,31 @@ class AdminStaffAccountTest extends TestCase
             'assigned_at' => now(),
         ]);
 
+        $consultation = ConsultationRequest::create([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'topic' => 'Konsultasi belajar',
+            'details' => 'Murid membutuhkan konsultasi yang belum ditanggapi.',
+            'status' => 'pending',
+        ]);
+
+        $story = StoryConversation::forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+
         $this->actingAs($admin)
             ->from(route('admin.staff-accounts.index'))
             ->patch(route('admin.staff-accounts.status', $counselor))
             ->assertStatus(422)
-            ->assertSee('masih memiliki pengaduan aktif');
+            ->assertSee('pengaduan, konsultasi, atau Ruang Cerita yang aktif');
 
         $this->assertSame('approved', $counselor->fresh()->status);
         $this->assertSame($counselor->id, $complaint->fresh()->assigned_to_user_id);
+        $this->assertSame('pending', $consultation->fresh()->status);
+        $this->assertNull($story->fresh()->closed_at);
         $this->assertDatabaseMissing('audit_logs', [
             'event' => 'staff_account.status_changed',
             'subject_id' => $counselor->id,
