@@ -484,6 +484,10 @@ class AntiBullyingEducationTest extends TestCase
         $this->get(route('admin.anti-bullying-education.declaration-results', ['version' => 'tidak-ada']))
             ->assertNotFound();
 
+        // Array-shaped query input must be rejected cleanly, not trigger a server error.
+        $this->get(route('admin.anti-bullying-education.declaration-results').'?version%5B%5D=2026.1')
+            ->assertNotFound();
+
         $this->get(route('admin.anti-bullying-education.declaration-results', ['version' => '2026.1']))
             ->assertOk();
 
