@@ -96,6 +96,10 @@ class ReportsAndNotificationsTest extends TestCase
             array_filter(explode("\n", preg_replace('/^\\xEF\\xBB\\xBF/', '', $csv)))
         );
         $this->assertContains(['Murid yang menyatakan Deklarasi Anti-Bullying', '1'], $rows);
+
+        $this->actingAs($admin)->get(route('admin.reports.print'))
+            ->assertOk()
+            ->assertSee('Murid yang menyatakan Deklarasi Anti-Bullying</span><strong>1</strong>', false);
     }
 
     public function test_current_active_suspensions_are_not_hidden_by_an_unrelated_report_creation_period(): void
