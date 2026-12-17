@@ -982,4 +982,41 @@ class AntiBullyingEducationTest extends TestCase
         $this->assertSame('draft', $lesson->status);
     }
 
+
+    public function test_rejected_poster_replacement_keeps_existing_poster_and_lesson_unchanged(): void
+    {
+        Storage::fake('public');
+        $admin = $this->user('admin', 'admin-invalid-poster-replacement');
+        $posterPath = 'anti-bullying-lessons/approved-poster.png';
+        Storage::disk('public')->put($posterPath, 'approved poster bytes');
+
+        $lesson = AntiBullyingLesson::create([
+            'title' => 'Materi Tetap Aman',
+            'category' => 'dasar',
+            'target_grade' => 'all',
+            'content' => 'Materi yang sudah ada tidak boleh berubah ketika poster pengganti ditolak.',
+            'status' => 'published',
+            'created_by_user_id' => $admin->id,
+            'image_path' => $posterPath,
+        ]);
+
+        $this->actingAs($admin)->put(route('admin.anti-bullying-education.update', $lesson), [
+            'title' => 'Judul yang Tidak Boleh Tersimpan',
+            'category' => 'dasar',
+            'target_grade' => 'all',
+            'content' => 'Perubahan ini harus ditolak bersama berkas poster yang tidak didukung.',
+            'image' => UploadedFile::fake()->create('poster.svg', 10, 'image/svg+xml'),
+        ])->assertSessionHasErrors('image');
+
+        $lesson->refresh();
+        $this->assertSame('Materi Tetap Aman', $lesson->title);
+        $this->assertSame('published', $lesson->status);
+        $this->assertSame($posterPath, $lesson->image_path);
+        Storage::disk('public')->assertExists($posterPath);
+        $this->assertDatabaseMissing('audit_logs', [
+            'event' => 'anti_bullying.lesson_updated',
+            'subject_id' => $lesson->id,
+        ]);
+    }
+
 }
