@@ -12,7 +12,7 @@
 <div class="heading" style="margin-top:20px"><h1>Manajemen Data Murid</h1>@if(auth()->user()->role === 'admin')<div style="display:flex;gap:9px;flex-wrap:wrap"><a class="button" href="{{ route('admin.students.import') }}">Impor Excel</a><a class="button" href="{{ route('admin.students.create') }}">+ Tambah Murid</a></div>@endif</div>
 @if(session('success'))<div class="notice" role="status">{{ session('success') }}</div>@endif
 <nav aria-label="Filter status murid" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
-<a class="button" style="background:{{ !$status ? '#102855' : '#697386' }}" href="{{ route('admin.students.index') }}">Semua</a>
+<a class="button" style="background:{{ $status === 'all' ? '#102855' : '#697386' }}" href="{{ route('admin.students.index') }}">Semua</a>
 <a class="button" style="background:{{ $status === 'active' ? '#102855' : '#697386' }}" href="{{ route('admin.students.index', ['status' => 'active']) }}">Murid Aktif</a>
 <a class="button" style="background:{{ $status === 'alumni' ? '#102855' : '#697386' }}" href="{{ route('admin.students.index', ['status' => 'alumni']) }}">Alumni</a>
 <a class="button" style="background:{{ $status === 'archived' ? '#102855' : '#697386' }}" href="{{ route('admin.students.index', ['status' => 'archived']) }}">Arsip Alumni</a>
