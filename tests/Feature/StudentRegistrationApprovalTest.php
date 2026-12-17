@@ -65,6 +65,11 @@ class StudentRegistrationApprovalTest extends TestCase
             'role' => 'student',
             'status' => 'approved',
         ]);
+        $this->assertDatabaseHas('notifications', [
+            'notifiable_type' => User::class,
+            'notifiable_id' => $student->user_id,
+            'type' => 'nawara.system',
+        ]);
         $this->assertDatabaseHas('audit_logs', [
             'actor_user_id' => $admin->id,
             'event' => 'student.self_registration_approved',
@@ -110,6 +115,11 @@ class StudentRegistrationApprovalTest extends TestCase
             'id' => $student->user_id,
             'role' => 'student',
             'status' => 'rejected',
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'notifiable_type' => User::class,
+            'notifiable_id' => $student->user_id,
+            'type' => 'nawara.system',
         ]);
         $this->assertDatabaseHas('audit_logs', [
             'actor_user_id' => $admin->id,
