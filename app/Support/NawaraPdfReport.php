@@ -71,7 +71,11 @@ class NawaraPdfReport
                 $commands[] = self::text($line, 38, $y, 8.5, '0.12 0.17 0.25');
                 $y -= 15;
             }
-            $commands[] = self::text('NAWARA - DOKUMEN ' . ($confidential ? 'RAHASIA' : 'INTERNAL') . ' | © ' . date('Y') . ' SMP Islam Al Azhar 52 Bengkulu | Halaman ' . ($index + 1) . ' dari ' . count($chunks), 38, 25, 8, '0.35 0.39 0.45');
+            $commands[] = 'q 0.85 0.70 0.27 rg 38 57 519 1.5 re f Q';
+            $commands[] = self::text('NAWARA - Dokumen ' . ($confidential ? 'rahasia' : 'internal') . ' sekolah', 38, 43, 7, '0.35 0.39 0.45');
+            $commands[] = self::text('© ' . date('Y') . ' NAWARA. All Rights Reserved.', 38, 31, 7, '0.35 0.39 0.45');
+            $commands[] = self::text('Developed by M. Renaldi A.S.', 38, 19, 7, '0.35 0.39 0.45');
+            $commands[] = self::text('Halaman ' . ($index + 1) . ' dari ' . count($chunks), 480, 19, 7, '0.35 0.39 0.45');
             $stream = implode("\n", $commands) . "\n";
             $objects[$pageId] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ' . $fontId . ' 0 R >> >> /Contents ' . $streamId . ' 0 R >>';
             $objects[$streamId] = '<< /Length ' . strlen($stream) . " >>\nstream\n" . $stream . "endstream";
