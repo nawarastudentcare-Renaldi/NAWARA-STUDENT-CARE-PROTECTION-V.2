@@ -76,8 +76,7 @@ class ReportsAndNotificationsTest extends TestCase
                 'date_to' => now()->toDateString(),
             ]))
             ->assertOk()
-            ->assertSee('Skorsing berlangsung')
-            ->assertSee('>1</strong>');
+            ->assertSee('Skorsing berlangsung<strong>1</strong>', false);
     }
 
     public function test_report_verification_accepts_only_valid_signed_links_and_exposes_no_student_data(): void
