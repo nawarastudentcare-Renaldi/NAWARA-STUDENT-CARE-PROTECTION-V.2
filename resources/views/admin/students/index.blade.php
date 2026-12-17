@@ -9,7 +9,7 @@
 </style></head><body>
 <header><strong>NAWARA</strong><small>STUDENT CARE &amp; PROTECTION</small></header>
 <main><a class="back" href="{{ auth()->user()->role === 'guru_bk' ? route('guru-bk.dashboard') : route('admin.dashboard') }}">← Kembali ke Dashboard</a>
-<div class="heading" style="margin-top:20px"><h1>Manajemen Data Murid</h1>@if(auth()->user()->role === 'admin')<div style="display:flex;gap:9px;flex-wrap:wrap"><a class="button" href="{{ route('admin.students.import') }}">Impor Excel</a><a class="button" href="{{ route('admin.students.create') }}">+ Tambah Murid</a></div>@endif</div>
+<div class="heading" style="margin-top:20px"><h1>Manajemen Data Murid</h1>@if(in_array(auth()->user()->role, ['admin', 'guru_bk'], true))<div style="display:flex;gap:9px;flex-wrap:wrap"><a class="button" href="{{ route('admin.students.import') }}">Impor Excel</a><a class="button" href="{{ route('admin.students.create') }}">+ Tambah Murid</a></div>@endif</div>
 @if(session('success'))<div class="notice" role="status">{{ session('success') }}</div>@endif
 <nav aria-label="Filter status murid" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
 <a class="button" style="background:{{ $status === 'all' ? '#102855' : '#697386' }}" href="{{ route('admin.students.index') }}">Semua</a>
