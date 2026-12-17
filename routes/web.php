@@ -22,6 +22,7 @@ Route::get('/verifikasi/laporan/{hash}', [ReportController::class, 'verify'])->m
 
 Route::view('/', 'public.landing')->name('home');
 Route::view('/tentang', 'public.about')->name('about');
+Route::view('/panduan', 'public.guide')->name('guide');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])
