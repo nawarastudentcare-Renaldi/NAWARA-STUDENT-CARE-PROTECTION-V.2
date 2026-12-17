@@ -12,7 +12,7 @@ class AntiBullyingDeclarationVersion extends Model
     {
         static::updating(function (self $version): void {
             if ($version->getOriginal('status') !== 'draft'
-                && $version->isDirty(['version', 'title', 'items', 'created_by_user_id'])) {
+                && $version->isDirty(['version', 'title', 'items', 'status', 'created_by_user_id', 'published_at'])) {
                 throw new LogicException('Isi deklarasi yang telah diterbitkan tidak dapat diubah.');
             }
         });
