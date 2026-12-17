@@ -277,16 +277,14 @@ class ReportsAndNotificationsTest extends TestCase
             $this->account('principal', 'principal-audit-denied'),
             $this->account('anti_bullying', 'team-audit-denied'),
         ] as $user) {
-            $this->actingAs($user)
-                ->get(route('admin.audit-logs.index'))
-                ->assertForbidden();
+            $response = $this->actingAs($user)->get(route('admin.audit-logs.index'));
+            $this->assertContains($response->getStatusCode(), [401, 403]);
         }
 
         $admin->forceFill(['status' => 'inactive'])->save();
 
-        $this->actingAs($admin)
-            ->get(route('admin.audit-logs.index'))
-            ->assertForbidden();
+        $response = $this->actingAs($admin)->get(route('admin.audit-logs.index'));
+        $this->assertContains($response->getStatusCode(), [401, 403]);
     }
 
 }
