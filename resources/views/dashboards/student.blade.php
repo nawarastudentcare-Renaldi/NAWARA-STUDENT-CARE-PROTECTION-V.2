@@ -7,14 +7,14 @@
         ['label' => 'Ruang Cerita', 'url' => route('student.stories.index')],
         ['label' => 'Konsultasi BK', 'url' => route('student.consultations.index')],
         ['label' => 'Pengaduan Formal', 'url' => route('student.complaints.index')],
-        ['label' => 'Edukasi Anti-Bullying', 'url' => route('student.anti-bullying-education.index')],
+        ['label' => 'Deklarasi Anti-Bullying', 'url' => route('student.anti-bullying-education.index')],
         ['label' => 'Tugas Pembelajaran', 'url' => route('student.suspension-tasks.index')],
     ],
     'modules' => [
         ['title' => 'Ruang Cerita', 'description' => 'Sampaikan cerita kepada Guru BK pilihan Anda, dengan identitas terlihat atau secara anonim.', 'url' => route('student.stories.index')],
         ['title' => 'Konsultasi BK', 'description' => 'Ajukan permohonan konsultasi kepada Guru BK dan pantau tanggapannya.', 'url' => route('student.consultations.index')],
         ['title' => 'Pengaduan Formal', 'description' => 'Laporkan peristiwa dan pantau status serta ringkasan tindak lanjutnya.', 'url' => route('student.complaints.index')],
-        ['title' => 'Edukasi Anti-Bullying', 'description' => 'Pelajari materi, dampak perundungan, tindakan aman, dan ikuti kuis.', 'url' => route('student.anti-bullying-education.index')],
+        ['title' => 'Deklarasi Anti-Bullying', 'description' => 'Nyatakan komitmen menjadi Sahabat Anti-Bullying dan bangun lingkungan sekolah yang aman.', 'url' => route('student.anti-bullying-education.index')],
         ['title' => 'Tugas Pembelajaran', 'description' => 'Akses dan kumpulkan tugas online yang diberikan selama masa skorsing.', 'url' => route('student.suspension-tasks.index')],
     ],
 ])
