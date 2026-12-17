@@ -70,7 +70,127 @@ class StoryIdentityDisclosureRequestController extends Controller
             ->with('success', 'Permohonan pembukaan identitas berhasil dikirim kepada Admin Utama.');
     }
 
-    private function authorizeSchoolAdmin(Request $request): void
+
+    public function index(Request $request): View
+    {
+        $this->authorizeDesignatedAdmin($request);
+
+        $requests = StoryIdentityDisclosureRequest::query()
+            ->with(['requestedBy:id,name,username', 'conversation:id,status,created_at'])
+            ->latest()
+            ->paginate(20);
+
+        return view('admin.stories.identity-requests-index', compact('requests'));
+    }
+
+    public function show(Request $request, StoryIdentityDisclosureRequest $identityRequest): View
+    {
+        $this->authorizeDesignatedAdmin($request);
+
+        $identityRequest->load([
+            'requestedBy:id,name,username',
+            'reviewedBy:id,name,username',
+            'conversation:id,status,is_anonymous,created_at',
+        ]);
+
+        AuditLog::create([
+            'actor_user_id' => $request->user()->id,
+            'event' => 'story.identity_disclosure_request_reviewed_view',
+            'subject_type' => StoryIdentityDisclosureRequest::class,
+            'subject_id' => $identityRequest->id,
+            'old_values' => [],
+            'new_values' => ['status' => $identityRequest->status],
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            'created_at' => now(),
+        ]);
+
+        return view('admin.stories.identity-request-show', compact('identityRequest'));
+    }
+
+    public function document(Request $request, StoryIdentityDisclosureRequest $identityRequest)
+    {
+        $this->authorizeDesignatedAdmin($request);
+
+        abort_unless(Storage::disk('local')->exists($identityRequest->document_path), 404);
+
+        AuditLog::create([
+            'actor_user_id' => $request->user()->id,
+            'event' => 'story.identity_disclosure_document_accessed',
+            'subject_type' => StoryIdentityDisclosureRequest::class,
+            'subject_id' => $identityRequest->id,
+            'old_values' => [],
+            'new_values' => [],
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            'created_at' => now(),
+        ]);
+
+        return Storage::disk('local')->download(
+            $identityRequest->document_path,
+            basename($identityRequest->document_original_name),
+            ['Content-Type' => 'application/pdf', 'X-Content-Type-Options' => 'nosniff']
+        );
+    }
+
+    public function review(Request $request, StoryIdentityDisclosureRequest $identityRequest): RedirectResponse
+    {
+        $this->authorizeDesignatedAdmin($request);
+
+        $data = $request->validate([
+            'decision' => ['required', 'in:approved,rejected,needs_info'],
+            'review_note' => ['required', 'string', 'min:10', 'max:2000'],
+        ]);
+
+        DB::transaction(function () use ($request, $identityRequest, $data) {
+            $setting = StoryIdentitySetting::query()->whereKey(1)->lockForUpdate()->first();
+            abort_unless(
+                $setting && (int) $setting->authorized_admin_user_id === (int) $request->user()->id,
+                403,
+                'Hanya Admin Utama yang dapat memutuskan permohonan.'
+            );
+
+            $locked = StoryIdentityDisclosureRequest::query()->lockForUpdate()->findOrFail($identityRequest->id);
+            abort_unless($locked->status === 'pending', 409, 'Permohonan ini sudah diproses.');
+
+            $locked->forceFill([
+                'status' => $data['decision'],
+                'review_note' => $data['review_note'],
+                'reviewed_by_user_id' => $request->user()->id,
+                'reviewed_at' => now(),
+            ])->save();
+
+            AuditLog::create([
+                'actor_user_id' => $request->user()->id,
+                'event' => 'story.identity_disclosure_request_decided',
+                'subject_type' => StoryIdentityDisclosureRequest::class,
+                'subject_id' => $locked->id,
+                'old_values' => ['status' => 'pending'],
+                'new_values' => ['status' => $locked->status],
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+                'created_at' => now(),
+            ]);
+        });
+
+        return redirect()->route('admin.stories.identity-requests.show', $identityRequest)
+            ->with('success', 'Keputusan permohonan berhasil dicatat.');
+    }
+
+    private function authorizeDesignatedAdmin(Request $request): void
+    {
+        $setting = StoryIdentitySetting::query()->find(1);
+
+        abort_unless(
+            $request->user()?->role === 'admin'
+            && $request->user()?->status === 'approved'
+            && $setting
+            && (int) $setting->authorized_admin_user_id === (int) $request->user()->id,
+            403,
+            'Halaman ini hanya dapat diakses Admin Utama.'
+        );
+    }
+\n    private function authorizeSchoolAdmin(Request $request): void
     {
         abort_unless(
             $request->user()?->role === 'admin'
