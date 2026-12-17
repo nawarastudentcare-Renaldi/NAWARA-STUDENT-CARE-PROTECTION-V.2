@@ -510,21 +510,35 @@ class FormalComplaintController extends Controller
                 403
             );
 
-            $locked = FormalComplaint::query()->lockForUpdate()->findOrFail($complaint->id);
-            abort_unless($locked->status === 'escalated' && $locked->escalated_at !== null, 403);
+            // Lock selected accounts before their profiles, matching the
+            // deactivation flow's User -> StaffProfile order. This prevents a
+            // team member from being disabled between eligibility checks and
+            // the creation of an active case assignment.
+            $selectedUsers = StaffProfile::query()
+                ->whereIn('id', $data['staff_profile_ids'])
+                ->orderBy('user_id')
+                ->pluck('user_id');
+
+            $lockedUsers = User::query()
+                ->whereIn('id', $selectedUsers)
+                ->where('role', UserRole::AntiBullying->value)
+                ->where('status', 'approved')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->pluck('id');
 
             $profiles = StaffProfile::query()
                 ->whereIn('id', $data['staff_profile_ids'])
+                ->whereIn('user_id', $lockedUsers)
+                ->where('employment_status', 'active')
+                ->orderBy('user_id')
                 ->lockForUpdate()
-                ->get()
-                ->filter(fn (StaffProfile $profile) => $profile->employment_status === 'active'
-                    && $profile->user()
-                        ->where('role', UserRole::AntiBullying->value)
-                        ->where('status', 'approved')
-                        ->exists())
-                ->values();
+                ->get();
 
             abort_unless($profiles->count() === count($data['staff_profile_ids']), 422);
+
+            $locked = FormalComplaint::query()->lockForUpdate()->findOrFail($complaint->id);
+            abort_unless($locked->status === 'escalated' && $locked->escalated_at !== null, 403);
 
             $oldIds = $locked->teamAssignments()->whereNull('ended_at')->pluck('staff_profile_id')->all();
             $locked->teamAssignments()->whereNull('ended_at')->update(['ended_at' => now(), 'updated_at' => now()]);
