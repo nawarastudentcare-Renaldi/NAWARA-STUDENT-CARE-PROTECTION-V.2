@@ -133,4 +133,35 @@ class ConsultationTest extends TestCase
             ->assertSee('Pemantauan admin');
     }
 
+    public function test_unapproved_or_inactive_counselor_cannot_open_or_respond_to_consultations(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-inactive-consultation');
+        $consultation = ConsultationRequest::create([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'topic' => 'Dukungan belajar',
+            'details' => 'Saya membutuhkan bantuan mengatur kegiatan belajar.',
+            'status' => 'pending',
+        ]);
+
+        $counselor->forceFill(['status' => 'pending'])->save();
+        $this->actingAs($counselor)->get(route('guru-bk.consultations.index'))->assertUnauthorized();
+        $this->actingAs($counselor)->post(route('guru-bk.consultations.respond', $consultation), [
+            'decision' => 'accepted',
+            'response_note' => 'Permohonan diterima dan akan dijadwalkan.',
+        ])->assertUnauthorized();
+        $this->assertSame('pending', $consultation->fresh()->status);
+
+        $counselor->forceFill(['status' => 'approved'])->save();
+        $counselor->staffProfile->forceFill(['employment_status' => 'inactive'])->save();
+        $this->actingAs($counselor)->get(route('guru-bk.consultations.index'))->assertForbidden();
+        $this->actingAs($counselor)->post(route('guru-bk.consultations.respond', $consultation), [
+            'decision' => 'accepted',
+            'response_note' => 'Permohonan diterima dan akan dijadwalkan.',
+        ])->assertNotFound();
+        $this->assertSame('pending', $consultation->fresh()->status);
+    }
+
+
 }
