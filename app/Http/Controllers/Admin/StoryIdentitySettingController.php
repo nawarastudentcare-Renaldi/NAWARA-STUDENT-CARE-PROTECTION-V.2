@@ -99,4 +99,66 @@ class StoryIdentitySettingController extends Controller
         return redirect()->route('admin.story-identity-settings.edit')
             ->with('success', 'Kode rahasia berhasil disimpan. Simpan kode baru di tempat yang aman.');
     }
+
+    public function transfer(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
+
+        $data = $request->validate([
+            'current_code' => ['required', 'string', 'min:8', 'max:255'],
+            'new_admin_id' => ['required', 'integer', 'exists:users,id'],
+            'reason' => ['required', 'string', 'min:10', 'max:1000'],
+        ]);
+
+        DB::transaction(function () use ($request, $data) {
+            $setting = StoryIdentitySetting::query()->whereKey(1)->lockForUpdate()->firstOrFail();
+
+            abort_unless(
+                (int) $setting->authorized_admin_user_id === (int) $request->user()->id,
+                403,
+                'Hanya Admin berwenang saat ini yang dapat mengalihkan kewenangan.'
+            );
+
+            if (! Hash::check($data['current_code'], (string) $setting->code_hash)) {
+                throw ValidationException::withMessages([
+                    'current_code' => 'Kode rahasia saat ini tidak valid.',
+                ]);
+            }
+
+            $newAdmin = \\App\\Models\\User::query()
+                ->whereKey($data['new_admin_id'])
+                ->where('role', 'admin')
+                ->where('status', 'approved')
+                ->firstOrFail();
+
+            if ((int) $newAdmin->id === (int) $request->user()->id) {
+                throw ValidationException::withMessages([
+                    'new_admin_id' => 'Pilih akun Admin lain sebagai penerima kewenangan.',
+                ]);
+            }
+
+            $previousAdminId = $setting->authorized_admin_user_id;
+            $setting->setAttribute('authorized_admin_user_id', $newAdmin->id);
+            $setting->setAttribute('changed_by_user_id', $request->user()->id);
+            $setting->save();
+
+            AuditLog::create([
+                'actor_user_id' => $request->user()->id,
+                'event' => 'story.identity_authority_transferred',
+                'subject_type' => StoryIdentitySetting::class,
+                'subject_id' => 1,
+                'old_values' => ['authorized_admin_user_id' => $previousAdminId],
+                'new_values' => [
+                    'authorized_admin_user_id' => $newAdmin->id,
+                    'reason' => $data['reason'],
+                ],
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+                'created_at' => now(),
+            ]);
+        });
+
+        return redirect()->route('admin.story-identity-settings.edit')
+            ->with('success', 'Kewenangan Admin berwenang berhasil dialihkan.');
+    }
 }
