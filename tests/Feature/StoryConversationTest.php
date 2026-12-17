@@ -8,6 +8,7 @@ use App\Models\StoryConversation;
 use App\Models\StoryMessage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class StoryConversationTest extends TestCase
@@ -295,8 +296,10 @@ class StoryConversationTest extends TestCase
         ])->assertForbidden();
 
         $admin = $this->user('admin', 'admin-identity');
+        config()->set('story_identity.code_hash', Hash::make('KodeRahasia-Uji-2026'));
         $this->actingAs($admin)->post(route('admin.stories.identity.reveal', $conversation), [
             'reason' => 'Perlu pemeriksaan keselamatan murid.',
+            'secret_code' => 'KodeRahasia-Uji-2026',
         ])->assertOk()->assertSee($student->name);
 
         $this->assertDatabaseHas('story_identity_access_logs', [
@@ -309,6 +312,32 @@ class StoryConversationTest extends TestCase
             'actor_user_id' => $admin->id,
             'subject_id' => $conversation->id,
         ]);
+    }
+
+    public function test_anonymous_identity_reveal_requires_valid_secret_code_and_audits_failed_attempts(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-identity-invalid-code');
+        $admin = $this->user('admin', 'admin-identity-invalid-code');
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+        config()->set('story_identity.code_hash', Hash::make('KodeRahasia-Benar-2026'));
+
+        $this->actingAs($admin)->post(route('admin.stories.identity.reveal', $conversation), [
+            'reason' => 'Pemeriksaan keselamatan yang memerlukan identitas.',
+            'secret_code' => 'KodeRahasia-Salah-2026',
+        ])->assertSessionHasErrors('secret_code');
+
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $admin->id,
+            'event' => 'story.identity_reveal_failed',
+            'subject_id' => $conversation->id,
+        ]);
+        $this->assertDatabaseCount('story_identity_access_logs', 0);
     }
 
     public function test_inactive_admin_cannot_list_or_reveal_anonymous_identity(): void
