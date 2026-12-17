@@ -402,6 +402,13 @@ class AntiBullyingEducationTest extends TestCase
 
         $this->assertDatabaseHas('anti_bullying_declaration_versions', ['version' => '2026.1', 'status' => 'archived']);
         $this->assertDatabaseHas('anti_bullying_declaration_versions', ['version' => '2026.2', 'status' => 'published']);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $admin->id,
+            'event' => 'anti_bullying.declaration_version_archived',
+            'subject_id' => AntiBullyingDeclarationVersion::where('version', '2026.1')->value('id'),
+            'old_values->status' => 'published',
+            'new_values->status' => 'archived',
+        ]);
 
         $this->actingAs($student)->get(route('student.anti-bullying-education.index'))
             ->assertOk()
