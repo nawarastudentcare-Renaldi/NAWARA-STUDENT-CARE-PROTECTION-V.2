@@ -55,7 +55,11 @@ class NawaraPdfReport
             $pageId = 3 + ($index * 2);
             $streamId = $pageId + 1;
             $pageIds[] = $pageId . ' 0 R';
+            $watermark = $confidential ? 'RAHASIA - DOKUMEN INVESTIGASI KASUS' : 'NAWARA - INTERNAL';
+            $watermark = iconv('UTF-8', 'Windows-1252//TRANSLIT', $watermark) ?: '';
+            $watermark = str_replace(["\\\\", '(', ')'], ["\\\\\\\\", '\\(', '\\)'], $watermark);
             $commands = ["q", "0.97 0.96 0.92 rg", "0 0 595 842 re f", "Q",
+                "q", "BT /F1 " . ($confidential ? "27" : "38") . " Tf 0.86 0.84 0.78 rg 0.819 0.574 -0.574 0.819 72 355 Tm (" . $watermark . ") Tj ET Q",
                 "q", "0.06 0.15 0.31 rg", "0 780 595 62 re f", "Q",
                 "q", "0.85 0.70 0.27 rg", "38 774 519 3 re f", "Q"];
             $title = $confidential ? 'LAPORAN INVESTIGASI' : 'LAPORAN RUANG CERITA';
