@@ -102,6 +102,7 @@ class ReportsAndNotificationsTest extends TestCase
         $pdf->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->assertStringStartsWith('%PDF-1.4', $pdf->getContent());
         $this->assertStringContainsString('LAPORAN & REKAPITULASI', $pdf->getContent());
+        $this->assertStringContainsString('DOKUMEN INTERNAL - REKAPITULASI AGREGAT', $pdf->getContent());
         $this->assertStringContainsString('Murid yang menyatakan Deklarasi Anti-Bullying: 1', $pdf->getContent());
         $this->assertStringContainsString('NAWARA - INTERNAL', $pdf->getContent());
     }
