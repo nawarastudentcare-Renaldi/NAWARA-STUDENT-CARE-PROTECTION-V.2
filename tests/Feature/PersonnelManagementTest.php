@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\ConsultationRequest;
+use App\Models\FormalComplaint;
+use App\Models\StoryConversation;
 use App\Models\StaffAssignment;
 use App\Models\StaffPosition;
 use App\Models\User;
