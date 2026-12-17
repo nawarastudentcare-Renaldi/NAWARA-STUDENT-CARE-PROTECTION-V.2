@@ -55,11 +55,18 @@ class ConsultationController extends Controller
             ->firstOrFail();
 
         $consultation = DB::transaction(function () use ($request, $student, $counselor, $data) {
-            // Match staff deactivation lock order and recheck eligibility after locking.
+            // Lock the account first, matching account deactivation and assignment flows.
+            $lockedUser = User::query()
+                ->whereKey($counselor->user_id)
+                ->where('role', 'guru_bk')
+                ->where('status', 'approved')
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $lockedCounselor = StaffProfile::query()
                 ->whereKey($counselor->id)
+                ->where('user_id', $lockedUser->id)
                 ->where('employment_status', 'active')
-                ->whereHas('user', fn ($q) => $q->where('role', 'guru_bk')->where('status', 'approved'))
                 ->lockForUpdate()
                 ->firstOrFail();
 
