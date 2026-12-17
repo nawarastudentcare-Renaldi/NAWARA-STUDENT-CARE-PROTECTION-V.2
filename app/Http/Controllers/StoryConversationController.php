@@ -424,6 +424,12 @@ class StoryConversationController extends Controller
             );
             abort_if($locked->closed_at, 409, 'Percakapan sudah ditutup.');
 
+            $oldValues = [
+                'status' => $locked->status,
+                'closed_at' => $locked->closed_at?->toISOString(),
+                'closing_note_recorded' => filled($locked->closing_note),
+            ];
+
             $locked->forceFill([
                 'status' => 'closed',
                 'closed_at' => now(),
@@ -435,7 +441,7 @@ class StoryConversationController extends Controller
                 'event' => 'story.admin_substitute_closed',
                 'subject_type' => StoryConversation::class,
                 'subject_id' => $locked->id,
-                'old_values' => ['status' => $conversation->status],
+                'old_values' => $oldValues,
                 'new_values' => ['status' => 'closed', 'closing_note_recorded' => filled($locked->closing_note), 'acting_as_substitute' => true],
                 'ip_address' => $request->ip(),
                 'user_agent' => substr((string) $request->userAgent(), 0, 1000),
