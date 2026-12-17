@@ -611,6 +611,40 @@ class AntiBullyingEducationTest extends TestCase
         $this->assertSame('draft', $draft->fresh()->status);
     }
 
+    public function test_active_guru_bk_can_create_and_publish_declaration_version_with_audit_attribution(): void
+    {
+        $bk = $this->user('guru_bk', 'bk-publikasi-deklarasi-sah');
+        $bk->staffProfile()->create(['gender' => 'P', 'employment_status' => 'active']);
+
+        $this->actingAs($bk)->post(route('guru-bk.anti-bullying-education.declaration-version.store'), [
+            'version' => '2027.3',
+            'title' => 'Deklarasi Sahabat Anti-Bullying NAWARA',
+            'items' => [
+                'Menghormati setiap teman tanpa membeda-bedakan.',
+                'Tidak melakukan perundungan dalam bentuk apa pun.',
+                'Mencari bantuan orang dewasa tepercaya saat diperlukan.',
+            ],
+        ])->assertRedirect();
+
+        $draft = AntiBullyingDeclarationVersion::where('version', '2027.3')->firstOrFail();
+        $this->assertSame($bk->id, $draft->created_by_user_id);
+
+        $this->patch(route('guru-bk.anti-bullying-education.declaration-version.publish', $draft))
+            ->assertRedirect();
+
+        $this->assertSame('published', $draft->fresh()->status);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $bk->id,
+            'event' => 'anti_bullying.declaration_version_drafted',
+            'subject_id' => $draft->id,
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $bk->id,
+            'event' => 'anti_bullying.declaration_version_published',
+            'subject_id' => $draft->id,
+        ]);
+    }
+
     public function test_declaration_draft_rejects_invalid_version_and_too_few_commitments(): void
     {
         $admin = $this->user('admin', 'admin-versi-validasi');
