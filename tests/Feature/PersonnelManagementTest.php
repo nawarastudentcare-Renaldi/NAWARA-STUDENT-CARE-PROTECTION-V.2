@@ -36,6 +36,37 @@ class PersonnelManagementTest extends TestCase
             ->get(route('admin.personnel.index'))->assertForbidden();
     }
 
+    public function test_non_admin_roles_cannot_change_personnel_profiles_positions_or_assignments(): void
+    {
+        $counselor = $this->makeUser('guru_bk', 'bk-personnel-write-block');
+        $staff = $this->makeUser('principal', 'principal-personnel-write-block');
+        $position = StaffPosition::create([
+            'name' => 'Jabatan Uji Terbatas',
+            'code' => 'jabatan_uji_terbatas',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($counselor)->patch(route('admin.personnel.profile.update', $staff), [
+            'gender' => 'L',
+            'employment_status' => 'inactive',
+        ])->assertForbidden();
+
+        $this->post(route('admin.personnel.positions.store'), [
+            'name' => 'Jabatan Tidak Sah',
+            'code' => 'jabatan_tidak_sah',
+        ])->assertForbidden();
+
+        $this->post(route('admin.personnel.assignments.store'), [
+            'user_id' => $staff->id,
+            'staff_position_id' => $position->id,
+            'start_date' => '2026-12-17',
+        ])->assertForbidden();
+
+        $this->assertDatabaseMissing('staff_positions', ['code' => 'jabatan_tidak_sah']);
+        $this->assertDatabaseCount('staff_assignments', 0);
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
     public function test_admin_can_update_staff_profile_and_audit_before_and_after_values(): void
     {
         $admin = $this->makeUser('admin', 'admin-profile');
