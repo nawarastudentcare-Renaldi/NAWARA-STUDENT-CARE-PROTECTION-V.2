@@ -1122,4 +1122,20 @@ class StoryConversationTest extends TestCase
     }
 
 
+    public function test_anonymous_exports_require_authentication_and_do_not_create_audit_entries(): void
+    {
+        auth()->logout();
+
+        $this->get(route('admin.stories.anonymous.download'))->assertRedirect();
+        $this->get(route('admin.stories.anonymous.investigation-download'))->assertRedirect();
+
+        $this->assertDatabaseMissing('audit_logs', [
+            'event' => 'story.anonymous_data_exported',
+        ]);
+        $this->assertDatabaseMissing('audit_logs', [
+            'event' => 'story.anonymous_investigation_exported',
+        ]);
+    }
+
+
 }
