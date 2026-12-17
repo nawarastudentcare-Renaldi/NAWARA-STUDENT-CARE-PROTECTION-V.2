@@ -418,21 +418,21 @@ class AntiBullyingEducationTest extends TestCase
         try {
             $published->update(['title' => 'Judul yang Diubah']);
             $this->fail('Versi terbit seharusnya tidak dapat diubah.');
-        } catch (\\LogicException $exception) {
+        } catch (\LogicException $exception) {
             $this->assertSame('Isi deklarasi yang telah diterbitkan tidak dapat diubah.', $exception->getMessage());
         }
 
         try {
             $published->delete();
             $this->fail('Versi terbit seharusnya tidak dapat dihapus.');
-        } catch (\\LogicException $exception) {
+        } catch (\LogicException $exception) {
             $this->assertSame('Versi deklarasi yang telah diterbitkan tidak dapat dihapus.', $exception->getMessage());
         }
 
         try {
             $published->update(['status' => 'draft']);
             $this->fail('Status versi terbit seharusnya tidak dapat dikembalikan menjadi draf.');
-        } catch (\\LogicException $exception) {
+        } catch (\LogicException $exception) {
             $this->assertSame('Isi deklarasi yang telah diterbitkan tidak dapat diubah.', $exception->getMessage());
         }
 
