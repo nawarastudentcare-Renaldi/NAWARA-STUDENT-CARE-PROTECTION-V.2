@@ -230,7 +230,11 @@ class AntiBullyingEducationController extends Controller
 
         $declarations = AntiBullyingDeclaration::query()
             ->with('user.student')
-            ->when($version, fn ($query) => $query->where('declaration_version', $version))
+            ->when(
+                $version,
+                fn ($query) => $query->where('declaration_version', $version),
+                fn ($query) => $query->whereRaw('1 = 0')
+            )
             ->latest('accepted_at')
             ->paginate(25);
 
@@ -249,7 +253,11 @@ class AntiBullyingEducationController extends Controller
         }
 
         $byClass = AntiBullyingDeclaration::query()
-            ->when($version, fn ($query) => $query->where('declaration_version', $version))
+            ->when(
+                $version,
+                fn ($query) => $query->where('declaration_version', $version),
+                fn ($query) => $query->whereRaw('1 = 0')
+            )
             ->selectRaw("COALESCE(class_name, 'Belum ditempatkan') as class_name, COUNT(DISTINCT user_id) as total")
             ->groupBy('class_name')
             ->orderBy('class_name')
