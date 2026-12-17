@@ -125,6 +125,46 @@ class AntiBullyingEducationTest extends TestCase
             ->assertSee('2026.1');
     }
 
+
+    public function test_student_declaration_acceptance_record_cannot_be_modified_or_deleted(): void
+    {
+        $student = $this->user('student', 'murid-deklarasi-immutable-record');
+        $student->student()->create([
+            'nis' => 'NIS-DEKLARASI-IMMUTABLE',
+            'gender' => 'P',
+            'program' => 'regular',
+            'enrollment_status' => 'active',
+        ]);
+
+        $this->actingAs($student)->post(route('student.anti-bullying-education.declaration.accept'), [
+            'commitment' => '1',
+        ])->assertRedirect();
+
+        $record = AntiBullyingDeclaration::where('user_id', $student->id)->firstOrFail();
+        $originalText = $record->declaration_text;
+
+        try {
+            $record->update(['declaration_text' => 'Teks yang dimanipulasi.']);
+            $this->fail('Catatan komitmen seharusnya tidak dapat diubah.');
+        } catch (\\LogicException $exception) {
+            $this->assertSame('Catatan komitmen deklarasi tidak dapat diubah.', $exception->getMessage());
+        }
+
+        $record->refresh();
+
+        try {
+            $record->delete();
+            $this->fail('Catatan komitmen seharusnya tidak dapat dihapus.');
+        } catch (\\LogicException $exception) {
+            $this->assertSame('Catatan komitmen deklarasi tidak dapat dihapus.', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('anti_bullying_declarations', [
+            'id' => $record->id,
+            'declaration_text' => $originalText,
+        ]);
+    }
+
     public function test_inactive_student_cannot_access_education_or_accept_declaration(): void
     {
         $student = $this->user('student', 'murid-alumni-edukasi');
