@@ -7,6 +7,7 @@ use App\Models\StaffProfile;
 use App\Models\StoryConversation;
 use App\Models\StoryMessage;
 use App\Models\StoryIdentityAccessLog;
+use App\Models\StoryIdentitySetting;
 use App\Models\User;
 use App\Support\InAppNotification;
 use Illuminate\Http\RedirectResponse;
@@ -247,7 +248,7 @@ class StoryConversationController extends Controller
             abort(429, 'Batas percobaan pembukaan identitas tercapai. Silakan coba kembali setelah masa pembatasan berakhir.');
         }
 
-        $codeHash = (string) config('story_identity.code_hash');
+        $codeHash = (string) (StoryIdentitySetting::query()->find(1)?->code_hash ?: config('story_identity.code_hash', ''));
         if ($codeHash === '' || ! Hash::check($data['secret_code'], $codeHash)) {
             RateLimiter::hit($limiterKey, 900);
 
