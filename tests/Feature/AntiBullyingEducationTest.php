@@ -126,6 +126,25 @@ class AntiBullyingEducationTest extends TestCase
             ->assertSee('5/5');
     }
 
+    public function test_inactive_student_cannot_access_education_or_submit_quiz(): void
+    {
+        $student = $this->user('student', 'murid-alumni-edukasi');
+        $student->student()->create([
+            'nis' => 'NIS-ALUMNI-EDUKASI',
+            'gender' => 'P',
+            'program' => 'regular',
+            'enrollment_status' => 'alumni',
+        ]);
+
+        $this->actingAs($student)->get(route('student.anti-bullying-education.index'))->assertForbidden();
+        $this->get(route('student.anti-bullying-education.quiz'))->assertForbidden();
+        $this->post(route('student.anti-bullying-education.quiz.submit'), [
+            'answers' => [1 => 2, 2 => 1, 3 => 2, 4 => 2, 5 => 0],
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('anti_bullying_quiz_attempts', 0);
+    }
+
     public function test_incomplete_quiz_submission_is_rejected(): void
     {
         $student = $this->user('student', 'murid-kuis-invalid');
