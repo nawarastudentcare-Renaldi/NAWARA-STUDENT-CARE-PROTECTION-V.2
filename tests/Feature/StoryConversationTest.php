@@ -983,6 +983,17 @@ class StoryConversationTest extends TestCase
         ]);
 
         $reviewUrl = route('admin.stories.identity-requests.review', $identityRequest);
+        $this->actingAs($schoolAdmin)->patch($reviewUrl, [
+            'decision' => 'approved',
+            'review_note' => 'Admin sekolah mencoba memutuskan permohonan.',
+        ])->assertForbidden();
+
+        $this->assertSame('pending', $identityRequest->fresh()->status);
+        $this->assertSame(0, AuditLog::query()
+            ->where('event', 'story.identity_disclosure_request_decided')
+            ->where('subject_id', $identityRequest->id)
+            ->count());
+
         $this->actingAs($adminUtama)->patch($reviewUrl, [
             'decision' => 'approved',
             'review_note' => 'Dokumen dan alasan permohonan telah diperiksa.',
