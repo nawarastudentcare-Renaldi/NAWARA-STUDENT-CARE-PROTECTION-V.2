@@ -58,6 +58,6 @@ footer{border-top:1px solid var(--line);margin-top:30px;padding:18px 0;color:var
 <section class="module"><h3>{{ $module['title'] }}</h3><p>{{ $module['description'] }}</p><a href="{{ $module['url'] }}">Buka Modul →</a></section>
 @endforeach
 </div>
-<footer>NAWARA — Student Care & Protection · SMP Islam Al Azhar 52 Bengkulu</footer>
+<footer>© {{ date('Y') }} NAWARA — Student Care & Protection · SMP Islam Al Azhar 52 Bengkulu<br>Developed by M. Renaldi A.S. · Hak cipta dilindungi.</footer>
 </main></div>
 </body></html>
