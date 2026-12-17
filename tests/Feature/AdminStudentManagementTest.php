@@ -308,6 +308,24 @@ class AdminStudentManagementTest extends TestCase
         ]])->get(route('admin.students.import.credentials'))->assertNotFound();
     }
 
+    public function test_import_preview_accepts_the_full_limit_of_500_student_rows(): void
+    {
+        $admin = $this->makeUser('admin');
+        $this->makeClass('bilingual', 40);
+
+        $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\n";
+        for ($index = 1; $index <= 500; $index++) {
+            $csv .= "Murid {$index};NIS-FULL-LIMIT-{$index};murid_full_limit_{$index};L;;bilingual;VII B;2026/2027\n";
+        }
+
+        $this->actingAs($admin)
+            ->post(route('admin.students.import.preview'), [
+                'file' => UploadedFile::fake()->createWithContent('murid-500.csv', $csv),
+            ])
+            ->assertOk()
+            ->assertViewHas('preview', fn ($preview) => count($preview) === 500);
+    }
+
     public function test_import_preview_rejects_more_than_500_rows(): void
     {
         $admin = $this->makeUser('admin');
