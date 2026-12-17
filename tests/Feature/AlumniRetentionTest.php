@@ -145,7 +145,7 @@ class AlumniRetentionTest extends TestCase
             'end_date' => '2027-06-30',
             'status' => 'active',
         ]);
-        $class = SchoolClass::create([
+        $class = SchoolClass::forceCreate([
             'academic_year_id' => $year->id,
             'name' => 'VII Bilingual A',
             'grade_level' => 'VII',
