@@ -678,4 +678,75 @@ class AdminStudentManagementTest extends TestCase
     }
 
 
+
+    public function test_guru_bk_can_update_student_personal_data_with_audit_without_changing_account_permissions(): void
+    {
+        $bk = $this->makeUser('guru_bk');
+        $studentUser = $this->makeUser('student');
+        $studentUser->forceFill(['username' => 'akun_tetap'])->save();
+        $student = $studentUser->student()->create([
+            'nis' => 'NIS-BK-EDIT-OLD',
+            'gender' => 'L',
+            'date_of_birth' => '2013-01-10',
+            'program' => 'bilingual',
+            'enrollment_status' => 'active',
+        ]);
+
+        $this->actingAs($bk)
+            ->get(route('admin.students.edit', $student))
+            ->assertOk()
+            ->assertSee('Edit Data Pribadi Murid');
+
+        $this->put(route('admin.students.update', $student), [
+            'name' => 'Nama Setelah Diperbarui',
+            'nis' => 'NIS-BK-EDIT-NEW',
+            'gender' => 'P',
+            'date_of_birth' => '2013-02-12',
+            'role' => 'admin',
+            'status' => 'inactive',
+            'program' => 'regular',
+            'username' => 'username_baru',
+        ])->assertRedirect(route('admin.students.index'));
+
+        $student->refresh();
+        $studentUser->refresh();
+
+        $this->assertSame('Nama Setelah Diperbarui', $studentUser->name);
+        $this->assertSame('akun_tetap', $studentUser->username);
+        $this->assertSame('student', $studentUser->role);
+        $this->assertSame('approved', $studentUser->status);
+        $this->assertSame('NIS-BK-EDIT-NEW', $student->nis);
+        $this->assertSame('P', $student->gender);
+        $this->assertSame('bilingual', $student->program);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $bk->id,
+            'event' => 'student.profile_updated',
+            'subject_type' => Student::class,
+            'subject_id' => $student->id,
+        ]);
+    }
+
+    public function test_student_cannot_edit_student_management_profile(): void
+    {
+        $studentUser = $this->makeUser('student');
+        $student = $studentUser->student()->create([
+            'nis' => 'NIS-SELF-EDIT',
+            'gender' => 'L',
+            'program' => 'regular',
+            'enrollment_status' => 'active',
+        ]);
+
+        $this->actingAs($studentUser)
+            ->get(route('admin.students.edit', $student))
+            ->assertForbidden();
+
+        $this->put(route('admin.students.update', $student), [
+            'name' => 'Perubahan Tidak Sah',
+            'nis' => 'NIS-SELF-EDIT',
+            'gender' => 'L',
+        ])->assertForbidden();
+
+        $this->assertSame('Pengguna Uji', $studentUser->fresh()->name);
+    }
+
 }
