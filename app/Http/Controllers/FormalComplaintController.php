@@ -465,13 +465,25 @@ class FormalComplaintController extends Controller
             403
         );
 
-        return view('principal.complaints.index', [
-            'complaints' => FormalComplaint::query()
-                ->where('status', 'escalated')
-                ->with('student.user', 'assignee', 'teamAssignments.staffProfile.user')
-                ->latest('escalated_at')
-                ->paginate(15),
+        $complaints = FormalComplaint::query()
+            ->where('status', 'escalated')
+            ->with('student.user', 'assignee', 'teamAssignments.staffProfile.user')
+            ->latest('escalated_at')
+            ->paginate(15);
+
+        AuditLog::create([
+            'actor_user_id' => $request->user()->id,
+            'event' => 'complaint.principal_monitoring_viewed',
+            'subject_type' => FormalComplaint::class,
+            'subject_id' => null,
+            'old_values' => [],
+            'new_values' => ['page' => $complaints->currentPage(), 'per_page' => $complaints->perPage(), 'total_records' => $complaints->total()],
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            'created_at' => now(),
         ]);
+
+        return view('principal.complaints.index', compact('complaints'));
     }
 
     public function principalAssignTeam(Request $request, FormalComplaint $complaint): RedirectResponse
@@ -563,16 +575,28 @@ class FormalComplaintController extends Controller
             403
         );
 
-        return view('anti-bullying.complaints.index', [
-            'complaints' => FormalComplaint::query()
-                ->whereHas('teamAssignments', fn ($q) => $q
-                    ->where('staff_profile_id', $profile->id)
-                    ->whereNull('ended_at'))
-                ->where('status', 'escalated')
-                ->with('student.user', 'assignee', 'teamAssignments')
-                ->latest('escalated_at')
-                ->paginate(15),
+        $complaints = FormalComplaint::query()
+            ->whereHas('teamAssignments', fn ($q) => $q
+                ->where('staff_profile_id', $profile->id)
+                ->whereNull('ended_at'))
+            ->where('status', 'escalated')
+            ->with('student.user', 'assignee', 'teamAssignments')
+            ->latest('escalated_at')
+            ->paginate(15);
+
+        AuditLog::create([
+            'actor_user_id' => $request->user()->id,
+            'event' => 'complaint.anti_bullying_assigned_inbox_viewed',
+            'subject_type' => FormalComplaint::class,
+            'subject_id' => null,
+            'old_values' => [],
+            'new_values' => ['page' => $complaints->currentPage(), 'per_page' => $complaints->perPage(), 'total_records' => $complaints->total()],
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            'created_at' => now(),
         ]);
+
+        return view('anti-bullying.complaints.index', compact('complaints'));
     }
 
     private function audit(Request $request, FormalComplaint $complaint, string $event, ?array $old, ?array $new): void
