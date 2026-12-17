@@ -908,15 +908,21 @@ class StoryConversationTest extends TestCase
 
         $anonymousExport = $this->actingAs($admin)->get(route('admin.stories.anonymous.download'));
         $anonymousExport->assertOk()->assertHeader('content-type', 'application/pdf');
+        $anonymousContent = $anonymousExport->getContent();
         $this->assertStringContainsString(
             'Identitas murid dan ID akun tidak disertakan.',
-            $anonymousExport->getContent()
+            $anonymousContent
         );
+        $this->assertStringNotContainsString($student->name, $anonymousContent);
+        $this->assertStringNotContainsString($student->username, $anonymousContent);
+        $this->assertStringNotContainsString($student->email, $anonymousContent);
+        $this->assertStringNotContainsString('NIS-CERITA-01', $anonymousContent);
 
         $investigationExport = $this->actingAs($admin)->get(route('admin.stories.anonymous.investigation-download'));
         $investigationExport->assertOk()->assertHeader('content-type', 'application/pdf');
         $investigationContent = $investigationExport->getContent();
         $this->assertStringContainsString($student->name, $investigationContent);
+        $this->assertStringContainsString($student->username, $investigationContent);
         $this->assertStringContainsString('NIS-CERITA-01', $investigationContent);
         $this->assertStringContainsString('Pesan uji investigasi rahasia.', $investigationContent);
 
