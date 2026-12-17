@@ -722,5 +722,30 @@ class StoryConversationTest extends TestCase
         $this->assertDatabaseCount('story_messages', 0);
     }
 
+    public function test_admin_can_substitute_when_assigned_account_is_no_longer_a_counselor(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-substitute-role-change');
+        $admin = $this->user('admin', 'admin-substitute-role-change');
+        $counselor->forceFill(['role' => 'admin'])->save();
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.stories.substitute-reply', $conversation), [
+            'message' => 'Admin mengambil alih karena akun petugas bukan lagi Guru BK.',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('story_messages', [
+            'story_conversation_id' => $conversation->id,
+            'sender_user_id' => $admin->id,
+            'message' => 'Admin mengambil alih karena akun petugas bukan lagi Guru BK.',
+        ]);
+    }
+
+
 
 }
