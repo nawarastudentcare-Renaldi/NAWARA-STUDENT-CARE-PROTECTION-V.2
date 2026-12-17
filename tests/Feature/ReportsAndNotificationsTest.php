@@ -55,7 +55,7 @@ class ReportsAndNotificationsTest extends TestCase
         $student = $this->account('student', 'student-report-declaration-version');
 
         AntiBullyingDeclarationVersion::create([
-            'version' => '2026.1',
+            'version' => '2098.1',
             'title' => 'Deklarasi Lama',
             'items' => ['Menghargai setiap teman.', 'Menolak perundungan.', 'Mencari bantuan dengan aman.'],
             'status' => 'archived',
@@ -63,7 +63,7 @@ class ReportsAndNotificationsTest extends TestCase
             'published_at' => now()->subMonth(),
         ]);
         AntiBullyingDeclarationVersion::create([
-            'version' => '2027.1',
+            'version' => '2099.1',
             'title' => 'Deklarasi Aktif',
             'items' => ['Menghargai setiap teman.', 'Menolak perundungan.', 'Mencari bantuan dengan aman.'],
             'status' => 'published',
@@ -73,14 +73,14 @@ class ReportsAndNotificationsTest extends TestCase
 
         AntiBullyingDeclaration::create([
             'user_id' => $student->id,
-            'declaration_version' => '2026.1',
+            'declaration_version' => '2098.1',
             'declaration_text' => 'Deklarasi lama.',
             'class_name' => 'VII-A',
             'accepted_at' => now()->subMonth(),
         ]);
         AntiBullyingDeclaration::create([
             'user_id' => $student->id,
-            'declaration_version' => '2027.1',
+            'declaration_version' => '2099.1',
             'declaration_text' => 'Deklarasi aktif.',
             'class_name' => 'VII-A',
             'accepted_at' => now(),
