@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\ConsultationRequest;
 use App\Models\FormalComplaint;
+use App\Models\StoryConversation;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -203,15 +205,27 @@ class StaffAccountController extends Controller
             // remain assigned to them. Cases must first be resolved or
             // escalated through the approved workflow; Admin does not reassign.
             if ($newStatus === 'inactive' && $lockedUser->role === UserRole::GuruBK->value) {
+                $staffProfileId = $lockedUser->staffProfile()->value('id');
+
                 $hasOpenComplaints = FormalComplaint::query()
                     ->where('assigned_to_user_id', $lockedUser->id)
                     ->whereIn('status', ['submitted', 'in_review', 'waiting_student'])
                     ->exists();
 
+                $hasPendingConsultations = $staffProfileId && ConsultationRequest::query()
+                    ->where('counselor_staff_profile_id', $staffProfileId)
+                    ->where('status', 'pending')
+                    ->exists();
+
+                $hasOpenStories = $staffProfileId && StoryConversation::query()
+                    ->where('counselor_staff_profile_id', $staffProfileId)
+                    ->whereNull('closed_at')
+                    ->exists();
+
                 abort_unless(
-                    ! $hasOpenComplaints,
+                    ! ($hasOpenComplaints || $hasPendingConsultations || $hasOpenStories),
                     422,
-                    'Akun Guru BK belum dapat dinonaktifkan karena masih memiliki pengaduan aktif. Selesaikan atau eskalasikan seluruh kasus melalui alur resmi terlebih dahulu.'
+                    'Akun Guru BK belum dapat dinonaktifkan karena masih memiliki pengaduan, konsultasi, atau Ruang Cerita yang aktif. Selesaikan atau eskalasikan seluruh penanganan melalui alur resmi terlebih dahulu.'
                 );
             }
 
