@@ -119,7 +119,9 @@ class StoryConversationController extends Controller
         $student = $request->user()->student;
         abort_unless($student && $student->enrollment_status === 'active' && $conversation->student_id === $student->id, 404);
 
-        $conversation->load(['counselor.user', 'messages.sender']);
+        // Message views use sender_user_id for labels; avoid loading sender accounts,
+        // which would unnecessarily expose anonymous student identities in memory.
+        $conversation->load(['counselor.user', 'messages']);
         return view('student.stories.show', compact('conversation'));
     }
 
@@ -205,7 +207,9 @@ class StoryConversationController extends Controller
     {
         abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
 
-        $conversation->load(['counselor.user', 'messages.sender']);
+        // Message views use sender_user_id for labels; avoid loading sender accounts,
+        // which would unnecessarily expose anonymous student identities in memory.
+        $conversation->load(['counselor.user', 'messages']);
         if (! $conversation->is_anonymous) {
             $conversation->load('student.user');
         }
