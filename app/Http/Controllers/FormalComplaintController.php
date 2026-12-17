@@ -245,8 +245,17 @@ class FormalComplaintController extends Controller
             'read_only_monitoring' => $isAdminReadOnly,
         ]);
 
+        $complaint->load('student.user', 'teamAssignments.staffProfile.user');
+
+        // Unassigned Admin monitoring is read-only and must not expose the
+        // private student-handler conversation history.
+        $complaint->setRelation(
+            'messages',
+            $isAdminReadOnly ? collect() : $complaint->messages()->with('sender')->get()
+        );
+
         return view('guru-bk.complaints.show', [
-            'complaint' => $complaint->load('student.user', 'teamAssignments.staffProfile.user', 'messages.sender'),
+            'complaint' => $complaint,
             'isAdminReadOnly' => $isAdminReadOnly,
         ]);
     }
