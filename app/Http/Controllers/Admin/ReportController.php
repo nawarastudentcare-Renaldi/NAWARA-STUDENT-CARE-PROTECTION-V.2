@@ -92,17 +92,46 @@ class ReportController extends Controller
     }
 
 
-    public function print(Request $request): View
+    public function print(Request $request)
     {
         $this->authorizeReportAccess($request);
         $filters = $this->filters($request);
         $summary = $this->summary($filters);
-
         $issuedAt = now();
         $reportHash = hash('sha256', json_encode(['filters' => $filters, 'summary' => $summary, 'issued_at' => $issuedAt->toIso8601String()], JSON_THROW_ON_ERROR));
         $verificationUrl = URL::signedRoute('reports.verify', ['hash' => $reportHash, 'date_from' => $filters['date_from'] ?? null, 'date_to' => $filters['date_to'] ?? null, 'issued_at' => $issuedAt->timestamp]);
         $reportNumber = 'NWR-' . strtoupper(substr($reportHash, 0, 12));
-        return view('admin.reports.print', compact('filters', 'summary', 'verificationUrl', 'reportNumber', 'issuedAt'));
+        $lines = [
+            'Nomor dokumen: ' . $reportNumber,
+            'Periode laporan: ' . ($filters['date_from'] ?? 'Semua tanggal') . ' s.d. ' . ($filters['date_to'] ?? 'Semua tanggal'),
+            'Tanggal diterbitkan: ' . $issuedAt->format('d-m-Y H:i:s'),
+            '', 'RINGKASAN UTAMA',
+            'Pengaduan formal: ' . $summary['complaint_total'],
+            'Konsultasi BK: ' . $summary['consultation_total'],
+            'Ruang Cerita (jumlah percakapan): ' . $summary['story_total'],
+            'Murid yang menyatakan Deklarasi Anti-Bullying: ' . $summary['declaration_participants'],
+            'Skorsing yang sedang berlangsung: ' . $summary['active_suspensions'],
+            'Catatan pelanggaran aktif pada periode: ' . $summary['violation_records'],
+            'Total poin pelanggaran aktif pada periode: ' . $summary['active_violation_points'],
+            '', 'RINCIAN STATUS PENGADUAN FORMAL',
+        ];
+        foreach ($summary['complaint_statuses'] as $status => $total) { $lines[] = str_replace('_', ' ', ucfirst($status)) . ': ' . $total; }
+        $lines[] = ''; $lines[] = 'RINCIAN STATUS KONSULTASI BK';
+        foreach ($summary['consultation_statuses'] as $status => $total) { $lines[] = ucfirst($status) . ': ' . $total; }
+        $lines[] = ''; $lines[] = 'RINCIAN STATUS RUANG CERITA';
+        foreach ($summary['story_statuses'] as $status => $total) { $lines[] = str_replace('_', ' ', ucfirst($status)) . ': ' . $total; }
+        $lines[] = '';
+        $lines[] = 'CATATAN PRIVASI: Dokumen ini hanya berisi rekapitulasi agregat. Identitas murid, isi cerita, uraian kasus, bukti, dan catatan internal tidak disertakan.';
+        $lines[] = ''; $lines[] = 'VERIFIKASI DOKUMEN';
+        $lines[] = 'Periksa keaslian dokumen melalui tautan verifikasi resmi NAWARA:';
+        $lines[] = $verificationUrl;
+        $lines[] = 'Sidik jari dokumen: ' . $reportHash;
+        return response(\\App\\Support\\NawaraPdfReport::render($lines, false, 'LAPORAN & REKAPITULASI'), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="nawara-laporan-rekapitulasi-' . $issuedAt->format('Ymd-His') . '.pdf"',
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate', 'Pragma' => 'no-cache', 'Expires' => '0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function verify(Request $request, string $hash): View
