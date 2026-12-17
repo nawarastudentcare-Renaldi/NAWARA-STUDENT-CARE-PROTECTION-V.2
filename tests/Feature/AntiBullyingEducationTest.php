@@ -695,4 +695,38 @@ class AntiBullyingEducationTest extends TestCase
     }
 
 
+
+    public function test_replacing_a_lesson_poster_removes_the_old_public_file_after_success(): void
+    {
+        Storage::fake('public');
+        $admin = $this->user('admin', 'admin-poster-replacement');
+        $oldPath = 'anti-bullying-lessons/old-poster.png';
+        Storage::disk('public')->put($oldPath, 'old poster bytes');
+
+        $lesson = AntiBullyingLesson::create([
+            'title' => 'Materi Poster Lama',
+            'category' => 'dasar',
+            'target_grade' => 'all',
+            'content' => 'Materi pengujian penggantian poster lama dengan poster baru.',
+            'status' => 'published',
+            'created_by_user_id' => $admin->id,
+            'image_path' => $oldPath,
+        ]);
+
+        $this->actingAs($admin)->put(route('admin.anti-bullying-education.update', $lesson), [
+            'title' => 'Materi Poster Baru',
+            'category' => 'dasar',
+            'target_grade' => 'all',
+            'content' => 'Materi pengujian penggantian poster lama dengan poster baru.',
+            'image' => UploadedFile::fake()->image('poster-baru.png', 32, 32),
+        ])->assertRedirect();
+
+        $lesson->refresh();
+        $this->assertNotSame($oldPath, $lesson->image_path);
+        Storage::disk('public')->assertMissing($oldPath);
+        Storage::disk('public')->assertExists($lesson->image_path);
+        $this->assertSame('draft', $lesson->status);
+    }
+
+
 }
