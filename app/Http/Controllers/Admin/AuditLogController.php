@@ -13,6 +13,17 @@ class AuditLogController extends Controller
     {
         abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
 
+        $authorizedAdminId = \\App\\Models\\StoryIdentitySetting::query()
+            ->whereKey(1)
+            ->value('authorized_admin_user_id');
+
+        abort_unless(
+            $authorizedAdminId !== null
+            && (int) $authorizedAdminId === (int) $request->user()->id,
+            403,
+            'Riwayat audit lengkap hanya dapat diakses Admin Utama yang ditunjuk.'
+        );
+
         $filters = $request->validate([
             'event' => ['nullable', 'string', 'max:120'],
             'actor_user_id' => ['nullable', 'integer', 'exists:users,id'],
