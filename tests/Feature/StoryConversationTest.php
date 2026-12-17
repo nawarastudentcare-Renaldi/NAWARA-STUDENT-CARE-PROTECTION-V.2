@@ -906,17 +906,19 @@ class StoryConversationTest extends TestCase
             'changed_by_user_id' => $admin->id,
         ]);
 
-        $this->actingAs($admin)->get(route('admin.stories.anonymous.download'))
-            ->assertOk()
-            ->assertHeader('content-type', 'text/csv; charset=UTF-8')
-            ->assertStreamedContentContains('Identitas murid dan ID akun tidak disertakan.');
+        $anonymousExport = $this->actingAs($admin)->get(route('admin.stories.anonymous.download'));
+        $anonymousExport->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        $this->assertStringContainsString(
+            'Identitas murid dan ID akun tidak disertakan.',
+            $anonymousExport->streamedContent()
+        );
 
-        $this->actingAs($admin)->get(route('admin.stories.anonymous.investigation-download'))
-            ->assertOk()
-            ->assertHeader('content-type', 'text/csv; charset=UTF-8')
-            ->assertStreamedContentContains($student->name)
-            ->assertStreamedContentContains('NIS-CERITA-01')
-            ->assertStreamedContentContains('Pesan uji investigasi rahasia.');
+        $investigationExport = $this->actingAs($admin)->get(route('admin.stories.anonymous.investigation-download'));
+        $investigationExport->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        $investigationContent = $investigationExport->streamedContent();
+        $this->assertStringContainsString($student->name, $investigationContent);
+        $this->assertStringContainsString('NIS-CERITA-01', $investigationContent);
+        $this->assertStringContainsString('Pesan uji investigasi rahasia.', $investigationContent);
 
         $this->assertDatabaseHas('audit_logs', [
             'actor_user_id' => $admin->id,
