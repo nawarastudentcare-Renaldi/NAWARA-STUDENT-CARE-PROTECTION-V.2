@@ -277,6 +277,35 @@ class AdminStudentManagementTest extends TestCase
             ->assertOk()
             ->assertSee('murid_csv01')
             ->assertSee('Kata Sandi Awal');
+
+        $this->get(route('admin.students.import.credentials'))->assertNotFound();
+    }
+
+    public function test_import_preview_and_credentials_are_bound_to_the_staff_account_that_created_them(): void
+    {
+        $admin = $this->makeUser('admin');
+        $otherBk = $this->makeUser('guru_bk');
+        $this->makeClass('bilingual', 40);
+
+        $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\\n"
+            . "Murid Rahasia;NIS-SESSION-01;murid_session01;L;;bilingual;VII B;2026/2027\\n";
+
+        $this->actingAs($admin)
+            ->post(route('admin.students.import.preview'), [
+                'file' => UploadedFile::fake()->createWithContent('murid.csv', $csv),
+            ])->assertOk();
+
+        $this->actingAs($otherBk)
+            ->post(route('admin.students.import.confirm'))
+            ->assertRedirect(route('admin.students.import'));
+
+        $this->assertDatabaseMissing('students', ['nis' => 'NIS-SESSION-01']);
+
+        $this->withSession(['student_import_credentials' => [
+            'user_id' => $admin->id,
+            'created_at' => now()->timestamp,
+            'items' => [['name' => 'Murid Rahasia', 'nis' => 'NIS-SESSION-01', 'username' => 'murid_session01', 'password' => encrypt('secret')]],
+        ]])->get(route('admin.students.import.credentials'))->assertNotFound();
     }
 
     public function test_import_preview_rejects_duplicate_nis_inside_file(): void
