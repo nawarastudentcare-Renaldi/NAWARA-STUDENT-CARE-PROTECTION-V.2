@@ -67,7 +67,7 @@ class NawaraPdfReport
         $value = iconv('UTF-8', 'Windows-1252//TRANSLIT', $value) ?: '';
         // Strip control bytes before inserting user-authored text into the PDF stream.
         $value = preg_replace('/[\\x00-\\x1F\\x7F]/', ' ', $value) ?? '';
-        $value = str_replace(["\\\\", '(', ')'], ["\\\\\\\\", '\\\\(', '\\\\)'], $value);
+        $value = str_replace(["\\", '(', ')', "\r", "\n"], ["\\\\", '\(', '\)', '', ' '], $value);
         return "BT /F1 {$size} Tf {$color} rg {$x} {$y} Td ({$value}) Tj ET";
     }
 }
