@@ -6,6 +6,7 @@ use App\Models\StudentViolation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -43,6 +44,27 @@ class ReportsAndNotificationsTest extends TestCase
         $csv = $export->streamedContent();
         $this->assertStringContainsString('Catatan privasi', $csv);
         $this->assertStringNotContainsString('description', $csv);
+    }
+
+    public function test_report_verification_accepts_only_valid_signed_links_and_exposes_no_student_data(): void
+    {
+        $hash = str_repeat('a', 64);
+        $url = URL::signedRoute('reports.verify', [
+            'hash' => $hash,
+            'date_from' => '2026-01-01',
+            'date_to' => '2026-01-31',
+            'issued_at' => now()->timestamp,
+        ]);
+
+        $this->get($url)
+            ->assertOk()
+            ->assertSee('TAUTAN VERIFIKASI SAH')
+            ->assertSee('NWR-' . strtoupper(substr($hash, 0, 12)))
+            ->assertSee($hash)
+            ->assertDontSee('Identitas murid');
+
+        $tampered = str_replace($hash, str_repeat('b', 64), $url);
+        $this->get($tampered)->assertForbidden();
     }
 
     public function test_non_admin_cannot_open_global_report(): void
@@ -179,7 +201,9 @@ class ReportsAndNotificationsTest extends TestCase
             ->assertSee('Guru Bimbingan dan Konseling II')
             ->assertSee('Kepala Sekolah')
             ->assertSee('System Developer: M. Renaldi A.S.')
-            ->assertSee('Hak cipta dilindungi.');
+            ->assertSee('Hak cipta dilindungi.')
+            ->assertSee('VERIFIKASI DOKUMEN')
+            ->assertSee('qrcode.min.js');
 
         $bk = $this->account('guru_bk', 'bk-print-report');
         $bk->staffProfile()->create(['employment_status' => 'active']);
