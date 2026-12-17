@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class StoryIdentitySettingController extends Controller
@@ -44,19 +45,19 @@ class StoryIdentitySettingController extends Controller
             'new_code' => ['required', 'string', 'min:12', 'max:255', 'confirmed'],
         ]);
 
-        $setting = StoryIdentitySetting::query()->find(1);
-        $currentHash = (string) ($setting?->code_hash ?: config('story_identity.code_hash', ''));
-
-        if ($currentHash !== '' && (
-            empty($data['current_code']) || ! Hash::check($data['current_code'], $currentHash)
-        )) {
-            return back()->withErrors([
-                'current_code' => 'Kode rahasia saat ini tidak valid.',
-            ])->withInput($request->except(['current_code', 'new_code', 'new_code_confirmation']));
-        }
-
         DB::transaction(function () use ($request, $data) {
             $locked = StoryIdentitySetting::query()->whereKey(1)->lockForUpdate()->first();
+            $currentHash = (string) ($locked?->code_hash ?: config('story_identity.code_hash', ''));
+
+            if ($currentHash !== '' && (
+                empty($data['current_code']) || ! Hash::check($data['current_code'], $currentHash)
+            )) {
+                throw ValidationException::withMessages([
+                    'current_code' => 'Kode rahasia saat ini tidak valid.',
+                ]);
+            }
+
+            $oldConfigured = $currentHash !== '';
 
             if (! $locked) {
                 $locked = new StoryIdentitySetting();
@@ -72,7 +73,7 @@ class StoryIdentitySettingController extends Controller
                 'event' => 'story.identity_code_initialized_or_changed',
                 'subject_type' => StoryIdentitySetting::class,
                 'subject_id' => 1,
-                'old_values' => ['code_configured' => true],
+                'old_values' => ['code_configured' => $oldConfigured],
                 'new_values' => ['code_configured' => true],
                 'ip_address' => $request->ip(),
                 'user_agent' => substr((string) $request->userAgent(), 0, 1000),
