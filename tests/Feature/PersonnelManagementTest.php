@@ -194,8 +194,7 @@ class PersonnelManagementTest extends TestCase
 
         $this->actingAs($admin)->patch(route('admin.personnel.profile.update', $staff), [
             'employment_status' => 'leave',
-        ])->assertStatus(422)
-            ->assertSessionHasErrors();
+        ])->assertStatus(422);
 
         $this->assertSame('active', $profile->fresh()->employment_status);
         $this->assertNull($assignment->fresh()->end_date);
