@@ -81,6 +81,42 @@ class FormalComplaintTest extends TestCase
         $this->assertSame($second->id, FormalComplaint::query()->latest('id')->firstOrFail()->assigned_to_user_id);
     }
 
+    public function test_complaint_allocator_counts_only_open_cases_and_uses_stable_tie_breaking(): void
+    {
+        $student = $this->student('murid-alokasi-beban');
+        $first = $this->staff('guru_bk', 'bk-alokasi-a');
+        $second = $this->staff('guru_bk', 'bk-alokasi-b');
+
+        foreach ([
+            [$first, 'submitted', 2],
+            [$second, 'in_review', 1],
+            [$second, 'resolved', 5],
+            [$first, 'escalated', 4],
+        ] as [$counselor, $status, $count]) {
+            for ($i = 0; $i < $count; $i++) {
+                FormalComplaint::create([
+                    'student_id' => $student->student->id,
+                    'assigned_to_user_id' => $counselor->id,
+                    'reference_number' => 'NWR-ALLOC-'.$counselor->id.'-'.$status.'-'.$i,
+                    'category' => 'lainnya',
+                    'title' => 'Kasus pengujian alokasi',
+                    'description' => 'Data pengujian pembagian beban kasus Guru BK.',
+                    'status' => $status,
+                    'assigned_at' => now(),
+                ]);
+            }
+        }
+
+        $newStudent = $this->student('murid-alokasi-baru');
+        $this->actingAs($newStudent)->post(route('student.complaints.store'), [
+            'category' => 'perundungan_verbal',
+            'title' => 'Pengaduan baru untuk alokasi',
+            'description' => 'Sistem harus menghitung kasus aktif dan mengabaikan kasus selesai atau eskalasi.',
+        ])->assertRedirect(route('student.complaints.index'));
+
+        $this->assertSame($second->id, FormalComplaint::query()->latest('id')->firstOrFail()->assigned_to_user_id);
+    }
+
     public function test_new_formal_complaint_is_not_assigned_to_an_inactive_counselor_account(): void
     {
         $student = $this->student('murid-bk-akun-nonaktif');
