@@ -468,6 +468,18 @@ class FormalComplaintTest extends TestCase
             'retention_expires_at' => now()->subDay(),
         ]);
 
+        DB::table('audit_logs')->insert([
+            'actor_user_id' => $student->id,
+            'event' => 'complaint.submitted',
+            'subject_type' => FormalComplaint::class,
+            'subject_id' => $expiredCase->id,
+            'old_values' => json_encode(['status' => 'draft'], JSON_THROW_ON_ERROR),
+            'new_values' => json_encode(['status' => 'submitted'], JSON_THROW_ON_ERROR),
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'retention-test-agent',
+            'created_at' => now()->subDays(31),
+        ]);
+
         DB::table('notifications')->insert([
             'id' => (string) Str::uuid(),
             'type' => 'formal_complaint_retention_reminder',
