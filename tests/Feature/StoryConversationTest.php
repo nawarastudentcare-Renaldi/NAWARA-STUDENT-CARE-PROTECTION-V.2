@@ -307,7 +307,12 @@ class StoryConversationTest extends TestCase
         ])->assertForbidden();
 
         $admin = $this->user('admin', 'admin-identity');
-        config()->set('story_identity.code_hash', Hash::make('KodeRahasia-Uji-2026'));
+        StoryIdentitySetting::query()->forceCreate([
+            'id' => 1,
+            'code_hash' => Hash::make('KodeRahasia-Uji-2026'),
+            'authorized_admin_user_id' => $admin->id,
+            'changed_by_user_id' => $admin->id,
+        ]);
         $this->actingAs($admin)->post(route('admin.stories.identity.reveal', $conversation), [
             'reason' => 'Perlu pemeriksaan keselamatan murid.',
             'secret_code' => 'KodeRahasia-Uji-2026',
@@ -336,7 +341,12 @@ class StoryConversationTest extends TestCase
             'is_anonymous' => true,
             'status' => 'waiting_response',
         ]);
-        config()->set('story_identity.code_hash', Hash::make('KodeRahasia-Benar-2026'));
+        StoryIdentitySetting::query()->forceCreate([
+            'id' => 1,
+            'code_hash' => Hash::make('KodeRahasia-Benar-2026'),
+            'authorized_admin_user_id' => $admin->id,
+            'changed_by_user_id' => $admin->id,
+        ]);
 
         $this->actingAs($admin)->post(route('admin.stories.identity.reveal', $conversation), [
             'reason' => 'Pemeriksaan keselamatan yang memerlukan identitas.',
@@ -587,6 +597,7 @@ class StoryConversationTest extends TestCase
         StoryIdentitySetting::query()->forceCreate([
             'id' => 1,
             'code_hash' => Hash::make('KodeBaru-HasilRotasi-2026'),
+            'authorized_admin_user_id' => $admin->id,
             'changed_by_user_id' => $admin->id,
         ]);
 
