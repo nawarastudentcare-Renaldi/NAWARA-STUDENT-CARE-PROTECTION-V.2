@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Kasus Eskalasi | NAWARA</title>
     <style>
-        :root{--navy:#102855;--gold:#D9B64F;--ivory:#F8F7F1;--ink:#263247;--muted:#697386;--line:#e7e9ef;--white:#fff;--red:#9f3030}
+        :root{--navy:#14243a;--gold:#c6a45b;--ivory:#f7f5ee;--ink:#263445;--muted:#687586;--line:#e4e1d8;--white:#fff;--red:#963c35}
         *{box-sizing:border-box}body{margin:0;background:var(--ivory);color:var(--ink);font-family:Arial,sans-serif}
         .topbar{background:var(--navy);color:#fff;padding:17px 24px;border-bottom:4px solid var(--gold);display:flex;justify-content:space-between;align-items:center;gap:14px}
         .brand{font-size:21px;font-weight:800;letter-spacing:2px}.tagline{font-size:11px;color:#e7dfc7;margin-top:4px;letter-spacing:.5px}
@@ -14,17 +14,17 @@
         .intro{background:var(--navy);color:#fff;padding:23px 25px;border-radius:12px;border-bottom:4px solid var(--gold)}
         .intro h1{font-size:23px;margin:0 0 8px}.intro p{margin:0;color:#e7dfc7;font-size:13px;line-height:1.6}
         .notice{background:#fff;border:1px solid var(--line);border-left:4px solid var(--gold);padding:12px 15px;border-radius:8px;margin:16px 0;font-size:13px}
-        .error{border-left-color:var(--red);color:var(--red)}.case{background:var(--white);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:11px;padding:20px;margin:16px 0;box-shadow:0 3px 12px #1028550a}
+        .error{border-left-color:var(--red);color:var(--red)}.case{background:var(--white);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:11px;padding:20px;margin:16px 0;box-shadow:0 3px 12px #14243a0a}
         .case-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.case h2{color:var(--navy);font-size:17px;margin:0 0 14px}
-        .tag{background:#f3f0e5;color:#6f591b;border-radius:20px;padding:6px 10px;font-size:11px;font-weight:bold}
+        .tag{background:#fbf5e8;color:#72591d;border-radius:20px;padding:6px 10px;font-size:11px;font-weight:bold}
         .details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 18px}
-        .detail{background:#fafbfc;border:1px solid var(--line);padding:12px;border-radius:8px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+        .detail{background:#faf9f5;border:1px solid var(--line);padding:12px;border-radius:8px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
         .detail strong{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.7px;margin-bottom:3px}
-        h3{color:var(--navy);font-size:14px;margin:19px 0 10px}.assignment{border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0;font-size:13px;line-height:1.6}
+        h3{color:var(--navy);font-size:14px;margin:19px 0 10px}.assignment{border:1px solid var(--line);border-radius:8px;padding:13px;margin:8px 0;font-size:13px;line-height:1.6;background:#faf9f5}
         .assignment strong{color:var(--navy)}.muted{color:var(--muted)}
         .evidence{display:inline-block;color:var(--navy);font-weight:bold;font-size:12px;text-decoration:none;margin:2px 0 8px}
         form{border-top:1px solid var(--line);margin-top:17px;padding-top:16px}label{display:block;color:var(--navy);font-size:12px;font-weight:bold;margin-bottom:7px}
-        select{width:100%;max-width:560px;min-height:112px;border:1px solid #cbd2df;border-radius:7px;padding:9px;background:#fff;color:var(--ink);font:13px Arial}
+        select{width:100%;max-width:620px;min-height:130px;border:1px solid #cbd2df;border-radius:7px;padding:10px;background:#fff;color:var(--ink);font:13px Arial}
         .hint{font-size:11px;color:var(--muted);margin:7px 0 12px}
         button{background:var(--navy);color:#fff;border:0;border-bottom:3px solid var(--gold);border-radius:7px;padding:11px 17px;font-weight:bold;cursor:pointer}
         .empty{background:#fff;border:1px dashed #cbd2df;border-radius:10px;padding:25px;text-align:center;color:var(--muted);margin-top:18px}
@@ -66,6 +66,10 @@
                 <a class="evidence" href="{{ route('principal.complaints.evidence',$c) }}">Unduh bukti privat →</a>
             @endif
 
+            <section class="detail" style="margin:14px 0;background:#edf3f8"><strong>Isi pengaduan</strong><div style="white-space:pre-wrap">{{ $c->description }}</div></section>
+            @if($c->public_summary)
+                <section class="detail" style="margin:14px 0;background:#edf3f8"><strong>Ringkasan tindak lanjut untuk murid</strong><div style="white-space:pre-wrap">{{ $c->public_summary }}</div></section>
+            @endif
             <h3>Perkembangan Tim Anti-Bullying</h3>
             @forelse($c->teamAssignments->whereNull('ended_at') as $assignment)
                 <div class="assignment">
@@ -84,12 +88,12 @@
                         <option value="{{ $p->id }}">{{ $p->user->name }}</option>
                     @endforeach
                 </select>
-                <p class="hint">Pilih satu atau beberapa petugas aktif. Gunakan Ctrl (komputer) atau pilihan multi-select pada perangkat Anda.</p>
+                <p class="hint">Pilih satu atau beberapa petugas aktif untuk menangani kasus ini. Penugasan yang disimpan menjadi dasar akses Tim Anti-Bullying terhadap kasus.</p>
                 <button type="submit">Simpan Penugasan Tim</button>
             </form>
         </article>
     @empty
-        <div class="empty">Tidak ada kasus yang sedang menunggu tindak lanjut Kepala Sekolah.</div>
+        <div class="empty">Tidak ada kasus yang sedang menunggu tindak lanjut Kepala Sekolah. Kasus yang ditampilkan di halaman ini hanya kasus yang telah dieskalasikan melalui alur resmi.</div>
     @endforelse
 
     <div class="pagination">{{ $complaints->links() }}</div>
