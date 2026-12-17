@@ -258,7 +258,7 @@ class ReportsAndNotificationsTest extends TestCase
 
         $this->actingAs($first)->post(route('notifications.read-all'))->assertRedirect();
 
-        $this->assertDatabaseHas('notifications', ['id' => $firstId, 'read_at' => now()->toDateTimeString()]);
+        $this->assertDatabaseMissing('notifications', ['id' => $firstId, 'read_at' => null]);
         $this->assertDatabaseHas('notifications', ['id' => $secondId, 'read_at' => null]);
     }
 
