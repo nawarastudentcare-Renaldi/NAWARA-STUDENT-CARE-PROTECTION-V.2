@@ -542,6 +542,22 @@ class FormalComplaintTest extends TestCase
         $this->actingAs($member)->get(route('anti-bullying.complaints.index'))->assertUnauthorized();
     }
 
+    public function test_principal_and_anti_bullying_case_lists_enforce_exact_roles(): void
+    {
+        $adminWithProfile = $this->staff('admin', 'admin-with-staff-profile-case-list');
+        $principal = $this->user('principal', 'principal-case-list-role');
+        $teamMember = $this->staff('anti_bullying', 'team-case-list-role');
+
+        $this->actingAs($adminWithProfile)->get(route('principal.complaints.index'))->assertForbidden();
+        $this->actingAs($adminWithProfile)->get(route('anti-bullying.complaints.index'))->assertForbidden();
+
+        $this->actingAs($principal)->get(route('anti-bullying.complaints.index'))->assertForbidden();
+        $this->actingAs($teamMember)->get(route('principal.complaints.index'))->assertForbidden();
+
+        $this->actingAs($principal)->get(route('principal.complaints.index'))->assertOk();
+        $this->actingAs($teamMember)->get(route('anti-bullying.complaints.index'))->assertOk();
+    }
+
     public function test_admin_can_open_and_export_complaints_assigned_to_another_handler(): void
     {
         $student = $this->student('student-private-case');
