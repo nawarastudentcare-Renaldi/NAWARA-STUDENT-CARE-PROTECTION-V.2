@@ -167,6 +167,22 @@ class StoryConversationController extends Controller
             }
         });
 
+        AuditLog::create([
+            'actor_user_id' => $request->user()->id,
+            'event' => 'story.admin_inbox_viewed',
+            'subject_type' => StoryConversation::class,
+            'subject_id' => null,
+            'old_values' => [],
+            'new_values' => [
+                'page' => $conversations->currentPage(),
+                'per_page' => $conversations->perPage(),
+                'total_records' => $conversations->total(),
+            ],
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            'created_at' => now(),
+        ]);
+
         return view('admin.stories.anonymous-index', compact('conversations'));
     }
 
@@ -271,6 +287,19 @@ class StoryConversationController extends Controller
         if (! $conversation->is_anonymous) {
             $conversation->load('student.user');
         }
+
+        AuditLog::create([
+            'actor_user_id' => $request->user()->id,
+            'event' => 'story.counselor_viewed',
+            'subject_type' => StoryConversation::class,
+            'subject_id' => $conversation->id,
+            'old_values' => [],
+            'new_values' => ['is_anonymous' => (bool) $conversation->is_anonymous],
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            'created_at' => now(),
+        ]);
+
         return view('guru-bk.stories.show', compact('conversation'));
     }
 
