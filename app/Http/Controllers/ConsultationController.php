@@ -103,11 +103,11 @@ class ConsultationController extends Controller
                 'old_values' => [],
                 'new_values' => [
                     'counselor_staff_profile_id' => $lockedCounselor->id,
-                    'topic' => $consultation->topic,
+                    'topic_recorded' => true,
                     'status' => 'pending',
                 ],
                 'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 1000),
                 'created_at' => now(),
             ]);
 
