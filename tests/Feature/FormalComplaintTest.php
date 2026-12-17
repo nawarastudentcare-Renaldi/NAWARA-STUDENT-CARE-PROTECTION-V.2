@@ -207,6 +207,48 @@ class FormalComplaintTest extends TestCase
         ]);
     }
 
+    public function test_principal_cannot_assign_inactive_anti_bullying_member_or_end_existing_assignment(): void
+    {
+        $student = $this->student('murid-tim-nonaktif');
+        $counselor = $this->staff('guru_bk', 'bk-tim-nonaktif');
+        $activeMember = $this->staff('anti_bullying', 'tim-aktif-existing');
+        $inactiveMember = $this->staff('anti_bullying', 'tim-nonaktif-target');
+        $inactiveMember->staffProfile->forceFill(['employment_status' => 'inactive'])->save();
+
+        $complaint = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $counselor->id,
+            'reference_number' => 'NWR-TEST-TEAM-INACTIVE',
+            'category' => 'lainnya',
+            'title' => 'Kasus tim nonaktif',
+            'description' => 'Penetapan anggota tim harus memeriksa status aktif petugas.',
+            'status' => 'escalated',
+            'escalated_at' => now(),
+            'escalation_note' => 'Kasus memerlukan pendampingan lanjutan.',
+        ]);
+
+        $existingAssignment = $complaint->teamAssignments()->create([
+            'staff_profile_id' => $activeMember->staffProfile->id,
+            'assigned_by_user_id' => $this->user('principal', 'kepsek-tim-nonaktif-seed')->id,
+            'assigned_at' => now(),
+        ]);
+        $principal = $this->user('principal', 'kepsek-tim-nonaktif-test');
+
+        $this->actingAs($principal)->post(route('principal.complaints.team.assign', $complaint), [
+            'staff_profile_ids' => [$inactiveMember->staffProfile->id],
+        ])->assertStatus(422);
+
+        $this->assertNull($existingAssignment->fresh()->ended_at);
+        $this->assertDatabaseMissing('formal_complaint_team_assignments', [
+            'formal_complaint_id' => $complaint->id,
+            'staff_profile_id' => $inactiveMember->staffProfile->id,
+        ]);
+        $this->assertDatabaseMissing('audit_logs', [
+            'event' => 'complaint.anti_bullying_team_changed',
+            'subject_id' => $complaint->id,
+        ]);
+    }
+
     public function test_anti_bullying_member_sees_only_cases_assigned_to_them(): void
     {
         $student = $this->student();
