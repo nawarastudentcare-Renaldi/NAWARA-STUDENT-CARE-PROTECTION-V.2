@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class RoleDashboardAndProfileTest extends TestCase
@@ -64,6 +66,34 @@ class RoleDashboardAndProfileTest extends TestCase
             ->assertOk()
             ->assertSee('Pendaftaran Murid Menunggu: 1')
             ->assertSee('Pendaftaran Menunggu (1)');
+    }
+
+
+    public function test_dashboard_shows_unread_notification_count_for_signed_in_role(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-unread-badge');
+
+        DB::table('notifications')->insert([
+            'id' => (string) Str::uuid(),
+            'type' => 'nawara.system',
+            'notifiable_type' => User::class,
+            'notifiable_id' => $admin->id,
+            'data' => json_encode([
+                'title' => 'Pemberitahuan',
+                'message' => 'Ada pembaruan.',
+                'url' => '/notifikasi',
+                'event' => 'test.notification',
+            ]),
+            'read_at' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('notification-count')
+            ->assertSee('>1</span>', false);
     }
 
     public function test_user_can_only_see_their_own_profile_information(): void
