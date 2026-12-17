@@ -747,5 +747,33 @@ class StoryConversationTest extends TestCase
     }
 
 
+    public function test_admin_can_open_visible_story_and_see_substitute_controls_when_assigned_account_changes_role(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-substitute-visible-story');
+        $admin = $this->user('admin', 'admin-substitute-visible-story');
+        $counselor->forceFill(['role' => 'admin'])->save();
+
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => false,
+            'status' => 'waiting_response',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.stories.anonymous.index'))
+            ->assertOk()
+            ->assertSee('Identitas terlihat')
+            ->assertSee(route('admin.stories.show', $conversation));
+
+        $this->actingAs($admin)
+            ->get(route('admin.stories.show', $conversation))
+            ->assertOk()
+            ->assertSee('Kirim Balasan sebagai Admin Pengganti')
+            ->assertSee('Tutup Percakapan sebagai Admin Pengganti');
+    }
+
+
 
 }
