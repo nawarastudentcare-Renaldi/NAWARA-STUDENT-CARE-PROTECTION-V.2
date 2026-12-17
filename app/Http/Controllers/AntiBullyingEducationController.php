@@ -55,15 +55,17 @@ class AntiBullyingEducationController extends Controller
         $imagePath = $request->file('image')?->store('anti-bullying-lessons', 'public');
 
         try {
-            $lesson = AntiBullyingLesson::create($data + [
-                'status' => 'draft',
-                'created_by_user_id' => $request->user()->id,
-                'image_path' => $imagePath,
-            ]);
-            $this->audit($request, $lesson, 'anti_bullying.lesson_created', [], [
-                'title' => $lesson->title, 'category' => $lesson->category,
-                'status' => $lesson->status, 'has_image' => $imagePath !== null,
-            ]);
+            DB::transaction(function () use ($request, $data, $imagePath): void {
+                $lesson = AntiBullyingLesson::create($data + [
+                    'status' => 'draft',
+                    'created_by_user_id' => $request->user()->id,
+                    'image_path' => $imagePath,
+                ]);
+                $this->audit($request, $lesson, 'anti_bullying.lesson_created', [], [
+                    'title' => $lesson->title, 'category' => $lesson->category,
+                    'status' => $lesson->status, 'has_image' => $imagePath !== null,
+                ]);
+            });
         } catch (\Throwable $exception) {
             if ($imagePath) Storage::disk('public')->delete($imagePath);
             throw $exception;
@@ -87,17 +89,19 @@ class AntiBullyingEducationController extends Controller
         $contentChanged = array_key_exists('content', $data) && $data['content'] !== $lesson->content;
 
         try {
-            $lesson->fill($data);
-            // Every content edit returns the lesson to draft for review before republication.
-            $lesson->status = 'draft';
-            if ($newImagePath) $lesson->image_path = $newImagePath;
-            $lesson->updated_by_user_id = $request->user()->id;
-            $lesson->save();
-            $this->audit($request, $lesson, 'anti_bullying.lesson_updated', $old,
-                $lesson->only(['title', 'category', 'target_grade', 'status']) + [
-                    'content_changed' => $contentChanged,
-                    'image_changed' => $newImagePath !== null,
-                ]);
+            DB::transaction(function () use ($request, $lesson, $data, $newImagePath, $old, $contentChanged): void {
+                $lesson->fill($data);
+                // Every content edit returns the lesson to draft for review before republication.
+                $lesson->status = 'draft';
+                if ($newImagePath) $lesson->image_path = $newImagePath;
+                $lesson->updated_by_user_id = $request->user()->id;
+                $lesson->save();
+                $this->audit($request, $lesson, 'anti_bullying.lesson_updated', $old,
+                    $lesson->only(['title', 'category', 'target_grade', 'status']) + [
+                        'content_changed' => $contentChanged,
+                        'image_changed' => $newImagePath !== null,
+                    ]);
+            });
         } catch (\Throwable $exception) {
             if ($newImagePath) Storage::disk('public')->delete($newImagePath);
             throw $exception;
