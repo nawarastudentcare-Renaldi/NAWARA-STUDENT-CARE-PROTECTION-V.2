@@ -116,8 +116,17 @@ class StoryConversationController extends Controller
         $data = $request->validate(['message' => ['required', 'string', 'min:1', 'max:10000']]);
 
         DB::transaction(function () use ($request, $conversation, $data) {
+            $actor = User::query()->with('student')->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless(
+                $actor->role === 'student'
+                && $actor->status === 'approved'
+                && $actor->student
+                && $actor->student->enrollment_status === 'active',
+                403
+            );
+
             $locked = StoryConversation::query()->lockForUpdate()->findOrFail($conversation->id);
-            abort_unless($locked->student_id === $request->user()->student?->id, 404);
+            abort_unless($locked->student_id === $actor->student->id, 404);
             abort_if($locked->closed_at, 403, 'Percakapan ini sudah ditutup.');
 
             StoryMessage::query()->forceCreate([
