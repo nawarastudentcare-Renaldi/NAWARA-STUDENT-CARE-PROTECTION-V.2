@@ -15,4 +15,9 @@ class StoryIdentitySetting extends Model
     {
         return $this->belongsTo(User::class, 'changed_by_user_id');
     }
+
+    public function authorizedAdmin(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'authorized_admin_user_id');
+    }
 }
