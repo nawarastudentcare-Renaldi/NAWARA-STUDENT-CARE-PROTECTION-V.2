@@ -44,7 +44,7 @@ class InAppNotification
             'data' => json_encode([
                 'title' => $title,
                 'message' => $message,
-                'url' => $url,
+                'url' => self::isSafeInternalUrl($url) ? $url : '/notifikasi',
                 'event' => $event,
             ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
             'read_at' => null,
