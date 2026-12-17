@@ -202,26 +202,29 @@ class StaffAccountController extends Controller
             $oldStatus = $lockedUser->status;
             $newStatus = $oldStatus === 'approved' ? 'inactive' : 'approved';
 
-            // Do not deactivate a counselor while active formal complaints
-            // remain assigned to them. Cases must first be resolved or
-            // escalated through the approved workflow; Admin does not reassign.
-            if ($newStatus === 'inactive' && $lockedUser->role === UserRole::GuruBK->value) {
+            // Do not deactivate staff while they still own active case work.
+            if ($newStatus === 'inactive') {
                 $staffProfileId = $lockedUser->staffProfile()->value('id');
 
-                $hasOpenComplaints = FormalComplaint::query()
-                    ->where('assigned_to_user_id', $lockedUser->id)
-                    ->whereIn('status', ['submitted', 'in_review', 'waiting_student'])
-                    ->exists();
+                $hasOpenComplaints = $lockedUser->role === UserRole::GuruBK->value
+                    && FormalComplaint::query()
+                        ->where('assigned_to_user_id', $lockedUser->id)
+                        ->whereIn('status', ['submitted', 'in_review', 'waiting_student'])
+                        ->exists();
 
-                $hasPendingConsultations = $staffProfileId && ConsultationRequest::query()
-                    ->where('counselor_staff_profile_id', $staffProfileId)
-                    ->where('status', 'pending')
-                    ->exists();
+                $hasPendingConsultations = $lockedUser->role === UserRole::GuruBK->value
+                    && $staffProfileId
+                    && ConsultationRequest::query()
+                        ->where('counselor_staff_profile_id', $staffProfileId)
+                        ->where('status', 'pending')
+                        ->exists();
 
-                $hasOpenStories = $staffProfileId && StoryConversation::query()
-                    ->where('counselor_staff_profile_id', $staffProfileId)
-                    ->whereNull('closed_at')
-                    ->exists();
+                $hasOpenStories = $lockedUser->role === UserRole::GuruBK->value
+                    && $staffProfileId
+                    && StoryConversation::query()
+                        ->where('counselor_staff_profile_id', $staffProfileId)
+                        ->whereNull('closed_at')
+                        ->exists();
 
                 $hasActiveTeamAssignments = $lockedUser->role === UserRole::AntiBullying->value
                     && $staffProfileId
