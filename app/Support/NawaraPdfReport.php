@@ -29,7 +29,7 @@ class NawaraPdfReport
                 "q", "0.85 0.70 0.27 rg", "0 766 595 4 re f", "Q"];
             $title = $confidential ? 'LAPORAN INVESTIGASI RAHASIA' : 'LAPORAN RUANG CERITA ANONIM';
             $commands[] = self::text($title, 38, 811, 15, '1 1 1');
-            $commands[] = self::text($confidential ? 'RAHASIA - KHUSUS ADMIN UTAMA' : 'IDENTITAS MURID TIDAK DICANTUMKAN', 38, 789, 9, '1 0.86 0.35');
+            $commands[] = self::text($confidential ? 'RAHASIA - DOKUMEN INVESTIGASI KASUS' : 'IDENTITAS MURID TIDAK DICANTUMKAN', 38, 789, 9, '1 0.86 0.35');
 
             $y = 740;
             foreach ($chunk as $line) {
