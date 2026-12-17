@@ -96,6 +96,10 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::middleware('role:admin')->group(function () {
         Route::get('/admin/audit-logs', [AuditLogController::class, 'index'])->name('admin.audit-logs.index');
         Route::get('/admin/pengaturan/kode-identitas-anonim', [StoryIdentitySettingController::class, 'edit'])->name('admin.story-identity-settings.edit');
+        Route::get('/admin/permohonan-identitas-anonim', [StoryIdentityDisclosureRequestController::class, 'index'])->name('admin.stories.identity-requests.index');
+        Route::get('/admin/permohonan-identitas-anonim/{identityRequest}', [StoryIdentityDisclosureRequestController::class, 'show'])->whereNumber('identityRequest')->name('admin.stories.identity-requests.show');
+        Route::get('/admin/permohonan-identitas-anonim/{identityRequest}/dokumen', [StoryIdentityDisclosureRequestController::class, 'document'])->whereNumber('identityRequest')->name('admin.stories.identity-requests.document');
+        Route::patch('/admin/permohonan-identitas-anonim/{identityRequest}', [StoryIdentityDisclosureRequestController::class, 'review'])->whereNumber('identityRequest')->name('admin.stories.identity-requests.review');
         Route::put('/admin/pengaturan/kode-identitas-anonim', [StoryIdentitySettingController::class, 'update'])->name('admin.story-identity-settings.update');
         Route::get('/admin/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'adminIndex'])->name('admin.anti-bullying-education.index');
         Route::get('/admin/edukasi-anti-bullying/hasil-deklarasi', [AntiBullyingEducationController::class, 'declarationResults'])->name('admin.anti-bullying-education.declaration-results');
