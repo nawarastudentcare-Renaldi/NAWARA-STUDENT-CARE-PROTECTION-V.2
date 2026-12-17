@@ -152,6 +152,7 @@ class AntiBullyingEducationTest extends TestCase
     public function test_guru_bk_can_manage_anti_bullying_lessons_and_view_quiz_results(): void
     {
         $bk = $this->user('guru_bk', 'bk-edukasi-manager');
+        $bk->staffProfile()->create(['gender' => 'L', 'employment_status' => 'active']);
 
         $this->actingAs($bk)->get(route('guru-bk.anti-bullying-education.index'))
             ->assertOk()
@@ -191,6 +192,46 @@ class AntiBullyingEducationTest extends TestCase
             'subject_id' => $lesson->id,
         ]);
     }
+    public function test_guru_bk_without_active_staff_profile_cannot_manage_education_or_view_quiz_results(): void
+    {
+        $bkWithoutProfile = $this->user('guru_bk', 'bk-edukasi-no-profile');
+        $bkInactive = $this->user('guru_bk', 'bk-edukasi-inactive');
+        $bkInactive->staffProfile()->create(['gender' => 'L', 'employment_status' => 'leave']);
+        $admin = $this->user('admin', 'admin-edukasi-access');
+        $lesson = AntiBullyingLesson::create([
+            'title' => 'Materi Uji Akses',
+            'category' => 'dasar',
+            'target_grade' => 'all',
+            'content' => 'Materi pengujian hak akses pengelolaan edukasi anti-bullying.',
+            'status' => 'draft',
+            'created_by_user_id' => $admin->id,
+        ]);
+
+        foreach ([$bkWithoutProfile, $bkInactive] as $bk) {
+            $this->actingAs($bk)->get(route('guru-bk.anti-bullying-education.index'))->assertForbidden();
+            $this->get(route('guru-bk.anti-bullying-education.create'))->assertForbidden();
+            $this->get(route('guru-bk.anti-bullying-education.edit', $lesson))->assertForbidden();
+            $this->post(route('guru-bk.anti-bullying-education.store'), [
+                'title' => 'Materi Tidak Sah',
+                'category' => 'dasar',
+                'target_grade' => 'all',
+                'content' => 'Materi ini tidak boleh dibuat oleh Guru BK yang tidak aktif.',
+            ])->assertForbidden();
+            $this->put(route('guru-bk.anti-bullying-education.update', $lesson), [
+                'title' => 'Materi Diubah Tanpa Izin',
+                'category' => 'dasar',
+                'target_grade' => 'all',
+                'content' => 'Materi ini tidak boleh diubah oleh Guru BK yang tidak aktif.',
+            ])->assertForbidden();
+            $this->patch(route('guru-bk.anti-bullying-education.status', $lesson))->assertForbidden();
+            $this->get(route('guru-bk.anti-bullying-education.quiz-results'))->assertForbidden();
+        }
+
+        $this->assertDatabaseMissing('anti_bullying_lessons', ['title' => 'Materi Tidak Sah']);
+        $this->assertSame('Materi Uji Akses', $lesson->fresh()->title);
+        $this->assertSame('draft', $lesson->fresh()->status);
+    }
+
     public function test_assessment_average_uses_latest_attempt_per_student(): void
     {
         $student = $this->user('student', 'murid-latest-score');
