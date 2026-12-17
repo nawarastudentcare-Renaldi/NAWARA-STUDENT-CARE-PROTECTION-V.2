@@ -1052,7 +1052,7 @@ class StoryConversationTest extends TestCase
         $response->assertOk()
             ->assertHeader('content-type', 'application/pdf')
             ->assertHeader('x-content-type-options', 'nosniff')
-            ->assertHeader('cache-control', 'private, no-store, no-cache, must-revalidate')
+            ->assertHeader('cache-control', 'must-revalidate, no-cache, no-store, private')
             ->assertHeader('pragma', 'no-cache')
             ->assertHeader('expires', '0');
 
