@@ -126,7 +126,7 @@ class ReportController extends Controller
         $lines[] = 'Periksa keaslian dokumen melalui tautan verifikasi resmi NAWARA:';
         $lines[] = $verificationUrl;
         $lines[] = 'Sidik jari dokumen: ' . $reportHash;
-        return response(\\App\\Support\\NawaraPdfReport::render($lines, false, 'LAPORAN & REKAPITULASI'), 200, [
+        return response(\App\Support\NawaraPdfReport::render($lines, false, 'LAPORAN & REKAPITULASI'), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="nawara-laporan-rekapitulasi-' . $issuedAt->format('Ymd-His') . '.pdf"',
             'Cache-Control' => 'private, no-store, no-cache, must-revalidate', 'Pragma' => 'no-cache', 'Expires' => '0',
