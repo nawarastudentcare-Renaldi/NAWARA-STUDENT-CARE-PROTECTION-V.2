@@ -32,6 +32,51 @@
         <p class="muted">Total catatan deklarasi: {{ $declarationCount }}. Data digunakan untuk pemantauan partisipasi, bukan pemeringkatan murid.</p>
         <p><a class="btn" href="{{ route($isAdmin ? 'admin.anti-bullying-education.declaration-results' : 'guru-bk.anti-bullying-education.declaration-results') }}">Lihat Rekap Deklarasi</a></p>
     </section>
+    <section class="reference">
+        <h2>Versi Deklarasi Aktif</h2>
+        @if($activeVersion)
+            <p><strong>{{ $activeVersion->title }}</strong> · Versi {{ $activeVersion->version }} · Diterbitkan {{ $activeVersion->published_at?->format('d/m/Y H:i') }}</p>
+            <ol>@foreach($activeVersion->items as $item)<li>{{ $item }}</li>@endforeach</ol>
+        @else
+            <p>Belum ada deklarasi yang diterbitkan. Buat draf lalu terbitkan untuk mulai ditampilkan kepada murid.</p>
+        @endif
+        <h3>Buat Draf Versi Baru</h3>
+        <p class="muted">Versi yang sudah diterbitkan tidak dapat diedit. Penerbitan versi baru akan mengarsipkan versi aktif sebelumnya dan meminta murid menyatakan komitmen kembali.</p>
+        <form method="POST" action="{{ route($isAdmin ? 'admin.anti-bullying-education.declaration-version.store' : 'guru-bk.anti-bullying-education.declaration-version.store') }}">
+            @csrf
+            <p><label>Nomor versi<br><input name="version" required maxlength="30" pattern="[0-9]{4}\.[0-9]+" placeholder="2026.2" style="padding:9px;width:100%;max-width:240px"></label></p>
+            <p><label>Judul deklarasi<br><input name="title" required maxlength="180" value="Deklarasi Sahabat Anti-Bullying NAWARA" style="padding:9px;width:100%"></label></p>
+            @php($defaultItems = [
+                'Menghormati dan menghargai setiap teman tanpa membeda-bedakan.',
+                'Tidak melakukan perundungan, baik secara fisik, verbal, sosial, maupun digital.',
+                'Tidak ikut menertawakan, mendukung, atau menyebarkan tindakan perundungan.',
+                'Berani peduli dan membantu teman yang mengalami perundungan dengan cara yang aman.',
+                'Melaporkan tindakan perundungan kepada Guru BK atau pihak sekolah.',
+                'Menjaga lingkungan sekolah agar aman, nyaman, dan penuh persaudaraan.'
+            ])
+            @foreach($defaultItems as $index => $item)
+                <p><label>Komitmen {{ $index + 1 }}<br><textarea name="items[]" required minlength="10" maxlength="500" rows="2" style="padding:9px;width:100%">{{ $item }}</textarea></label></p>
+            @endforeach
+            <button type="submit">Simpan sebagai Draf</button>
+        </form>
+        @if($draftVersions->isNotEmpty())
+            <h3>Draf Menunggu Penerbitan</h3>
+            @foreach($draftVersions as $draft)
+                <div class="item">
+                    <strong>{{ $draft->title }} · {{ $draft->version }}</strong>
+                    <ol>@foreach($draft->items as $item)<li>{{ $item }}</li>@endforeach</ol>
+                    <form method="POST" action="{{ route($isAdmin ? 'admin.anti-bullying-education.declaration-version.publish' : 'guru-bk.anti-bullying-education.declaration-version.publish', $draft) }}" onsubmit="return confirm('Terbitkan versi ini? Versi aktif sebelumnya akan diarsipkan.');">
+                        @csrf @method('PATCH')
+                        <button type="submit">Terbitkan Versi Ini</button>
+                    </form>
+                </div>
+            @endforeach
+        @endif
+        <h3>Riwayat Versi</h3>
+        @foreach($versionHistory as $history)
+            <p class="muted">{{ $history->version }} · {{ $history->title }} · {{ $history->status === 'published' ? 'Aktif' : ($history->status === 'archived' ? 'Diarsipkan' : 'Draf') }}</p>
+        @endforeach
+    </section>
     <h2>Materi Pendukung Sekolah</h2>
     @forelse($lessons as $lesson)
         <article class="item">
