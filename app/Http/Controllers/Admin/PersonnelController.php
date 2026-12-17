@@ -68,6 +68,18 @@ class PersonnelController extends Controller
                 );
             }
 
+            if ($data['employment_status'] !== 'active') {
+                $hasActiveAssignments = $profile->assignments()
+                    ->whereNull('end_date')
+                    ->exists();
+
+                abort_unless(
+                    ! $hasActiveAssignments,
+                    422,
+                    'Akhiri seluruh penugasan aktif sebelum mengubah status kepegawaian menjadi nonaktif, cuti, atau pensiun.'
+                );
+            }
+
             $old = [
                 'gender' => $profile->gender,
                 'join_date' => $profile->join_date?->toDateString(),
