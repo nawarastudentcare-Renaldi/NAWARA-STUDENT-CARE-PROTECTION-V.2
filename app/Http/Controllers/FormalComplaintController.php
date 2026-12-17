@@ -163,13 +163,22 @@ class FormalComplaintController extends Controller
         ]);
 
         $message = DB::transaction(function () use ($request, $complaint, $student, $data) {
+            // Recheck account and enrollment under lock so a deactivated student
+            // cannot submit a reply through a request racing with deactivation.
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->status === 'approved', 403);
+
+            $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
+            abort_unless($lockedStudent->user_id === $actor->id
+                && $lockedStudent->enrollment_status === 'active', 403);
+
             $locked = FormalComplaint::query()->lockForUpdate()->findOrFail($complaint->id);
-            abort_unless($locked->student_id === $student->id, 404);
+            abort_unless($locked->student_id === $lockedStudent->id, 404);
             abort_unless($locked->status === 'waiting_student', 409, 'Petugas belum meminta informasi tambahan atau pengaduan sudah diproses.');
 
             $created = FormalComplaintMessage::create([
                 'formal_complaint_id' => $locked->id,
-                'sender_user_id' => $request->user()->id,
+                'sender_user_id' => $actor->id,
                 'message' => trim($data['message']),
             ]);
 
