@@ -62,4 +62,84 @@ class AlumniRetentionTest extends TestCase
         $this->assertSame(1, AuditLog::where('event', 'student.alumni_archived')->count());
         $this->assertDatabaseHas('students', ['id' => $student->id, 'user_id' => $user->id]);
     }
+
+    public function test_archiving_alumni_preserves_class_discipline_suspension_and_complaint_history(): void
+    {
+        [$user, $student] = $this->makeAlumni('preserved', now()->subMinute()->toDateTimeString());
+        $staff = User::forceCreate([
+            'name' => 'Petugas Arsip',
+            'username' => 'petugas-arsip-alumni',
+            'email' => 'petugas-arsip-alumni@example.test',
+            'role' => 'guru_bk',
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+
+        $year = AcademicYear::create([
+            'name' => '2026/2027',
+            'start_date' => '2026-07-01',
+            'end_date' => '2027-06-30',
+            'status' => 'active',
+        ]);
+        $class = SchoolClass::create([
+            'academic_year_id' => $year->id,
+            'name' => 'VII Bilingual A',
+            'grade_level' => 'VII',
+            'program' => 'bilingual',
+            'capacity' => 40,
+            'status' => 'active',
+        ]);
+        $history = StudentClassHistory::create([
+            'student_id' => $student->id,
+            'school_class_id' => $class->id,
+            'start_date' => '2026-07-01',
+            'placement_method' => 'manual',
+            'status' => 'completed',
+        ]);
+        $violation = StudentViolation::create([
+            'student_id' => $student->id,
+            'recorded_by_user_id' => $staff->id,
+            'incident_date' => '2026-08-01',
+            'category' => 'Ketertiban',
+            'description' => 'Riwayat pelanggaran yang wajib dipertahankan sebagai arsip.',
+            'points' => 5,
+            'status' => 'revoked',
+        ]);
+        $suspension = StudentSuspension::create([
+            'student_id' => $student->id,
+            'created_by_user_id' => $staff->id,
+            'starts_on' => '2026-08-02',
+            'ends_on' => '2026-08-03',
+            'internal_reason' => 'Riwayat skorsing yang harus tetap tersedia untuk arsip sekolah.',
+            'status' => 'completed',
+        ]);
+        $task = $suspension->tasks()->create([
+            'created_by_user_id' => $staff->id,
+            'title' => 'Tugas arsip',
+            'instructions' => 'Tugas yang telah diberikan kepada murid.',
+            'student_response' => 'Jawaban tugas murid yang harus tetap tersimpan.',
+            'status' => 'reviewed',
+        ]);
+        $complaint = FormalComplaint::create([
+            'student_id' => $student->id,
+            'assigned_to_user_id' => $staff->id,
+            'reference_number' => 'NWR-ALUMNI-PRESERVED',
+            'category' => 'Perundungan',
+            'title' => 'Riwayat pengaduan',
+            'description' => 'Isi riwayat pengaduan yang tetap terhubung ke data murid.',
+            'status' => 'resolved',
+        ]);
+
+        $this->artisan('nawara:archive-expired-alumni')->assertExitCode(0);
+
+        $this->assertSame('inactive', $user->fresh()->status);
+        $this->assertSame('archived', $student->fresh()->enrollment_status);
+        $this->assertDatabaseHas('student_class_histories', ['id' => $history->id, 'student_id' => $student->id]);
+        $this->assertDatabaseHas('student_violations', ['id' => $violation->id, 'student_id' => $student->id]);
+        $this->assertDatabaseHas('student_suspensions', ['id' => $suspension->id, 'student_id' => $student->id]);
+        $this->assertDatabaseHas('suspension_tasks', ['id' => $task->id, 'student_response' => 'Jawaban tugas murid yang harus tetap tersimpan.']);
+        $this->assertDatabaseHas('formal_complaints', ['id' => $complaint->id, 'student_id' => $student->id]);
+    }
+
 }
