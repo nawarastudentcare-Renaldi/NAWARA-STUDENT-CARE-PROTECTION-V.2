@@ -4,6 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\ConsultationRequest;
+use App\Models\FormalComplaint;
+use App\Models\FormalComplaintTeamAssignment;
+use App\Models\StoryConversation;
 use App\Models\StaffAssignment;
 use App\Models\StaffPosition;
 use App\Models\User;
