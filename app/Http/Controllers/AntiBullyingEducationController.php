@@ -192,8 +192,18 @@ class AntiBullyingEducationController extends Controller
     {
         $this->authorizeEditor($request);
         $activeVersion = AntiBullyingDeclarationVersion::query()->where('status', 'published')->latest('published_at')->first();
+        $versions = AntiBullyingDeclarationVersion::query()
+            ->whereIn('status', ['published', 'archived'])
+            ->orderByDesc('published_at')
+            ->pluck('version');
         $version = $request->query('version', $activeVersion?->version);
-        $versions = AntiBullyingDeclarationVersion::query()->orderByDesc('published_at')->pluck('version');
+
+        abort_unless($version === null || $versions->contains($version), 404);
+
+        $selectedVersion = $version
+            ? AntiBullyingDeclarationVersion::query()->where('version', $version)->firstOrFail()
+            : null;
+
         $declarations = AntiBullyingDeclaration::query()
             ->with('user.student')
             ->when($version, fn ($query) => $query->where('declaration_version', $version))
@@ -204,6 +214,15 @@ class AntiBullyingEducationController extends Controller
             'total' => (clone $declarations)->total(),
             'version' => $version ?? 'Belum diterbitkan',
         ];
+
+        if ($selectedVersion) {
+            $this->audit($request, $selectedVersion, 'anti_bullying.declaration_results_viewed', [], [
+                'version' => $selectedVersion->version,
+                'page' => $declarations->currentPage(),
+                'per_page' => $declarations->perPage(),
+                'total_records' => $declarations->total(),
+            ]);
+        }
 
         $byClass = AntiBullyingDeclaration::query()
             ->when($version, fn ($query) => $query->where('declaration_version', $version))
