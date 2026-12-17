@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\StudentSuspension;
 use App\Models\StudentViolation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -44,6 +45,39 @@ class ReportsAndNotificationsTest extends TestCase
         $csv = $export->streamedContent();
         $this->assertStringContainsString('Catatan privasi', $csv);
         $this->assertStringNotContainsString('description', $csv);
+    }
+
+    public function test_current_active_suspensions_are_not_hidden_by_an_unrelated_report_creation_period(): void
+    {
+        $admin = $this->account('admin', 'admin-report-suspension-period');
+        $studentUser = $this->account('student', 'student-report-suspension-period');
+        $student = $studentUser->student()->create([
+            'nis' => 'NIS-REPORT-SUSPENSION-PERIOD',
+            'gender' => 'P',
+            'program' => 'bilingual',
+            'enrollment_status' => 'active',
+        ]);
+
+        $suspension = StudentSuspension::create([
+            'student_id' => $student->id,
+            'created_by_user_id' => $admin->id,
+            'starts_on' => now()->toDateString(),
+            'ends_on' => now()->addDays(3)->toDateString(),
+            'internal_reason' => 'Alasan internal untuk uji rekap skorsing aktif.',
+            'status' => 'active',
+        ]);
+        StudentSuspension::query()->whereKey($suspension->id)->update([
+            'created_at' => now()->subMonths(2),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.reports.index', [
+                'date_from' => now()->toDateString(),
+                'date_to' => now()->toDateString(),
+            ]))
+            ->assertOk()
+            ->assertSee('Skorsing berlangsung')
+            ->assertSee('>1</strong>');
     }
 
     public function test_report_verification_accepts_only_valid_signed_links_and_exposes_no_student_data(): void
