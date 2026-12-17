@@ -336,7 +336,7 @@ class StudentController extends Controller
             return back()->withErrors(['file' => 'Berkas belum memiliki baris data murid.']);
         }
 
-        if (count($rows) > 500) {
+        if (count($rows) > 501) {
             return back()->withErrors(['file' => 'Impor dibatasi maksimal 500 baris murid per proses. Pisahkan file menjadi beberapa bagian.']);
         }
 
