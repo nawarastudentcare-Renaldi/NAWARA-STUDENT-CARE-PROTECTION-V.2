@@ -166,7 +166,10 @@ class FormalComplaintController extends Controller
             // Recheck account and enrollment under lock so a deactivated student
             // cannot submit a reply through a request racing with deactivation.
             $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
-            abort_unless($actor->status === 'approved', 403);
+            abort_unless(
+                $actor->status === 'approved' && $actor->role === UserRole::Student->value,
+                403
+            );
 
             $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
             abort_unless($lockedStudent->user_id === $actor->id
