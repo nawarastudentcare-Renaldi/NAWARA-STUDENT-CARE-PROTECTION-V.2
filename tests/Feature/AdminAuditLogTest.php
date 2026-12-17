@@ -76,4 +76,35 @@ class AdminAuditLogTest extends TestCase
             ->get(route('admin.audit-logs.index'))
             ->assertUnauthorized();
     }
+    public function test_opening_audit_history_itself_is_recorded_without_copying_sensitive_log_contents(): void
+    {
+        $admin = $this->user('admin', 'admin-audit-read');
+
+        AuditLog::create([
+            'actor_user_id' => $admin->id,
+            'event' => 'complaint.detail_viewed',
+            'subject_type' => 'App\\Models\\FormalComplaint',
+            'subject_id' => 77,
+            'old_values' => [],
+            'new_values' => ['reference_number' => 'NWR-PRIVATE-77', 'read_only_monitoring' => true],
+            'created_at' => now()->subMinute(),
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.audit-logs.index', ['event' => 'complaint.detail_viewed']))
+            ->assertOk()
+            ->assertSee('complaint.detail_viewed');
+
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $admin->id,
+            'event' => 'audit_log.viewed',
+            'subject_type' => AuditLog::class,
+            'subject_id' => null,
+        ]);
+
+        $accessLog = AuditLog::query()->where('event', 'audit_log.viewed')->latest('created_at')->firstOrFail();
+        $this->assertSame(['event' => 'complaint.detail_viewed'], $accessLog->new_values['filters']);
+        $this->assertSame(1, $accessLog->new_values['total_records']);
+        $this->assertArrayNotHasKey('description', $accessLog->new_values);
+    }
+
 }
