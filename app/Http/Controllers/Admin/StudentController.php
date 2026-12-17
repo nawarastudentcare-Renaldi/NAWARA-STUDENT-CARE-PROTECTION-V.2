@@ -192,6 +192,68 @@ class StudentController extends Controller
             ->with('success', 'Data murid dan akun berhasil dibuat. Akun aktif dan wajib mengganti kata sandi saat login pertama.');
     }
 
+
+    public function edit(Request $request, Student $student): View
+    {
+        $this->authorizeAccess($request);
+        $student->load('user');
+
+        return view('admin.students.edit', compact('student'));
+    }
+
+    public function update(Request $request, Student $student): RedirectResponse
+    {
+        $this->authorizeAccess($request);
+        $student->load('user');
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'nis' => ['required', 'string', 'max:30', Rule::unique('students', 'nis')->ignore($student->id)],
+            'gender' => ['required', Rule::in(['L', 'P'])],
+            'date_of_birth' => ['nullable', 'date', 'before:today'],
+        ]);
+
+        DB::transaction(function () use ($request, $student, $validated): void {
+            $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
+            $lockedUser = User::query()->lockForUpdate()->findOrFail($lockedStudent->user_id);
+
+            $before = [
+                'name' => $lockedUser->name,
+                'nis' => $lockedStudent->nis,
+                'gender' => $lockedStudent->gender,
+                'date_of_birth' => $lockedStudent->date_of_birth?->toDateString(),
+            ];
+
+            $lockedUser->forceFill(['name' => $validated['name']])->save();
+            $lockedStudent->forceFill([
+                'nis' => $validated['nis'],
+                'gender' => $validated['gender'],
+                'date_of_birth' => $validated['date_of_birth'] ?? null,
+            ])->save();
+
+            $after = [
+                'name' => $lockedUser->name,
+                'nis' => $lockedStudent->nis,
+                'gender' => $lockedStudent->gender,
+                'date_of_birth' => $lockedStudent->date_of_birth?->toDateString(),
+            ];
+
+            AuditLog::create([
+                'actor_user_id' => $request->user()->id,
+                'event' => 'student.profile_updated',
+                'subject_type' => Student::class,
+                'subject_id' => $lockedStudent->id,
+                'old_values' => $before,
+                'new_values' => $after,
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 2000),
+            ]);
+        });
+
+        return redirect()->route('admin.students.index')
+            ->with('success', 'Data pribadi murid berhasil diperbarui dan dicatat dalam audit. Username, program, penempatan kelas, dan status akun tidak diubah.');
+    }
+
     public function placementForm(Request $request, Student $student): View
     {
         $this->authorizeAccess($request);
