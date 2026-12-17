@@ -69,6 +69,63 @@ class AlumniRetentionTest extends TestCase
         $this->assertDatabaseHas('students', ['id' => $student->id, 'user_id' => $user->id]);
     }
 
+    public function test_student_roster_defaults_to_active_and_keeps_alumni_and_archives_in_explicit_filters(): void
+    {
+        $admin = User::forceCreate([
+            'name' => 'Admin Roster',
+            'username' => 'admin-roster-alumni',
+            'email' => 'admin-roster-alumni@example.test',
+            'role' => 'admin',
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+
+        [, $alumni] = $this->makeAlumni('roster-alumni', now()->addYear()->toDateTimeString());
+        [, $archived] = $this->makeAlumni('roster-archived', now()->subDay()->toDateTimeString());
+        $archived->forceFill(['enrollment_status' => 'archived', 'alumni_archived_at' => now()])->save();
+
+        $activeUser = User::forceCreate([
+            'name' => 'Murid Aktif Roster',
+            'username' => 'murid-aktif-roster',
+            'email' => 'murid-aktif-roster@example.test',
+            'role' => 'student',
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+        Student::forceCreate([
+            'user_id' => $activeUser->id,
+            'nis' => 'NIS-ROSTER-ACTIVE',
+            'gender' => 'L',
+            'program' => 'bilingual',
+            'enrollment_status' => 'active',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.students.index'))
+            ->assertOk()
+            ->assertSee('Murid Aktif Roster')
+            ->assertDontSee('Alumni roster-alumni')
+            ->assertDontSee('Alumni roster-archived');
+
+        $this->get(route('admin.students.index', ['status' => 'alumni']))
+            ->assertOk()
+            ->assertSee('Alumni roster-alumni')
+            ->assertDontSee('Alumni roster-archived');
+
+        $this->get(route('admin.students.index', ['status' => 'archived']))
+            ->assertOk()
+            ->assertSee('Alumni roster-archived')
+            ->assertDontSee('Alumni roster-alumni');
+
+        $this->get(route('admin.students.index', ['status' => 'all']))
+            ->assertOk()
+            ->assertSee('Murid Aktif Roster')
+            ->assertSee('Alumni roster-alumni')
+            ->assertSee('Alumni roster-archived');
+    }
+
     public function test_archiving_alumni_preserves_class_discipline_suspension_and_complaint_history(): void
     {
         [$user, $student] = $this->makeAlumni('preserved', now()->subMinute()->toDateTimeString());
