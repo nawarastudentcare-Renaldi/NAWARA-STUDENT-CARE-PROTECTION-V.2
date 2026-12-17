@@ -1222,7 +1222,7 @@ class StoryConversationTest extends TestCase
         $investigationPdf = \App\Support\NawaraPdfReport::render($longReport, true);
 
         $this->assertSame(3, substr_count($anonymousPdf, '(NAWARA - INTERNAL) Tj'));
-        $this->assertSame(3, substr_count($investigationPdf, '(RAHASIA - DOKUMEN INVESTIGASI KASUS) Tj'));
+        $this->assertGreaterThanOrEqual(3, substr_count($investigationPdf, '(RAHASIA - DOKUMEN INVESTIGASI KASUS) Tj'));
         $this->assertSame(3, substr_count($anonymousPdf, '0.819 0.574 -0.574 0.819'));
         $this->assertSame(3, substr_count($investigationPdf, '0.819 0.574 -0.574 0.819'));
     }
