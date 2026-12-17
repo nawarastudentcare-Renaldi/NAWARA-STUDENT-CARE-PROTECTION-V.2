@@ -32,8 +32,8 @@ th{font-weight:700;background:#f5f6f8;color:#222}
 .signature .space{height:68px}
 .signature .name{font-weight:700;text-decoration:underline}
 .signature .identity{font-size:10px;margin-top:2px}
-.verification{display:flex;align-items:center;justify-content:center;gap:14px;margin:18px auto 8px;padding:10px;border:1px solid #ddd;max-width:430px;break-inside:avoid}.verification #report-qr{width:112px;height:112px;flex:0 0 112px}.verification #report-qr img,.verification #report-qr canvas,.verification #report-qr svg{max-width:112px;max-height:112px}.verification-copy{font-size:9px;color:#333}.verification-copy strong{display:block;color:#102855;font-size:11px}.verification-copy code{font-size:8px;overflow-wrap:anywhere}.foot{border-top:1px solid #bbb;margin-top:20px;padding-top:7px;color:#555;font-size:9px;display:flex;justify-content:space-between;gap:12px}
-@media print{@page{size:A4;margin:13mm}body{background:#fff}.toolbar{display:none}.paper{max-width:none;margin:0;padding:0;box-shadow:none}.metric,table,.signatures{break-inside:avoid;page-break-inside:avoid}}
+.document-closing{break-inside:avoid;page-break-inside:avoid;margin-top:22px}.verification{display:flex;align-items:center;justify-content:center;gap:14px;margin:18px auto 8px;padding:10px;border:1px solid #ddd;max-width:430px;break-inside:avoid}.verification #report-qr{width:112px;height:112px;flex:0 0 112px}.verification #report-qr img,.verification #report-qr canvas,.verification #report-qr svg{max-width:112px;max-height:112px}.verification-copy{font-size:9px;color:#333}.verification-copy strong{display:block;color:#102855;font-size:11px}.verification-copy code{font-size:8px;overflow-wrap:anywhere}.foot{border-top:1px solid #bbb;margin-top:20px;padding-top:7px;color:#555;font-size:9px;display:flex;justify-content:space-between;gap:12px}
+@media print{@page{size:A4 portrait;margin:12mm 13mm}html,body{width:100%;background:#fff!important;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}.toolbar{display:none!important}.paper{width:100%;max-width:none;margin:0;padding:0;box-shadow:none}.masthead{break-inside:avoid;page-break-inside:avoid}.metric,table tr,.signatures,.document-closing{break-inside:avoid;page-break-inside:avoid}.verification{border-color:#aaa}.verification #report-qr{width:30mm;height:30mm;flex-basis:30mm}.verification #report-qr img,.verification #report-qr canvas,.verification #report-qr svg{width:30mm!important;height:30mm!important}.foot{display:block!important}}
 @media(max-width:600px){.paper{padding:20px 14px}.metrics{grid-template-columns:repeat(2,1fr)}.metric:nth-child(2n){border-right:0}.signatures{gap:8px}.signature{font-size:9px}.signature .name{font-size:9px}.foot{flex-wrap:wrap}}
 </style>
 </head>
@@ -42,7 +42,7 @@ th{font-weight:700;background:#f5f6f8;color:#222}
 <main class="paper">
 <header class="masthead"><div><div class="brand">NAWARA</div><div class="subtitle">STUDENT CARE &amp; PROTECTION</div></div><div class="school"><strong>SMP ISLAM AL AZHAR 52 BENGKULU</strong><br>Dokumen laporan internal</div></header>
 <h1>Laporan &amp; Rekapitulasi</h1>
-<div class="period">Periode: {{ $filters['date_from'] ?? 'Semua tanggal' }} s.d. {{ $filters['date_to'] ?? 'Semua tanggal' }}<br>Dicetak: {{ now()->format('d-m-Y H:i') }}</div>
+<div class="period">Periode: {{ $filters['date_from'] ?? 'Semua tanggal' }} s.d. {{ $filters['date_to'] ?? 'Semua tanggal' }}<br>Dicetak: {{ $issuedAt->format('d-m-Y H:i') }}</div>
 <section class="metrics">
 <div class="metric"><span>Pengaduan formal</span><strong>{{ $summary['complaint_total'] }}</strong></div>
 <div class="metric"><span>Konsultasi BK</span><strong>{{ $summary['consultation_total'] }}</strong></div>
@@ -57,6 +57,7 @@ th{font-weight:700;background:#f5f6f8;color:#222}
 <h2>Rincian status konsultasi BK</h2><table><thead><tr><th>Status</th><th>Jumlah</th></tr></thead><tbody>@forelse($summary['consultation_statuses'] as $status=>$total)<tr><td>{{ ucfirst($status) }}</td><td>{{ $total }}</td></tr>@empty<tr><td colspan="2">Tidak ada data.</td></tr>@endforelse</tbody></table>
 <h2>Rincian status Ruang Cerita</h2><table><thead><tr><th>Status</th><th>Jumlah</th></tr></thead><tbody>@forelse($summary['story_statuses'] as $status=>$total)<tr><td>{{ str_replace('_',' ',ucfirst($status)) }}</td><td>{{ $total }}</td></tr>@empty<tr><td colspan="2">Tidak ada data.</td></tr>@endforelse</tbody></table>
 <div class="note"><strong>Catatan:</strong> Rekapitulasi ini tidak memuat identitas murid maupun isi penanganan.</div>
+<section class="document-closing">
 <section class="signatures">
 <div class="signature"><div class="role">Guru Bimbingan dan Konseling I</div><div class="space"></div><div class="name">( ................................ )</div><div class="identity">NIP. ............................</div></div>
 <div class="signature"><div class="role">Guru Bimbingan dan Konseling II</div><div class="space"></div><div class="name">( ................................ )</div><div class="identity">NIP. ............................</div></div>
@@ -64,6 +65,7 @@ th{font-weight:700;background:#f5f6f8;color:#222}
 </section>
 <section class="verification"><div id="report-qr" aria-label="QR Code verifikasi laporan"></div><div class="verification-copy"><strong>VERIFIKASI DOKUMEN</strong><div>Nomor: {{ $reportNumber }}</div><div>Pindai QR untuk memeriksa keaslian laporan.</div><div><code>{{ $reportNumber }}</code></div></div></section>
 <footer class="foot" style="display:block;text-align:center;line-height:1.6"><div>NAWARA — Dokumen internal sekolah</div><div>© {{ now()->format('Y') }} SMP Islam Al Azhar 52 Bengkulu. Hak cipta dilindungi.</div><div>System Developer: M. Renaldi A.S.</div><div>Dicetak melalui sistem NAWARA</div></footer>
+</section>
 </main>
 <script src="{{ asset('vendor/qrcode/qrcode.min.js') }}"></script>
 <script>new QRCode(document.getElementById('report-qr'), {text: @json($verificationUrl), width: 112, height: 112, correctLevel: QRCode.CorrectLevel.M});</script>
