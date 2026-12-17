@@ -26,6 +26,7 @@ class StoryIdentitySettingController extends Controller
             'Pengaturan kode identitas hanya dapat dikelola Admin yang ditunjuk.'
         );
         $configured = (bool) ($setting?->code_hash ?: config('story_identity.code_hash'));
+        $authorizedAdmin = $setting?->authorizedAdmin;
 
         AuditLog::create([
             'actor_user_id' => $request->user()->id,
@@ -39,7 +40,7 @@ class StoryIdentitySettingController extends Controller
             'created_at' => now(),
         ]);
 
-        return view('admin.stories.identity-settings', compact('configured'));
+        return view('admin.stories.identity-settings', compact('configured', 'authorizedAdmin'));
     }
 
     public function update(Request $request): RedirectResponse
