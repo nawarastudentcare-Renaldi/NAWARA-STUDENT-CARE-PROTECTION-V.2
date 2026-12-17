@@ -141,7 +141,10 @@ class PersonnelController extends Controller
         DB::transaction(function () use ($request, $data): void {
             $user = User::query()->lockForUpdate()->findOrFail($data['user_id']);
             abort_unless(in_array($user->role, self::STAFF_ROLES, true) && $user->status === 'approved', 422, 'Pilih akun petugas aktif.');
-            $position = StaffPosition::query()->where('is_active', true)->findOrFail($data['staff_position_id']);
+            $position = StaffPosition::query()
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->findOrFail($data['staff_position_id']);
             $profile = $user->staffProfile()->firstOrCreate(
                 ['user_id' => $user->id],
                 ['employment_status' => 'active'],
