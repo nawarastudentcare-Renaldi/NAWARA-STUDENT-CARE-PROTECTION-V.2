@@ -116,6 +116,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             ->whereNumber('user')->name('admin.personnel.profile.update');
         Route::post('/admin/personnel/positions', [PersonnelController::class, 'storePosition'])
             ->name('admin.personnel.positions.store');
+        Route::patch('/admin/personnel/positions/{position}/deactivate', [PersonnelController::class, 'deactivatePosition'])
+            ->whereNumber('position')->name('admin.personnel.positions.deactivate');
         Route::post('/admin/personnel/assignments', [PersonnelController::class, 'storeAssignment'])
             ->name('admin.personnel.assignments.store');
         Route::patch('/admin/personnel/assignments/{assignment}/end', [PersonnelController::class, 'endAssignment'])
