@@ -920,6 +920,8 @@ class StoryConversationTest extends TestCase
         $this->assertStringContainsString('SMP ISLAM AL AZHAR 52 BENGKULU', $anonymousContent);
         $this->assertStringContainsString('LAPORAN RUANG CERITA', $anonymousContent);
         $this->assertStringContainsString('IDENTITAS MURID TIDAK DICANTUMKAN', $anonymousContent);
+        $this->assertStringContainsString('All Rights Reserved.', $anonymousContent);
+        $this->assertStringContainsString('Developed by M. Renaldi A.S.', $anonymousContent);
         $this->assertStringContainsString(
             'Identitas murid dan ID akun tidak disertakan.',
             $anonymousContent
@@ -941,6 +943,8 @@ class StoryConversationTest extends TestCase
         $this->assertStringContainsString('SMP ISLAM AL AZHAR 52 BENGKULU', $investigationContent);
         $this->assertStringContainsString('LAPORAN INVESTIGASI', $investigationContent);
         $this->assertStringContainsString('RAHASIA - DOKUMEN INVESTIGASI KASUS', $investigationContent);
+        $this->assertStringContainsString('All Rights Reserved.', $investigationContent);
+        $this->assertStringContainsString('Developed by M. Renaldi A.S.', $investigationContent);
         $this->assertStringNotContainsString('KHUSUS ADMIN UTAMA', $investigationContent);
         $this->assertStringContainsString($student->name, $investigationContent);
         $this->assertStringContainsString($student->username, $investigationContent);
