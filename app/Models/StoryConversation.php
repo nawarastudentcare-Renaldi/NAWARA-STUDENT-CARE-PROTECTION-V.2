@@ -40,4 +40,9 @@ class StoryConversation extends Model
     {
         return $this->hasMany(StoryIdentityAccessLog::class);
     }
+
+    public function identityDisclosureRequests(): HasMany
+    {
+        return $this->hasMany(StoryIdentityDisclosureRequest::class, 'story_conversation_id');
+    }
 }
