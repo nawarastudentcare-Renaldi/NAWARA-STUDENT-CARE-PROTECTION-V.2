@@ -127,6 +127,26 @@ class StudentDisciplineTest extends TestCase
         ]);
     }
 
+
+    public function test_suspension_task_deadline_cannot_extend_beyond_suspension_end_date(): void
+    {
+        $student = $this->student('murid-batas-tugas-skors');
+        $counselor = $this->counselor('bk-batas-tugas-skors');
+        $studentModel = $student->student;
+
+        $this->actingAs($counselor)->post(route('staff.discipline.suspensions.store', $studentModel), [
+            'starts_on' => now()->toDateString(),
+            'ends_on' => now()->addDays(3)->toDateString(),
+            'internal_reason' => 'Alasan internal untuk memastikan tanggal tugas sesuai masa skorsing.',
+            'task_title' => 'Refleksi masa skorsing',
+            'task_instructions' => 'Tuliskan refleksi dan rencana perilaku baik selama masa skorsing.',
+            'task_due_date' => now()->addDays(5)->toDateString(),
+        ])->assertSessionHasErrors('task_due_date');
+
+        $this->assertDatabaseCount('student_suspensions', 0);
+        $this->assertDatabaseCount('suspension_tasks', 0);
+    }
+
     public function test_student_cannot_view_or_submit_suspension_tasks_outside_the_suspension_period(): void
     {
         $student = $this->student('murid-di-luar-periode');
