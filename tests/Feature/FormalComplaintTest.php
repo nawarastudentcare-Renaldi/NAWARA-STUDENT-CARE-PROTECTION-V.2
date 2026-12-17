@@ -710,7 +710,9 @@ class FormalComplaintTest extends TestCase
             'reference_number' => 'NWR-ADMIN-MONITOR',
             'category' => 'lainnya',
             'title' => 'Pemantauan lintas petugas',
-            'description' => 'Admin dapat melihat status tanpa mengambil alih penugasan.',
+            'description' => 'ISI DESKRIPSI KASUS YANG TIDAK BOLEH MUNCUL DI RINGKASAN ADMIN',
+            'internal_notes' => 'CATATAN INTERNAL RAHASIA TIDAK BOLEH MUNCUL DI RINGKASAN',
+            'escalation_note' => 'CATATAN ESKALASI RAHASIA TIDAK BOLEH MUNCUL DI RINGKASAN',
             'status' => 'escalated',
             'assigned_at' => now(),
             'escalated_at' => now(),
@@ -731,7 +733,10 @@ class FormalComplaintTest extends TestCase
             ->assertSee('NWR-ADMIN-MONITOR')
             ->assertSee('Lihat detail dan unduh arsip/bukti (mode pemantauan)')
             ->assertSee('Perkembangan Tim Anti-Bullying')
-            ->assertSee('Pendampingan awal telah dilakukan');
+            ->assertSee('Pendampingan awal telah dilakukan')
+            ->assertDontSee('ISI DESKRIPSI KASUS YANG TIDAK BOLEH MUNCUL DI RINGKASAN ADMIN')
+            ->assertDontSee('CATATAN INTERNAL RAHASIA TIDAK BOLEH MUNCUL DI RINGKASAN')
+            ->assertDontSee('CATATAN ESKALASI RAHASIA TIDAK BOLEH MUNCUL DI RINGKASAN');
 
         $this->actingAs($admin)->get(route('admin.complaints.show', $complaint))
             ->assertOk()
