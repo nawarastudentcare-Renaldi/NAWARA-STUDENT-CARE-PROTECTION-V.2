@@ -22,6 +22,7 @@ class PersonnelController extends Controller
         $staff = User::query()->with(['staffProfile.assignments' => fn ($query) => $query->with('staffPosition')->orderByDesc('start_date')])
             ->whereIn('role', self::STAFF_ROLES)->orderBy('name')->get();
         $positions = StaffPosition::query()->where('is_active', true)->orderBy('name')->get();
+        $allPositions = StaffPosition::query()->orderBy('name')->get();
         $assignableStaff = User::query()
             ->with('staffProfile')
             ->whereIn('role', self::STAFF_ROLES)
@@ -29,7 +30,7 @@ class PersonnelController extends Controller
             ->whereDoesntHave('staffProfile', fn ($query) => $query->where('employment_status', '!=', 'active'))
             ->orderBy('name')->get();
 
-        return view('admin.personnel.index', compact('staff', 'positions', 'assignableStaff'));
+        return view('admin.personnel.index', compact('staff', 'positions', 'allPositions', 'assignableStaff'));
     }
 
     public function updateProfile(Request $request, User $user): RedirectResponse
@@ -92,6 +93,40 @@ class PersonnelController extends Controller
         });
 
         return back()->with('success', 'Jabatan berhasil ditambahkan.');
+    }
+
+    public function deactivatePosition(Request $request, StaffPosition $position): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $position): void {
+            $lockedPosition = StaffPosition::query()
+                ->lockForUpdate()
+                ->findOrFail($position->id);
+
+            abort_unless($lockedPosition->is_active, 422, 'Jabatan ini sudah nonaktif.');
+
+            $hasActiveAssignments = $lockedPosition->assignments()
+                ->whereNull('end_date')
+                ->exists();
+
+            abort_unless(
+                ! $hasActiveAssignments,
+                422,
+                'Akhiri seluruh penugasan aktif pada jabatan ini sebelum menonaktifkannya.'
+            );
+
+            $old = ['is_active' => $lockedPosition->is_active];
+            $lockedPosition->update(['is_active' => false]);
+
+            $this->audit(
+                $request,
+                'staff_position.deactivated',
+                $lockedPosition,
+                $old,
+                ['is_active' => $lockedPosition->is_active]
+            );
+        });
+
+        return back()->with('success', 'Jabatan dinonaktifkan. Riwayat penugasan tetap tersimpan.');
     }
 
     public function storeAssignment(Request $request): RedirectResponse
