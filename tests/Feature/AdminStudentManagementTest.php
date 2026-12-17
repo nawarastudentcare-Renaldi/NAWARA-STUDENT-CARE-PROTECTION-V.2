@@ -86,11 +86,27 @@ class AdminStudentManagementTest extends TestCase
         $this->assertArrayNotHasKey('initial_password', $audit->new_values);
     }
 
-    public function test_guru_bk_can_access_student_list_but_not_admin_student_creation(): void
+    public function test_guru_bk_can_access_student_list_and_create_student_accounts(): void
     {
         $bk = $this->makeUser('guru_bk');
+        $class = $this->makeClass();
+
         $this->actingAs($bk)->get(route('admin.students.index'))->assertOk();
-        $this->post(route('admin.students.store'), [])->assertForbidden();
+
+        $this->post(route('admin.students.store'), [
+            'name' => 'Murid Dibuat BK',
+            'username' => 'murid_dibuat_bk',
+            'nis' => 'NIS-BK-CREATE',
+            'gender' => 'L',
+            'program' => 'bilingual',
+            'school_class_id' => $class->id,
+            'initial_password' => 'PasswordMurid123',
+        ])->assertRedirect(route('admin.students.index'));
+
+        $this->assertDatabaseHas('students', [
+            'nis' => 'NIS-BK-CREATE',
+            'enrollment_status' => 'active',
+        ]);
     }
 
     public function test_guru_bk_can_open_student_import_tools(): void
