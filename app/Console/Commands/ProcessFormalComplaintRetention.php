@@ -93,17 +93,15 @@ class ProcessFormalComplaintRetention extends Command
                             ->where('data->formal_complaint_id', $locked->id)
                             ->delete();
 
+                        // Keep an aggregate policy event only; do not retain the case ID,
+                        // reference number, student linkage, or case status after expiry.
                         AuditLog::create([
                             'actor_user_id' => null,
                             'event' => 'complaint.retention_deleted',
-                            'subject_type' => FormalComplaint::class,
-                            'subject_id' => $locked->id,
-                            'old_values' => [
-                                'reference_number' => $locked->reference_number,
-                                'status' => $locked->status,
-                                'retention_expires_at' => $locked->retention_expires_at->toDateTimeString(),
-                            ],
-                            'new_values' => null,
+                            'subject_type' => null,
+                            'subject_id' => null,
+                            'old_values' => ['retention_policy' => 'six_months'],
+                            'new_values' => ['case_content_deleted' => true, 'private_evidence_deleted_after_commit' => true],
                             'created_at' => now(),
                         ]);
 
