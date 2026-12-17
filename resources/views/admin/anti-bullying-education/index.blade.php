@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Edukasi Anti-Bullying | NAWARA</title>
+    <title>Deklarasi Anti-Bullying | NAWARA</title>
     <style>
         :root{--navy:#102855;--gold:#D9B64F;--ivory:#F8F7F1;--ink:#263247;--muted:#697386}
         *{box-sizing:border-box}body{font-family:Arial,sans-serif;background:var(--ivory);color:var(--ink);margin:0;padding:22px;line-height:1.6}
@@ -17,8 +17,8 @@
 </head>
 <body>
 <header>
-    <h1>Edukasi Anti-Bullying</h1>
-    <p>Kelola materi pencegahan, dampak perundungan, peran saksi, dan cara mencari bantuan.</p>
+    <h1>Deklarasi Anti-Bullying</h1>
+    <p>Kelola deklarasi Sahabat Anti-Bullying, pantau partisipasi murid, dan siapkan materi pendukung.</p>
 </header>
 <main class="panel">
     @if(session('success'))<p>{{ session('success') }}</p>@endif
@@ -26,12 +26,6 @@
         <a class="btn" href="{{ route($isAdmin ? 'admin.anti-bullying-education.create' : 'guru-bk.anti-bullying-education.create') }}">+ Tambah Materi</a>
         <a href="{{ $isAdmin ? route('admin.dashboard') : route('guru-bk.dashboard') }}">← Dashboard</a>
     </p>
-    <section class="reference">
-        <h2>Referensi Edukasi: Kasus Perundungan di Malang</h2>
-        <p>Ringkasan studi kasus ini tersedia pada halaman edukasi murid. Gunakan sebagai bahan diskusi yang berfokus pada dampak, empati, pencegahan, dan keberanian mencari bantuan. Hindari menampilkan identitas anak, foto, atau detail kekerasan.</p>
-        <p class="muted">Referensi pemberitaan: CNN Indonesia (29 November 2026) dan Pusiknas Polri.</p>
-        <p><a href="https://www.cnnindonesia.com/nasional/20261129083710-12-1432820/fakta-fakta-kasus-bully-berujung-maut-siswi-di-malang" target="_blank" rel="noopener noreferrer">CNN Indonesia ↗</a> · <a href="https://pusiknas.polri.go.id/detail_artikel/bullying_di_sekolah%3A_dari_perundungan_hingga_jerat_pembunuhan_berencana" target="_blank" rel="noopener noreferrer">Pusiknas Polri ↗</a></p>
-    </section>
     <section class="reference">
         <h2>Rekap Deklarasi Sahabat Anti-Bullying</h2>
         <p><strong>{{ $declarationStudentCount }}</strong> murid telah menyatakan komitmen pada versi deklarasi saat ini.</p>
