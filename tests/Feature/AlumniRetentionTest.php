@@ -67,6 +67,12 @@ class AlumniRetentionTest extends TestCase
         $this->artisan('nawara:archive-expired-alumni')->assertExitCode(0);
         $this->assertSame(1, AuditLog::where('event', 'student.alumni_archived')->count());
         $this->assertDatabaseHas('students', ['id' => $student->id, 'user_id' => $user->id]);
+
+        // Archived alumni records remain available to authorized staff, but the account
+        // must no longer enter student-only application routes.
+        $this->actingAs($user->fresh())
+            ->get(route('student.dashboard'))
+            ->assertUnauthorized();
     }
 
     public function test_student_roster_defaults_to_active_and_keeps_alumni_and_archives_in_explicit_filters(): void
