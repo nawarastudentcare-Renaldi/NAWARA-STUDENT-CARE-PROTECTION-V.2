@@ -354,7 +354,7 @@ class AntiBullyingEducationTest extends TestCase
             ],
         ])->assertRedirect();
 
-        $draft = \\App\\Models\\AntiBullyingDeclarationVersion::where('version', '2026.2')->firstOrFail();
+        $draft = AntiBullyingDeclarationVersion::where('version', '2026.2')->firstOrFail();
         $this->assertSame('draft', $draft->status);
 
         $this->actingAs($admin)->patch(route('admin.anti-bullying-education.declaration-version.publish', $draft))
@@ -386,7 +386,7 @@ class AntiBullyingEducationTest extends TestCase
     public function test_published_declaration_version_cannot_be_published_again(): void
     {
         $admin = $this->user('admin', 'admin-deklarasi-double-publish');
-        $version = \\App\\Models\\AntiBullyingDeclarationVersion::where('version', '2026.1')->firstOrFail();
+        $version = AntiBullyingDeclarationVersion::where('version', '2026.1')->firstOrFail();
 
         $this->actingAs($admin)
             ->patch(route('admin.anti-bullying-education.declaration-version.publish', $version))
