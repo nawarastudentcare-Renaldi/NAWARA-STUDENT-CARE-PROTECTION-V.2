@@ -55,6 +55,25 @@ class AntiBullyingEducationTest extends TestCase
         ]);
     }
 
+    public function test_anti_bullying_material_rejects_svg_uploads(): void
+    {
+        Storage::fake('public');
+        $admin = $this->user('admin', 'admin-reject-svg-poster');
+
+        $this->actingAs($admin)->post(route('admin.anti-bullying-education.store'), [
+            'title' => 'Materi dengan poster tidak aman',
+            'category' => 'dasar',
+            'target_grade' => 'all',
+            'content' => 'Materi edukasi untuk menguji penolakan berkas SVG yang dapat memuat skrip.',
+            'image' => UploadedFile::fake()->create('poster.svg', 10, 'image/svg+xml'),
+        ])->assertSessionHasErrors('image');
+
+        $this->assertDatabaseMissing('anti_bullying_lessons', [
+            'title' => 'Materi dengan poster tidak aman',
+        ]);
+        $this->assertSame([], Storage::disk('public')->allFiles('anti-bullying-lessons'));
+    }
+
     public function test_student_can_read_published_education_and_declaration_but_not_drafts(): void
     {
         $student = $this->user('student', 'murid-edukasi-test');
