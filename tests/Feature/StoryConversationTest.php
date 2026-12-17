@@ -418,7 +418,7 @@ class StoryConversationTest extends TestCase
         $this->actingAs($counselor)->get(route('guru-bk.stories.index'))
             ->assertUnauthorized();
         $this->actingAs($counselor)->get(route('guru-bk.stories.show', $conversation))
-            ->assertNotFound();
+            ->assertUnauthorized();
         $this->actingAs($counselor)->post(route('guru-bk.stories.reply', $conversation), [
             'message' => 'Pesan dari akun yang belum disetujui.',
         ])->assertNotFound();
