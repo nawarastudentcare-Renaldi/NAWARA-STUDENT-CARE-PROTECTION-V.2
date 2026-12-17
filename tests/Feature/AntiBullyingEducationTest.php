@@ -825,4 +825,30 @@ class AntiBullyingEducationTest extends TestCase
         }
     }
 
+    public function test_declaration_results_do_not_mix_archived_history_when_no_version_is_published(): void
+    {
+        $admin = $this->user('admin', 'admin-riwayat-tanpa-versi-aktif');
+        $student = $this->user('student', 'murid-riwayat-tanpa-versi-aktif');
+
+        $version = AntiBullyingDeclarationVersion::where('version', '2026.1')->firstOrFail();
+        $version->status = 'archived';
+        $version->save();
+
+        AntiBullyingDeclaration::create([
+            'user_id' => $student->id,
+            'declaration_version' => '2026.1',
+            'declaration_text' => 'Saya berkomitmen menjaga lingkungan sekolah.',
+            'class_name' => 'VII-A',
+            'accepted_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.anti-bullying-education.declaration-results'))
+            ->assertOk()
+            ->assertSee('Belum diterbitkan')
+            ->assertSee('>0</div>', false)
+            ->assertDontSee('Nama '.$student->username)
+            ->assertDontSee('VII-A');
+    }
+
 }
