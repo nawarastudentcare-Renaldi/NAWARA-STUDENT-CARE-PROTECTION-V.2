@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('anti_bullying_declarations', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained()->restrictOnDelete();
             $table->string('declaration_version', 30);
             $table->longText('declaration_text');
             $table->string('class_name', 100)->nullable();
