@@ -260,8 +260,24 @@ class StudentDisciplineTest extends TestCase
             'status' => 'assigned',
         ]);
 
+        $ownSuspension = StudentSuspension::create([
+            'student_id' => $first->student->id,
+            'created_by_user_id' => $counselor->id,
+            'starts_on' => now()->toDateString(),
+            'ends_on' => now()->addDay()->toDateString(),
+            'internal_reason' => 'Alasan internal milik murid pertama.',
+            'status' => 'active',
+        ]);
+        $ownSuspension->tasks()->create([
+            'created_by_user_id' => $counselor->id,
+            'title' => 'Tugas milik murid sendiri',
+            'instructions' => 'Kerjakan refleksi perilaku positif.',
+            'status' => 'assigned',
+        ]);
+
         $this->actingAs($first)->get(route('student.suspension-tasks.index'))
             ->assertOk()
+            ->assertSee('Tugas milik murid sendiri')
             ->assertDontSee('Tugas khusus murid lain')
             ->assertDontSee('Alasan internal skorsing untuk pengujian pembatasan akses.');
 
