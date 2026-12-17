@@ -32,7 +32,7 @@ th{font-weight:700;background:#f5f6f8;color:#222}
 .signature .space{height:68px}
 .signature .name{font-weight:700;text-decoration:underline}
 .signature .identity{font-size:10px;margin-top:2px}
-.foot{border-top:1px solid #bbb;margin-top:20px;padding-top:7px;color:#555;font-size:9px;display:flex;justify-content:space-between;gap:12px}
+.verification{display:flex;align-items:center;justify-content:center;gap:14px;margin:18px auto 8px;padding:10px;border:1px solid #ddd;max-width:430px;break-inside:avoid}.verification #report-qr{width:112px;height:112px;flex:0 0 112px}.verification #report-qr img,.verification #report-qr canvas,.verification #report-qr svg{max-width:112px;max-height:112px}.verification-copy{font-size:9px;color:#333}.verification-copy strong{display:block;color:#102855;font-size:11px}.verification-copy code{font-size:8px;overflow-wrap:anywhere}.foot{border-top:1px solid #bbb;margin-top:20px;padding-top:7px;color:#555;font-size:9px;display:flex;justify-content:space-between;gap:12px}
 @media print{@page{size:A4;margin:13mm}body{background:#fff}.toolbar{display:none}.paper{max-width:none;margin:0;padding:0;box-shadow:none}.metric,table,.signatures{break-inside:avoid;page-break-inside:avoid}}
 @media(max-width:600px){.paper{padding:20px 14px}.metrics{grid-template-columns:repeat(2,1fr)}.metric:nth-child(2n){border-right:0}.signatures{gap:8px}.signature{font-size:9px}.signature .name{font-size:9px}.foot{flex-wrap:wrap}}
 </style>
@@ -62,6 +62,9 @@ th{font-weight:700;background:#f5f6f8;color:#222}
 <div class="signature"><div class="role">Guru Bimbingan dan Konseling II</div><div class="space"></div><div class="name">( ................................ )</div><div class="identity">NIP. ............................</div></div>
 <div class="signature"><div class="role">Kepala Sekolah</div><div class="space"></div><div class="name">( ................................ )</div><div class="identity">NIP. ............................</div></div>
 </section>
+<section class="verification"><div id="report-qr" aria-label="QR Code verifikasi laporan"></div><div class="verification-copy"><strong>VERIFIKASI DOKUMEN</strong><div>Nomor: {{ $reportNumber }}</div><div>Pindai QR untuk memeriksa keaslian laporan.</div><div><code>{{ $reportNumber }}</code></div></div></section>
 <footer class="foot" style="display:block;text-align:center;line-height:1.6"><div>NAWARA — Dokumen internal sekolah</div><div>© {{ now()->format('Y') }} SMP Islam Al Azhar 52 Bengkulu. Hak cipta dilindungi.</div><div>System Developer: M. Renaldi A.S.</div><div>Dicetak melalui sistem NAWARA</div></footer>
 </main>
+<script src="{{ asset('vendor/qrcode/qrcode.min.js') }}"></script>
+<script>new QRCode(document.getElementById('report-qr'), {text: @json($verificationUrl), width: 112, height: 112, correctLevel: QRCode.CorrectLevel.M});</script>
 </body></html>
