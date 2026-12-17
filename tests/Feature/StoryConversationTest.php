@@ -134,6 +134,19 @@ class StoryConversationTest extends TestCase
             ->assertOk()
             ->assertSee('Murid Anonim')
             ->assertDontSee($student->name);
+
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $assigned->id,
+            'event' => 'story.counselor_viewed',
+            'subject_type' => StoryConversation::class,
+            'subject_id' => $conversation->id,
+        ]);
+        $readLog = AuditLog::query()
+            ->where('actor_user_id', $assigned->id)
+            ->where('event', 'story.counselor_viewed')
+            ->firstOrFail();
+        $this->assertTrue($readLog->new_values['is_anonymous']);
+        $this->assertArrayNotHasKey('student_id', $readLog->new_values);
     }
 
 
@@ -402,6 +415,19 @@ class StoryConversationTest extends TestCase
             ->assertSee('Ruang Cerita #'.$conversation->id)
             ->assertSee('Identitas dirahasiakan')
             ->assertDontSee($student->name);
+
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $admin->id,
+            'event' => 'story.admin_inbox_viewed',
+            'subject_type' => StoryConversation::class,
+            'subject_id' => null,
+        ]);
+        $inboxLog = AuditLog::query()
+            ->where('actor_user_id', $admin->id)
+            ->where('event', 'story.admin_inbox_viewed')
+            ->firstOrFail();
+        $this->assertSame(1, $inboxLog->new_values['total_records']);
+        $this->assertArrayNotHasKey('student_id', $inboxLog->new_values);
     }
 
     public function test_unapproved_counselor_cannot_open_reply_to_or_close_assigned_story(): void
