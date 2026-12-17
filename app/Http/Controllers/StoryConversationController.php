@@ -285,7 +285,7 @@ class StoryConversationController extends Controller
         ]);
 
         $lines = [
-            'PERINGATAN: DOKUMEN RAHASIA - KHUSUS ADMIN UTAMA',
+            'RAHASIA - DOKUMEN INVESTIGASI KASUS',
             'Berisi identitas murid dan data sensitif. Dilarang membagikan tanpa prosedur dan persetujuan resmi.',
             'Dibuat: ' . now()->format('d-m-Y H:i:s'), 'Jumlah percakapan: ' . $conversations->count(),
             str_repeat('=', 88),
