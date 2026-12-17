@@ -770,9 +770,23 @@ class FormalComplaintTest extends TestCase
             ->assertDontSee('CATATAN INTERNAL RAHASIA TIDAK BOLEH MUNCUL DI RINGKASAN')
             ->assertDontSee('CATATAN ESKALASI RAHASIA TIDAK BOLEH MUNCUL DI RINGKASAN');
 
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $admin->id,
+            'event' => 'complaint.admin_monitoring_viewed',
+            'subject_type' => FormalComplaint::class,
+            'subject_id' => null,
+        ]);
+
         $this->actingAs($admin)->get(route('admin.complaints.show', $complaint))
             ->assertOk()
             ->assertSee('Mode pemantauan Admin');
+
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $admin->id,
+            'event' => 'complaint.detail_viewed',
+            'subject_type' => FormalComplaint::class,
+            'subject_id' => $complaint->id,
+        ]);
         $this->actingAs($admin)->patch(route('admin.complaints.update', $complaint), [
             'status' => 'resolved',
             'public_summary' => 'Admin tidak boleh mengubah kasus yang ditugaskan kepada Guru BK.',
