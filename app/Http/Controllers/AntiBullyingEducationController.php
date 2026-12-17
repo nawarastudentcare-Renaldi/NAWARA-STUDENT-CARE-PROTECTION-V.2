@@ -197,7 +197,14 @@ class AntiBullyingEducationController extends Controller
             'version' => self::DECLARATION_VERSION,
         ];
 
-        return view('admin.anti-bullying-education.declaration-results', compact('declarations', 'summary'));
+        $byClass = AntiBullyingDeclaration::query()
+            ->where('declaration_version', self::DECLARATION_VERSION)
+            ->selectRaw("COALESCE(class_name, 'Belum ditempatkan') as class_name, COUNT(DISTINCT user_id) as total")
+            ->groupBy('class_name')
+            ->orderBy('class_name')
+            ->get();
+
+        return view('admin.anti-bullying-education.declaration-results', compact('declarations', 'summary', 'byClass'));
     }
 
     private function activeStudent(Request $request)
