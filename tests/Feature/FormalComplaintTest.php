@@ -81,6 +81,28 @@ class FormalComplaintTest extends TestCase
         $this->assertSame($second->id, FormalComplaint::query()->latest('id')->firstOrFail()->assigned_to_user_id);
     }
 
+    public function test_new_formal_complaint_is_not_assigned_to_an_inactive_counselor_account(): void
+    {
+        $student = $this->student('murid-bk-akun-nonaktif');
+        $inactiveCounselor = $this->staff('guru_bk', 'bk-akun-nonaktif-allocator');
+        $activeCounselor = $this->staff('guru_bk', 'bk-akun-aktif-allocator');
+        $inactiveCounselor->forceFill(['status' => 'inactive'])->save();
+
+        $this->actingAs($student)->post(route('student.complaints.store'), [
+            'category' => 'perundungan_verbal',
+            'title' => 'Pengaduan saat satu petugas nonaktif',
+            'description' => 'Pengaduan harus diberikan kepada Guru BK dengan akun yang masih aktif.',
+        ])->assertRedirect(route('student.complaints.index'));
+
+        $complaint = FormalComplaint::query()->firstOrFail();
+        $this->assertSame($activeCounselor->id, $complaint->assigned_to_user_id);
+        $this->assertDatabaseHas('audit_logs', [
+            'event' => 'complaint.submitted',
+            'subject_id' => $complaint->id,
+            'new_values->assigned_to_user_id' => $activeCounselor->id,
+        ]);
+    }
+
     public function test_counselor_can_only_access_assigned_complaints_and_escalate_to_principal(): void
     {
         $student = $this->student();
