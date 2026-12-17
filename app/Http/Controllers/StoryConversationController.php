@@ -214,8 +214,13 @@ class StoryConversationController extends Controller
         // Message views use sender_user_id for labels; avoid loading sender accounts,
         // which would unnecessarily expose anonymous student identities in memory.
         $conversation->load(['counselor.user', 'messages']);
-        if (! $conversation->is_anonymous) {
+        if ($conversation->is_anonymous) {
+            // Only load the student foreign key needed to label messages. Never
+            // hydrate the anonymous student's user account on the monitoring page.
+            $conversation->load(['student:id,user_id']);
+        } else {
             $conversation->load('student.user');
+            $conversation->load('messages.sender');
         }
 
         AuditLog::create([
