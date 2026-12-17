@@ -17,7 +17,7 @@ small,.muted{color:#697386}a{color:#102855}
 <section class="notice"><strong>Pemantauan Admin</strong><p>Admin dapat membaca isi percakapan untuk pemantauan dan memastikan tindak lanjut. Identitas murid anonim tetap tersembunyi pada halaman ini dan hanya dapat dibuka melalui prosedur khusus dengan alasan serta pencatatan audit.</p></section>
 <h2>Riwayat Percakapan</h2>
 @forelse($conversation->messages as $message)
-<div class="message"><strong>{{ $message->sender?->name ?? 'Pengguna' }}</strong><p>{{ $message->message }}</p><small>{{ $message->created_at->format('d/m/Y H:i') }}</small></div>
+<div class="message"><strong>{{ $conversation->is_anonymous && $message->sender?->role === 'student' ? 'Murid (Anonim)' : ($message->sender?->name ?? 'Pengguna') }}</strong><p>{{ $message->message }}</p><small>{{ $message->created_at->format('d/m/Y H:i') }}</small></div>
 @empty
 <p class="muted">Belum ada pesan.</p>
 @endforelse
