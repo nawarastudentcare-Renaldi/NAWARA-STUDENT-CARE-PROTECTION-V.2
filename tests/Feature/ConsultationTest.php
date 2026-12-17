@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ConsultationRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class ConsultationTest extends TestCase
@@ -57,6 +58,17 @@ class ConsultationTest extends TestCase
         $consultation = ConsultationRequest::firstOrFail();
         $this->assertSame('pending', $consultation->status);
 
+        $requestNotice = DB::table('notifications')
+            ->where('notifiable_type', User::class)
+            ->where('notifiable_id', $counselor->id)
+            ->first();
+        $this->assertNotNull($requestNotice, 'Guru BK yang dipilih harus menerima notifikasi permohonan konsultasi.');
+        $this->assertSame('consultation.requested', json_decode($requestNotice->data, true)['event']);
+        $this->assertDatabaseMissing('notifications', [
+            'notifiable_type' => User::class,
+            'notifiable_id' => $student->id,
+        ]);
+
         $this->actingAs($counselor)->post(route('guru-bk.consultations.respond', $consultation), [
             'decision' => 'accepted',
             'response_note' => 'Permohonan diterima. Silakan koordinasikan jadwal.',
@@ -68,6 +80,17 @@ class ConsultationTest extends TestCase
             'event' => 'consultation.responded',
             'actor_user_id' => $counselor->id,
             'subject_id' => $consultation->id,
+        ]);
+        $responseNotice = DB::table('notifications')
+            ->where('notifiable_type', User::class)
+            ->where('notifiable_id', $student->id)
+            ->first();
+        $this->assertNotNull($responseNotice, 'Murid harus menerima notifikasi tanggapan konsultasi.');
+        $this->assertSame('consultation.responded', json_decode($responseNotice->data, true)['event']);
+        $this->assertDatabaseMissing('notifications', [
+            'notifiable_type' => User::class,
+            'notifiable_id' => $counselor->id,
+            'data' => $responseNotice->data,
         ]);
     }
 
