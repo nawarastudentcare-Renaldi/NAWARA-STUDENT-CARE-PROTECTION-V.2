@@ -334,9 +334,10 @@ class StoryConversationController extends Controller
         abort_unless(
             $assigned->employment_status !== 'active'
             || ! $assigned->user
+            || $assigned->user->role !== 'guru_bk'
             || $assigned->user->status !== 'approved',
             403,
-            'Admin hanya dapat bertugas sebagai pengganti ketika Guru BK yang ditugaskan tidak aktif.'
+            'Admin hanya dapat bertugas sebagai pengganti ketika Guru BK yang ditugaskan tidak tersedia.'
         );
     }
 
@@ -349,8 +350,21 @@ class StoryConversationController extends Controller
             $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
             abort_unless($actor->role === 'admin' && $actor->status === 'approved', 403);
             $locked = StoryConversation::query()->lockForUpdate()->findOrFail($conversation->id);
-            $assigned = StaffProfile::query()->with('user')->lockForUpdate()->findOrFail($locked->counselor_staff_profile_id);
-            abort_unless($assigned->employment_status !== 'active' || ! $assigned->user || $assigned->user->status !== 'approved', 403);
+            $assignedProfile = StaffProfile::query()->findOrFail($locked->counselor_staff_profile_id);
+            $assignedUser = User::query()->lockForUpdate()->find($assignedProfile->user_id);
+            $assigned = StaffProfile::query()
+                ->whereKey($assignedProfile->id)
+                ->where('user_id', $assignedProfile->user_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            abort_unless(
+                $assigned->employment_status !== 'active'
+                || ! $assignedUser
+                || $assignedUser->role !== 'guru_bk'
+                || $assignedUser->status !== 'approved',
+                403,
+                'Guru BK yang ditugaskan masih tersedia.'
+            );
             abort_if($locked->closed_at, 403, 'Percakapan ini sudah ditutup.');
 
             $locked->messages()->forceCreate([
@@ -393,8 +407,21 @@ class StoryConversationController extends Controller
             $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
             abort_unless($actor->role === 'admin' && $actor->status === 'approved', 403);
             $locked = StoryConversation::query()->lockForUpdate()->findOrFail($conversation->id);
-            $assigned = StaffProfile::query()->with('user')->lockForUpdate()->findOrFail($locked->counselor_staff_profile_id);
-            abort_unless($assigned->employment_status !== 'active' || ! $assigned->user || $assigned->user->status !== 'approved', 403);
+            $assignedProfile = StaffProfile::query()->findOrFail($locked->counselor_staff_profile_id);
+            $assignedUser = User::query()->lockForUpdate()->find($assignedProfile->user_id);
+            $assigned = StaffProfile::query()
+                ->whereKey($assignedProfile->id)
+                ->where('user_id', $assignedProfile->user_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            abort_unless(
+                $assigned->employment_status !== 'active'
+                || ! $assignedUser
+                || $assignedUser->role !== 'guru_bk'
+                || $assignedUser->status !== 'approved',
+                403,
+                'Guru BK yang ditugaskan masih tersedia.'
+            );
             abort_if($locked->closed_at, 409, 'Percakapan sudah ditutup.');
 
             $locked->forceFill([
