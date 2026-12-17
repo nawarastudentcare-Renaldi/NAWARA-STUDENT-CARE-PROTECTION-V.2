@@ -190,6 +190,7 @@ class StudentController extends Controller
 
     public function placementForm(Student $student): View
     {
+        abort_unless($student->enrollment_status === 'active', 404);
         $student->load(['user', 'classHistories' => fn ($query) => $query->where('status', 'active')->with('schoolClass')]);
         $currentHistory = $student->classHistories->first();
         $classes = SchoolClass::query()->with('academicYear')
