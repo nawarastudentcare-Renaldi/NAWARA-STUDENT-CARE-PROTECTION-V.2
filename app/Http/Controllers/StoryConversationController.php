@@ -322,6 +322,112 @@ class StoryConversationController extends Controller
         ]);
     }
 
+    /**
+     * Admin substitute access is limited to conversations whose assigned
+     * counselor account or employment profile is no longer active.
+     */
+    private function authorizeAdminSubstitute(Request $request, StoryConversation $conversation): void
+    {
+        abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
+
+        $assigned = StaffProfile::query()->with('user')->findOrFail($conversation->counselor_staff_profile_id);
+        abort_unless(
+            $assigned->employment_status !== 'active'
+            || ! $assigned->user
+            || $assigned->user->status !== 'approved',
+            403,
+            'Admin hanya dapat bertugas sebagai pengganti ketika Guru BK yang ditugaskan tidak aktif.'
+        );
+    }
+
+    public function adminSubstituteReply(Request $request, StoryConversation $conversation): RedirectResponse
+    {
+        $this->authorizeAdminSubstitute($request, $conversation);
+        $data = $request->validate(['message' => ['required', 'string', 'min:1', 'max:10000']]);
+
+        DB::transaction(function () use ($request, $conversation, $data) {
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->role === 'admin' && $actor->status === 'approved', 403);
+            $locked = StoryConversation::query()->lockForUpdate()->findOrFail($conversation->id);
+            $assigned = StaffProfile::query()->with('user')->lockForUpdate()->findOrFail($locked->counselor_staff_profile_id);
+            abort_unless($assigned->employment_status !== 'active' || ! $assigned->user || $assigned->user->status !== 'approved', 403);
+            abort_if($locked->closed_at, 403, 'Percakapan ini sudah ditutup.');
+
+            $locked->messages()->forceCreate([
+                'sender_user_id' => $actor->id,
+                'message' => $data['message'],
+            ]);
+            $locked->forceFill(['status' => 'waiting_student'])->save();
+
+            AuditLog::create([
+                'actor_user_id' => $actor->id,
+                'event' => 'story.admin_substitute_replied',
+                'subject_type' => StoryConversation::class,
+                'subject_id' => $locked->id,
+                'old_values' => [],
+                'new_values' => ['message_recorded' => true, 'acting_as_substitute' => true],
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+                'created_at' => now(),
+            ]);
+        });
+
+        $conversation->loadMissing('student.user');
+        InAppNotification::send(
+            $conversation->student?->user,
+            'Balasan NAWARA tersedia',
+            'Admin sedang membantu sebagai petugas pengganti Guru BK dan telah membalas Ruang Cerita Anda.',
+            route('student.stories.show', $conversation),
+            'story.admin_substitute_replied'
+        );
+
+        return back()->with('success', 'Balasan sebagai Admin pengganti berhasil dikirim.');
+    }
+
+    public function adminSubstituteClose(Request $request, StoryConversation $conversation): RedirectResponse
+    {
+        $this->authorizeAdminSubstitute($request, $conversation);
+        $data = $request->validate(['closing_note' => ['nullable', 'string', 'max:2000']]);
+
+        DB::transaction(function () use ($request, $conversation, $data) {
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->role === 'admin' && $actor->status === 'approved', 403);
+            $locked = StoryConversation::query()->lockForUpdate()->findOrFail($conversation->id);
+            $assigned = StaffProfile::query()->with('user')->lockForUpdate()->findOrFail($locked->counselor_staff_profile_id);
+            abort_unless($assigned->employment_status !== 'active' || ! $assigned->user || $assigned->user->status !== 'approved', 403);
+            abort_if($locked->closed_at, 409, 'Percakapan sudah ditutup.');
+
+            $locked->forceFill([
+                'status' => 'closed',
+                'closed_at' => now(),
+                'closing_note' => $data['closing_note'] ?? null,
+            ])->save();
+
+            AuditLog::create([
+                'actor_user_id' => $actor->id,
+                'event' => 'story.admin_substitute_closed',
+                'subject_type' => StoryConversation::class,
+                'subject_id' => $locked->id,
+                'old_values' => ['status' => $conversation->status],
+                'new_values' => ['status' => 'closed', 'closing_note_recorded' => filled($locked->closing_note), 'acting_as_substitute' => true],
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+                'created_at' => now(),
+            ]);
+        });
+
+        $conversation->loadMissing('student.user');
+        InAppNotification::send(
+            $conversation->student?->user,
+            'Ruang Cerita ditutup',
+            'Admin telah menutup percakapan sebagai petugas pengganti Guru BK. Riwayat tetap dapat Anda lihat.',
+            route('student.stories.show', $conversation),
+            'story.admin_substitute_closed'
+        );
+
+        return back()->with('success', 'Percakapan berhasil ditutup oleh Admin sebagai petugas pengganti.');
+    }
+
     public function counselorIndex(Request $request): View
     {
         $profile = $request->user()->staffProfile;
