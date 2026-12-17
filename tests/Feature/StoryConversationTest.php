@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\StaffProfile;
 use App\Models\StoryConversation;
 use App\Models\StoryMessage;
