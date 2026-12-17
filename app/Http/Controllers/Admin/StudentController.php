@@ -399,7 +399,11 @@ class StudentController extends Controller
             return back()->withErrors(['file' => 'Tidak ditemukan baris data yang dapat diproses.']);
         }
 
-        $request->session()->put('student_import_preview', $preview);
+        $request->session()->put('student_import_preview', [
+            'user_id' => (int) $request->user()->id,
+            'created_at' => now()->timestamp,
+            'rows' => $preview,
+        ]);
 
         return view('admin.students.import-preview', [
             'preview' => $preview,
@@ -411,12 +415,19 @@ class StudentController extends Controller
     public function confirmImport(Request $request): RedirectResponse
     {
         $this->authorizeAccess($request);
-        $preview = $request->session()->get('student_import_preview');
-        if (!is_array($preview) || count($preview) === 0) {
-            return redirect()->route('admin.students.import')->withErrors(['file' => 'Pratinjau impor tidak ditemukan. Silakan unggah ulang.']);
+        $storedPreview = $request->session()->get('student_import_preview');
+        if (!is_array($storedPreview)
+            || (int) ($storedPreview['user_id'] ?? 0) !== (int) $request->user()->id
+            || !isset($storedPreview['created_at'], $storedPreview['rows'])
+            || !is_array($storedPreview['rows'])
+            || empty($storedPreview['rows'])
+            || (int) $storedPreview['created_at'] < now()->subMinutes(30)->timestamp) {
+            $request->session()->forget('student_import_preview');
+            return redirect()->route('admin.students.import')->withErrors(['file' => 'Pratinjau impor tidak ditemukan atau sudah kedaluwarsa. Silakan unggah ulang.']);
         }
 
-        if (collect($preview)->contains(fn ($row) => !$row['valid'])) {
+        $preview = $storedPreview['rows'];
+        if (collect($preview)->contains(fn ($row) => !is_array($row) || !($row['valid'] ?? false) || !isset($row['data']) || !is_array($row['data']))) {
             return redirect()->route('admin.students.import')
                 ->withErrors(['file' => 'Perbaiki seluruh baris bermasalah pada file Excel, lalu unggah ulang.']);
         }
@@ -511,7 +522,11 @@ class StudentController extends Controller
         });
 
         $request->session()->forget('student_import_preview');
-        $request->session()->put('student_import_credentials', $credentials);
+        $request->session()->put('student_import_credentials', [
+            'user_id' => (int) $request->user()->id,
+            'created_at' => now()->timestamp,
+            'items' => $credentials,
+        ]);
 
         return redirect()->route('admin.students.import.credentials');
     }
@@ -519,8 +534,19 @@ class StudentController extends Controller
     public function credentials(Request $request): View
     {
         $this->authorizeAccess($request);
-        $credentials = $request->session()->pull('student_import_credentials', []);
-        abort_if(empty($credentials), 404);
+        $storedCredentials = $request->session()->get('student_import_credentials');
+        if (!is_array($storedCredentials)
+            || (int) ($storedCredentials['user_id'] ?? 0) !== (int) $request->user()->id
+            || !isset($storedCredentials['created_at'], $storedCredentials['items'])
+            || !is_array($storedCredentials['items'])
+            || empty($storedCredentials['items'])
+            || (int) $storedCredentials['created_at'] < now()->subMinutes(30)->timestamp) {
+            $request->session()->forget('student_import_credentials');
+            abort(404);
+        }
+
+        // Pull before rendering so credentials can only be viewed once.
+        $credentials = $request->session()->pull('student_import_credentials')['items'];
         $credentials = array_map(function (array $item): array {
             $item['password'] = Crypt::decryptString($item['password']);
             return $item;
