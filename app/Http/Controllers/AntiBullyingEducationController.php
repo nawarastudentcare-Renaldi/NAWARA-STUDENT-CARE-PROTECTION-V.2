@@ -236,7 +236,8 @@ class AntiBullyingEducationController extends Controller
                 fn ($query) => $query->whereRaw('1 = 0')
             )
             ->latest('accepted_at')
-            ->paginate(25);
+            ->paginate(25)
+            ->withQueryString();
 
         $summary = [
             'total' => (clone $declarations)->total(),
