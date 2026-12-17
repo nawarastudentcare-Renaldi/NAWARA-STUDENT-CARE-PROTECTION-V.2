@@ -915,6 +915,11 @@ class StoryConversationTest extends TestCase
             ->assertHeader('x-content-type-options', 'nosniff');
         $anonymousContent = $anonymousExport->getContent();
         $this->assertStringStartsWith('%PDF-1.4', $anonymousContent);
+        $this->assertStringContainsString('NAWARA', $anonymousContent);
+        $this->assertStringContainsString('STUDENT CARE & PROTECTION', $anonymousContent);
+        $this->assertStringContainsString('SMP ISLAM AL AZHAR 52 BENGKULU', $anonymousContent);
+        $this->assertStringContainsString('LAPORAN RUANG CERITA', $anonymousContent);
+        $this->assertStringContainsString('IDENTITAS MURID TIDAK DICANTUMKAN', $anonymousContent);
         $this->assertStringContainsString(
             'Identitas murid dan ID akun tidak disertakan.',
             $anonymousContent
@@ -931,6 +936,12 @@ class StoryConversationTest extends TestCase
             ->assertHeader('x-content-type-options', 'nosniff');
         $investigationContent = $investigationExport->getContent();
         $this->assertStringStartsWith('%PDF-1.4', $investigationContent);
+        $this->assertStringContainsString('NAWARA', $investigationContent);
+        $this->assertStringContainsString('STUDENT CARE & PROTECTION', $investigationContent);
+        $this->assertStringContainsString('SMP ISLAM AL AZHAR 52 BENGKULU', $investigationContent);
+        $this->assertStringContainsString('LAPORAN INVESTIGASI', $investigationContent);
+        $this->assertStringContainsString('RAHASIA - DOKUMEN INVESTIGASI KASUS', $investigationContent);
+        $this->assertStringNotContainsString('KHUSUS ADMIN UTAMA', $investigationContent);
         $this->assertStringContainsString($student->name, $investigationContent);
         $this->assertStringContainsString($student->username, $investigationContent);
         $this->assertStringContainsString('NIS-CERITA-01', $investigationContent);
