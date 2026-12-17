@@ -271,7 +271,7 @@ class StudentDisciplineTest extends TestCase
 
             $this->actingAs($account)->post(route('student.suspension-tasks.submit', $task), [
                 'student_response' => 'Percobaan mengirim jawaban dari akun yang tidak memenuhi syarat.',
-            ])->assertForbidden();
+            ])->assertUnauthorized();
 
             $this->assertDatabaseHas('suspension_tasks', [
                 'id' => $task->id,
