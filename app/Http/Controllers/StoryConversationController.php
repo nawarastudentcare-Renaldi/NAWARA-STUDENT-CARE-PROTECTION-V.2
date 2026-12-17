@@ -58,7 +58,7 @@ class StoryConversationController extends Controller
         $conversation = DB::transaction(function () use ($request, $student, $counselor, $data) {
             // Match staff deactivation lock order and recheck eligibility after locking.
             $lockedCounselor = StaffProfile::query()
-                ->whereKey($lockedCounselor->id)
+                ->whereKey($counselor->id)
                 ->where('employment_status', 'active')
                 ->whereHas('user', fn ($q) => $q->where('role', 'guru_bk')->where('status', 'approved'))
                 ->lockForUpdate()
