@@ -159,7 +159,7 @@ class FormalComplaintController extends Controller
         abort_unless($complaint->student_id === $student->id, 404);
 
         $data = $request->validate([
-            'message' => ['required', 'string', 'min:2', 'max:5000'],
+            'message' => ['required', 'string', 'min:2', 'max:5000', 'regex:/\\S/'],
         ]);
 
         $message = DB::transaction(function () use ($request, $complaint, $student, $data) {
@@ -245,7 +245,7 @@ class FormalComplaintController extends Controller
         abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
 
         $data = $request->validate([
-            'message' => ['required', 'string', 'min:2', 'max:5000'],
+            'message' => ['required', 'string', 'min:2', 'max:5000', 'regex:/\\S/'],
         ]);
 
         DB::transaction(function () use ($request, $complaint, $data) {
