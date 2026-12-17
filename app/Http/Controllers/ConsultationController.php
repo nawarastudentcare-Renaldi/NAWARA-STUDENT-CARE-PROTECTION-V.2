@@ -150,6 +150,22 @@ class ConsultationController extends Controller
             ->latest()
             ->paginate(15);
 
+        AuditLog::create([
+            'actor_user_id' => $request->user()->id,
+            'event' => 'consultation.counselor_inbox_viewed',
+            'subject_type' => ConsultationRequest::class,
+            'subject_id' => null,
+            'old_values' => null,
+            'new_values' => [
+                'page' => $requests->currentPage(),
+                'per_page' => $requests->perPage(),
+                'total_records' => $requests->total(),
+            ],
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            'created_at' => now(),
+        ]);
+
         return view('guru-bk.consultations.index', compact('requests'));
     }
 
