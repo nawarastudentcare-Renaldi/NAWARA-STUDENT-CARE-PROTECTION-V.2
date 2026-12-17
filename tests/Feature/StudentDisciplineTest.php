@@ -236,6 +236,23 @@ class StudentDisciplineTest extends TestCase
         ]);
     }
 
+    public function test_unapproved_or_inactive_student_cannot_access_suspension_tasks(): void
+    {
+        $pendingStudent = $this->student('murid-status-menunggu');
+        $pendingStudent->forceFill(['status' => 'pending'])->save();
+
+        $inactiveStudent = $this->student('murid-status-alumni');
+        $inactiveStudent->student->forceFill(['enrollment_status' => 'alumni'])->save();
+
+        $this->actingAs($pendingStudent)
+            ->get(route('student.suspension-tasks.index'))
+            ->assertForbidden();
+
+        $this->actingAs($inactiveStudent)
+            ->get(route('student.suspension-tasks.index'))
+            ->assertForbidden();
+    }
+
     public function test_student_cannot_view_or_submit_tasks_after_suspension_is_cancelled(): void
     {
         $student = $this->student('murid-skorsing-dibatalkan');
