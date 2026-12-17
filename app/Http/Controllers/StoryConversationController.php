@@ -237,8 +237,11 @@ class StoryConversationController extends Controller
 
         $designatedAdminId = StoryIdentitySetting::query()->whereKey(1)->value('authorized_admin_user_id');
         $isDesignatedAdmin = (int) $designatedAdminId === (int) $request->user()->id;
+        $approvedDisclosureRequests = $isDesignatedAdmin
+            ? $conversation->identityDisclosureRequests()->where('status', 'approved')->latest()->get()
+            : collect();
 
-        return view('admin.stories.show', compact('conversation', 'isDesignatedAdmin'));
+        return view('admin.stories.show', compact('conversation', 'isDesignatedAdmin', 'approvedDisclosureRequests'));
     }
 
     public function revealAnonymousIdentity(Request $request, StoryConversation $conversation): View
@@ -249,6 +252,7 @@ class StoryConversationController extends Controller
         $data = $request->validate([
             'reason' => ['required', 'string', 'min:15', 'max:1000'],
             'secret_code' => ['required', 'string', 'min:8', 'max:255'],
+            'disclosure_request_id' => ['required', 'integer'],
         ]);
 
         $limiterKey = 'story-identity-reveal:'.$request->user()->id.':'.hash('sha256', (string) $request->ip());
@@ -278,6 +282,18 @@ class StoryConversationController extends Controller
             $locked = StoryConversation::query()->lockForUpdate()->findOrFail($conversation->id);
             abort_unless($locked->is_anonymous, 422, 'Cerita ini tidak menggunakan mode anonim.');
 
+            $approvedRequest = StoryIdentityDisclosureRequest::query()
+                ->whereKey($data['disclosure_request_id'])
+                ->where('story_conversation_id', $locked->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            abort_unless(
+                $approvedRequest->status === 'approved'
+                && (int) $approvedRequest->reviewed_by_user_id === (int) $actor->id,
+                403,
+                'Identitas hanya dapat dibuka berdasarkan permohonan yang telah disetujui Admin Utama.'
+            );
+
             StoryIdentityAccessLog::query()->forceCreate([
                 'story_conversation_id' => $locked->id,
                 'accessed_by_user_id' => $actor->id,
@@ -293,7 +309,7 @@ class StoryConversationController extends Controller
                 'subject_type' => StoryConversation::class,
                 'subject_id' => $locked->id,
                 'old_values' => ['is_anonymous' => true],
-                'new_values' => ['reason' => $data['reason'], 'student_id' => $locked->student_id],
+                'new_values' => ['reason' => $data['reason'], 'student_id' => $locked->student_id, 'disclosure_request_id' => $approvedRequest->id],
                 'ip_address' => $request->ip(),
                 'user_agent' => substr((string) $request->userAgent(), 0, 1000),
                 'created_at' => now(),
