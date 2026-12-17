@@ -640,11 +640,28 @@ class FormalComplaintTest extends TestCase
             'assigned_at' => now(),
         ]);
 
+        $otherStudent = $this->student('student-summary-other');
+        $otherCounselor = $this->staff('guru_bk', 'bk-summary-other');
+        FormalComplaint::create([
+            'student_id' => $otherStudent->student->id,
+            'assigned_to_user_id' => $otherCounselor->id,
+            'reference_number' => 'NWR-OTHER-STUDENT-PRIVATE',
+            'category' => 'lainnya',
+            'title' => 'Pengaduan milik murid lain',
+            'description' => 'Konten ini tidak boleh muncul pada akun murid lain.',
+            'status' => 'in_review',
+            'public_summary' => 'RINGKASAN MILIK MURID LAIN',
+            'internal_notes' => 'CATATAN LAIN',
+            'assigned_at' => now(),
+        ]);
+
         $this->actingAs($student)->get(route('student.complaints.index'))
             ->assertOk()
             ->assertSee('Guru BK sedang melakukan tindak lanjut.')
             ->assertDontSee('CATATAN INTERNAL RAHASIA PETUGAS')
-            ->assertDontSee('CATATAN ESKALASI RAHASIA KEPALA SEKOLAH');
+            ->assertDontSee('CATATAN ESKALASI RAHASIA KEPALA SEKOLAH')
+            ->assertDontSee('NWR-OTHER-STUDENT-PRIVATE')
+            ->assertDontSee('RINGKASAN MILIK MURID LAIN');
     }
 
     public function test_admin_can_monitor_all_complaints_and_team_progress_without_changing_assignments(): void
