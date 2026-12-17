@@ -745,9 +745,9 @@ class AntiBullyingEducationTest extends TestCase
         ])->assertRedirect();
 
         try {
-            \\Illuminate\\Support\\Facades\\DB::table('users')->where('id', $student->id)->delete();
+            \Illuminate\Support\Facades\DB::table('users')->where('id', $student->id)->delete();
             $this->fail('Akun dengan riwayat deklarasi tidak boleh menghapus catatan komitmennya.');
-        } catch (\\Illuminate\\Database\\QueryException $exception) {
+        } catch (\Illuminate\Database\QueryException $exception) {
             $this->assertDatabaseHas('anti_bullying_declarations', [
                 'user_id' => $student->id,
                 'declaration_version' => '2026.1',
