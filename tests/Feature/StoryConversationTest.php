@@ -695,6 +695,9 @@ class StoryConversationTest extends TestCase
         $this->assertTrue($audit->new_values['acting_as_substitute']);
         $this->assertTrue($audit->new_values['closing_note_recorded']);
         $this->assertArrayNotHasKey('closing_note', $audit->new_values);
+        $this->assertSame('waiting_response', $audit->old_values['status']);
+        $this->assertNull($audit->old_values['closed_at']);
+        $this->assertFalse($audit->old_values['closing_note_recorded']);
         $this->assertStringNotContainsString('Catatan internal penutupan pengganti.', json_encode($audit->getAttributes()));
 
         $this->actingAs($admin)->post(route('admin.stories.substitute-reply', $conversation), [
