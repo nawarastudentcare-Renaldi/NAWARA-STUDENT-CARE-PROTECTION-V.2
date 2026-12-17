@@ -63,6 +63,10 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::patch('/pembinaan/skorsing/{suspension}/tugas/{task}/periksa', [StudentDisciplineController::class, 'reviewTask'])->whereNumber('suspension')->whereNumber('task')->name('staff.discipline.tasks.review');
         Route::get('/admin/students', [StudentController::class, 'index'])
             ->name('admin.students.index');
+        Route::get('/admin/students/{student}/edit', [StudentController::class, 'edit'])
+            ->whereNumber('student')->name('admin.students.edit');
+        Route::put('/admin/students/{student}', [StudentController::class, 'update'])
+            ->whereNumber('student')->name('admin.students.update');
         Route::get('/admin/students/{student}/placement', [StudentController::class, 'placementForm'])
             ->whereNumber('student')->name('admin.students.placement');
         Route::post('/admin/students/{student}/placement', [StudentController::class, 'storePlacement'])
