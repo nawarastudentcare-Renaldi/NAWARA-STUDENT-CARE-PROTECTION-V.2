@@ -145,6 +145,18 @@ class PersonnelManagementTest extends TestCase
         $audit = AuditLog::where('event', 'staff_assignment.ended')->firstOrFail();
         $this->assertNull($audit->old_values['end_date']);
         $this->assertSame('2026-12-16', $audit->new_values['end_date']);
+
+        // A repeated request must not rewrite the historical end date or add
+        // a second "ended" audit event.
+        $this->actingAs($admin)->patch(route('admin.personnel.assignments.end', $assignment), [
+            'end_date' => '2026-12-17',
+        ])->assertStatus(422);
+
+        $this->assertSame(1, AuditLog::where('event', 'staff_assignment.ended')->count());
+        $this->assertDatabaseHas('staff_assignments', [
+            'id' => $assignment->id,
+            'end_date' => '2026-12-16 00:00:00',
+        ]);
     }
 
 
