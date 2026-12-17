@@ -128,6 +128,7 @@ class StudentRegistrationApprovalTest extends TestCase
             'subject_id' => $student->id,
         ]);
 
+        auth()->logout();
         $this->from('/login')->post('/login', [
             'username' => 'pendaftar_003',
             'password' => 'Password12345',
