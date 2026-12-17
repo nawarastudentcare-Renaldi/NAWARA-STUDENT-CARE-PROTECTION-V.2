@@ -103,6 +103,29 @@ class FormalComplaintTest extends TestCase
         ]);
     }
 
+    public function test_formal_complaint_uses_approved_admin_only_when_no_active_counselor_exists(): void
+    {
+        $student = $this->student('murid-tanpa-bk-aktif');
+        $inactiveCounselor = $this->staff('guru_bk', 'bk-semua-nonaktif');
+        $inactiveCounselor->staffProfile->forceFill(['employment_status' => 'inactive'])->save();
+        $inactiveCounselor->forceFill(['status' => 'inactive'])->save();
+        $admin = $this->user('admin', 'admin-fallback-pengaduan');
+
+        $this->actingAs($student)->post(route('student.complaints.store'), [
+            'category' => 'perundungan_verbal',
+            'title' => 'Pengaduan tanpa Guru BK aktif',
+            'description' => 'Pengaduan harus tetap diterima dan ditangani melalui petugas pengganti yang sah.',
+        ])->assertRedirect(route('student.complaints.index'));
+
+        $complaint = FormalComplaint::query()->firstOrFail();
+        $this->assertSame($admin->id, $complaint->assigned_to_user_id);
+        $this->assertDatabaseHas('audit_logs', [
+            'event' => 'complaint.submitted',
+            'subject_id' => $complaint->id,
+            'new_values->assigned_to_user_id' => $admin->id,
+        ]);
+    }
+
     public function test_counselor_can_only_access_assigned_complaints_and_escalate_to_principal(): void
     {
         $student = $this->student();
