@@ -154,7 +154,7 @@ class StudentDisciplineController extends Controller
             'internal_reason' => ['required', 'string', 'min:10', 'max:3000'],
             'task_title' => ['required', 'string', 'max:160'],
             'task_instructions' => ['required', 'string', 'min:10', 'max:5000'],
-            'task_due_date' => ['nullable', 'date', 'after_or_equal:starts_on'],
+            'task_due_date' => ['nullable', 'date', 'after_or_equal:starts_on', 'before_or_equal:ends_on'],
         ]);
 
         DB::transaction(function () use ($request, $student, $data) {
