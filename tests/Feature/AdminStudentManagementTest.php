@@ -366,6 +366,95 @@ class AdminStudentManagementTest extends TestCase
     }
 
 
+    public function test_import_preview_rejects_impossible_calendar_dates(): void
+    {
+        $admin = $this->makeUser('admin');
+        $this->makeClass('bilingual', 40);
+
+        $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\n"
+            . "Murid Tanggal;NIS-DATE-01;murid_date01;L;2020-02-30;bilingual;VII B;2026/2027\n";
+
+        $this->actingAs($admin)
+            ->post(route('admin.students.import.preview'), [
+                'file' => UploadedFile::fake()->createWithContent('tanggal.csv', $csv),
+            ])
+            ->assertOk()
+            ->assertViewHas('validCount', 0)
+            ->assertViewHas('invalidCount', 1);
+    }
+
+    public function test_import_preview_rejects_nonempty_columns_beyond_the_template(): void
+    {
+        $admin = $this->makeUser('admin');
+        $this->makeClass('bilingual', 40);
+
+        $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\n"
+            . "Murid Ekstra;NIS-EXTRA-01;murid_extra01;L;;bilingual;VII B;2026/2027;DATA-TAK-DIKENAL\n";
+
+        $this->actingAs($admin)
+            ->post(route('admin.students.import.preview'), [
+                'file' => UploadedFile::fake()->createWithContent('kolom-ekstra.csv', $csv),
+            ])
+            ->assertOk()
+            ->assertViewHas('validCount', 0)
+            ->assertViewHas('invalidCount', 1);
+    }
+
+    public function test_invalid_import_row_does_not_consume_the_remaining_class_capacity(): void
+    {
+        $admin = $this->makeUser('admin');
+        $this->makeClass('bilingual', 1);
+
+        $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\n"
+            . "Murid Tidak Valid;NIS-CAP-INVALID;username tidak valid;L;;bilingual;VII B;2026/2027\n"
+            . "Murid Valid;NIS-CAP-VALID;murid_cap_valid;P;;bilingual;VII B;2026/2027\n";
+
+        $this->actingAs($admin)
+            ->post(route('admin.students.import.preview'), [
+                'file' => UploadedFile::fake()->createWithContent('kapasitas.csv', $csv),
+            ])
+            ->assertOk()
+            ->assertViewHas('validCount', 1)
+            ->assertViewHas('invalidCount', 1);
+    }
+
+    public function test_import_confirmation_rechecks_class_capacity_after_preview(): void
+    {
+        $admin = $this->makeUser('admin');
+        $class = $this->makeClass('bilingual', 1);
+
+        $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\n"
+            . "Murid Impor;NIS-CAP-RACE;murid_cap_race;L;;bilingual;VII B;2026/2027\n";
+
+        $this->actingAs($admin)
+            ->post(route('admin.students.import.preview'), [
+                'file' => UploadedFile::fake()->createWithContent('kapasitas-berubah.csv', $csv),
+            ])
+            ->assertOk()
+            ->assertViewHas('validCount', 1);
+
+        $existingUser = $this->makeUser('student');
+        $existingStudent = $existingUser->student()->create([
+            'nis' => 'NIS-CAP-EXISTING',
+            'gender' => 'L',
+            'program' => 'bilingual',
+            'enrollment_status' => 'active',
+        ]);
+        $existingStudent->classHistories()->create([
+            'school_class_id' => $class->id,
+            'start_date' => now()->toDateString(),
+            'placement_method' => 'manual',
+            'status' => 'active',
+        ]);
+
+        $this->from(route('admin.students.import'))
+            ->post(route('admin.students.import.confirm'))
+            ->assertRedirect(route('admin.students.import'))
+            ->assertSessionHasErrors('file');
+
+        $this->assertDatabaseMissing('students', ['nis' => 'NIS-CAP-RACE']);
+    }
+
     public function test_student_records_have_explicit_one_year_alumni_retention_fields(): void
     {
         $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumns('students', [
