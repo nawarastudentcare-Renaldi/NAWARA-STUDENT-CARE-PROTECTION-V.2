@@ -10,7 +10,7 @@
 <div class="metric">Pengaduan formal<strong>{{ $summary['complaint_total'] }}</strong><span class="muted">Semua status</span></div>
 <div class="metric">Konsultasi BK<strong>{{ $summary['consultation_total'] }}</strong><span class="muted">Semua status</span></div>
 <div class="metric">Ruang Cerita<strong>{{ $summary['story_total'] }}</strong><span class="muted">Jumlah percakapan, tanpa isi cerita</span></div>
-<div class="metric">Percobaan kuis edukasi<strong>{{ $summary['quiz_attempts'] }}</strong><span class="muted">Rata-rata skor {{ $summary['quiz_average'] }}</span></div>
+<div class="metric">Deklarasi Anti-Bullying<strong>{{ $summary['declaration_participants'] }}</strong><span class="muted">Murid yang telah menyatakan komitmen</span></div>
 <div class="metric">Catatan pelanggaran aktif<strong>{{ $summary['violation_records'] }}</strong><span class="muted">Total poin aktif {{ $summary['active_violation_points'] }}</span></div>
 <div class="metric">Skorsing berlangsung<strong>{{ $summary['active_suspensions'] }}</strong><span class="muted">Berdasarkan tanggal hari ini</span></div>
 </section>
