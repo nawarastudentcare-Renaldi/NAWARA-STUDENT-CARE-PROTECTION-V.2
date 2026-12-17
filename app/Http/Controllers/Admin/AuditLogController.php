@@ -30,6 +30,23 @@ class AuditLogController extends Controller
             ->paginate(30)
             ->withQueryString();
 
+        AuditLog::create([
+            'actor_user_id' => $request->user()->id,
+            'event' => 'audit_log.viewed',
+            'subject_type' => AuditLog::class,
+            'subject_id' => null,
+            'old_values' => [],
+            'new_values' => [
+                'filters' => $filters,
+                'page' => $logs->currentPage(),
+                'per_page' => $logs->perPage(),
+                'total_records' => $logs->total(),
+            ],
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'created_at' => now(),
+        ]);
+
         return view('admin.audit.index', compact('logs', 'filters'));
     }
 }
