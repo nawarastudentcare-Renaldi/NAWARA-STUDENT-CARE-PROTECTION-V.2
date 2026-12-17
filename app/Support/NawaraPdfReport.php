@@ -56,14 +56,13 @@ class NawaraPdfReport
             $streamId = $pageId + 1;
             $pageIds[] = $pageId . ' 0 R';
             $commands = ["q", "0.97 0.96 0.92 rg", "0 0 595 842 re f", "Q",
-                "q", "1 1 1 rg", "0 0 595 842 re f", "Q",
-                "q", "0.06 0.15 0.31 RG", "38 778 m 557 778 l S", "Q",
-                "q", "0.85 0.70 0.27 RG", "38 774 m 557 774 l S", "Q"];
+                "q", "0.06 0.15 0.31 rg", "0 780 595 62 re f", "Q",
+                "q", "0.85 0.70 0.27 rg", "38 774 519 3 re f", "Q"];
             $title = $confidential ? 'LAPORAN INVESTIGASI' : 'LAPORAN RUANG CERITA';
-            $commands[] = self::text('NAWARA', 38, 814, 19, '0.06 0.15 0.31');
-            $commands[] = self::text('STUDENT CARE & PROTECTION', 38, 798, 7, '0.30 0.34 0.40');
-            $commands[] = self::text('SMP ISLAM AL AZHAR 52 BENGKULU', 350, 812, 8, '0.12 0.17 0.25');
-            $commands[] = self::text('Dokumen laporan internal', 425, 798, 7, '0.30 0.34 0.40');
+            $commands[] = self::text('NAWARA', 38, 814, 19, '1 1 1');
+            $commands[] = self::text('STUDENT CARE & PROTECTION', 38, 798, 7, '0.91 0.92 0.95');
+            $commands[] = self::text('SMP ISLAM AL AZHAR 52 BENGKULU', 350, 812, 8, '1 1 1');
+            $commands[] = self::text('Dokumen laporan internal', 425, 798, 7, '0.91 0.92 0.95');
             $commands[] = self::text($title, 38, 744, 14, '0.06 0.15 0.31');
             $commands[] = self::text($confidential ? 'RAHASIA - DOKUMEN INVESTIGASI KASUS' : 'IDENTITAS MURID TIDAK DICANTUMKAN', 38, 727, 8, '0.45 0.32 0.08');
 
