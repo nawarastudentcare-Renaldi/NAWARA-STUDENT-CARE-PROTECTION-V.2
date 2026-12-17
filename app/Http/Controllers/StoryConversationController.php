@@ -211,7 +211,7 @@ class StoryConversationController extends Controller
         return view('admin.stories.anonymous-index', compact('conversations', 'isDesignatedAdmin'));
     }
 
-    public function downloadAnonymousData(Request $request): \\Symfony\\Component\\HttpFoundation\\StreamedResponse
+    public function downloadAnonymousData(Request $request): StreamedResponse
     {
         $actor = $request->user();
         abort_unless($actor && $actor->role === 'admin' && $actor->status === 'approved', 403);
@@ -222,7 +222,7 @@ class StoryConversationController extends Controller
 
         $conversations = StoryConversation::query()
             ->where('is_anonymous', true)
-            ->with(['counselor.user', 'messages' => fn ($query) => $query->orderBy('created_at')->orderBy('id')])
+            ->with(['student:id,user_id', 'counselor.user', 'messages' => fn ($query) => $query->orderBy('created_at')->orderBy('id')])
             ->orderBy('created_at')
             ->get();
 
