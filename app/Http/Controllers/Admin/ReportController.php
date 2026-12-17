@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ConsultationRequest;
+use App\Models\AntiBullyingDeclarationVersion;
 use App\Models\FormalComplaint;
 use App\Models\StoryConversation;
 use App\Models\StudentSuspension;
@@ -56,7 +57,7 @@ class ReportController extends Controller
             'consultation_statuses' => $consultationStatuses,
             'story_total' => (clone $stories)->count(),
             'story_statuses' => $storyStatuses,
-            'declaration_participants' => DB::table('anti_bullying_declarations')->where('declaration_version', '2026.1')->distinct('user_id')->count('user_id'),
+            'declaration_participants' => DB::table('anti_bullying_declarations')\n                ->where('declaration_version', AntiBullyingDeclarationVersion::query()->where('status', 'published')->latest('published_at')->value('version'))\n                ->distinct('user_id')->count('user_id'),
             'violation_records' => (clone $violations)->count(),
             'active_violation_points' => (int) (clone $violations)->sum('points'),
             'active_suspensions' => (clone $suspensions)->whereDate('starts_on', '<=', now()->toDateString())->whereDate('ends_on', '>=', now()->toDateString())->count(),
