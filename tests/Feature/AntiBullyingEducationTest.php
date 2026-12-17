@@ -398,4 +398,54 @@ class AntiBullyingEducationTest extends TestCase
         ]);
     }
 
+
+    public function test_only_admin_and_active_guru_bk_can_create_or_publish_declaration_versions(): void
+    {
+        $student = $this->user('student', 'murid-versi-tidak-berwenang');
+        $student->student()->create([
+            'nis' => 'NIS-VERSI-TIDAK-BERWENANG',
+            'gender' => 'L',
+            'program' => 'regular',
+            'enrollment_status' => 'active',
+        ]);
+        $admin = $this->user('admin', 'admin-versi-hak-akses');
+        $draft = AntiBullyingDeclarationVersion::create([
+            'version' => '2027.1',
+            'title' => 'Draf Uji Hak Akses',
+            'items' => ['Menghargai teman dengan baik.', 'Menolak segala bentuk perundungan.', 'Meminta bantuan orang dewasa tepercaya.'],
+            'status' => 'draft',
+            'created_by_user_id' => $admin->id,
+        ]);
+        $inactiveBk = $this->user('guru_bk', 'bk-versi-nonaktif');
+        $inactiveBk->staffProfile()->create(['gender' => 'P', 'employment_status' => 'leave']);
+
+        foreach ([$student, $inactiveBk] as $unauthorized) {
+            $this->actingAs($unauthorized)->post(route('admin.anti-bullying-education.declaration-version.store'), [
+                'version' => '2027.2',
+                'title' => 'Versi Tidak Sah',
+                'items' => ['Menghargai teman dengan baik.', 'Menolak segala bentuk perundungan.', 'Meminta bantuan orang dewasa tepercaya.'],
+            ])->assertForbidden();
+
+            $this->patch(route('admin.anti-bullying-education.declaration-version.publish', $draft))
+                ->assertForbidden();
+        }
+
+        $this->assertDatabaseMissing('anti_bullying_declaration_versions', ['version' => '2027.2']);
+        $this->assertSame('draft', $draft->fresh()->status);
+    }
+
+    public function test_declaration_draft_rejects_invalid_version_and_too_few_commitments(): void
+    {
+        $admin = $this->user('admin', 'admin-versi-validasi');
+
+        $this->actingAs($admin)->post(route('admin.anti-bullying-education.declaration-version.store'), [
+            'version' => 'versi-baru',
+            'title' => 'Deklarasi Tidak Valid',
+            'items' => ['Satu komitmen saja.'],
+        ])->assertSessionHasErrors(['version', 'items']);
+
+        $this->assertDatabaseCount('anti_bullying_declaration_versions', 1);
+        $this->assertDatabaseMissing('anti_bullying_declaration_versions', ['version' => 'versi-baru']);
+    }
+
 }
