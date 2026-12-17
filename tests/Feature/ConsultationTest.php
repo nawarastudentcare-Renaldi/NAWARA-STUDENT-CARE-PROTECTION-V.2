@@ -71,6 +71,30 @@ class ConsultationTest extends TestCase
         ]);
     }
 
+    public function test_student_cannot_request_consultation_from_inactive_or_unapproved_counselor(): void
+    {
+        $student = $this->student();
+        $inactive = $this->counselor('bk-inactive-intake');
+        $inactive->staffProfile->forceFill(['employment_status' => 'inactive'])->save();
+
+        $this->actingAs($student)->post(route('student.consultations.store'), [
+            'counselor_staff_profile_id' => $inactive->staffProfile->id,
+            'topic' => 'Dukungan belajar',
+            'details' => 'Saya membutuhkan arahan untuk kegiatan belajar.',
+        ])->assertNotFound();
+
+        $unapproved = $this->counselor('bk-unapproved-intake');
+        $unapproved->forceFill(['status' => 'pending'])->save();
+
+        $this->actingAs($student)->post(route('student.consultations.store'), [
+            'counselor_staff_profile_id' => $unapproved->staffProfile->id,
+            'topic' => 'Dukungan belajar',
+            'details' => 'Saya membutuhkan arahan untuk kegiatan belajar.',
+        ])->assertNotFound();
+
+        $this->assertDatabaseCount('consultation_requests', 0);
+    }
+
     public function test_counselor_cannot_respond_to_another_counselors_consultation(): void
     {
         $student = $this->student();
