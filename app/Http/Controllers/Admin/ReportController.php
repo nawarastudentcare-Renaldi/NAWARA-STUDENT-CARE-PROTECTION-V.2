@@ -11,6 +11,7 @@ use App\Models\StudentSuspension;
 use App\Models\StudentViolation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -99,7 +100,17 @@ class ReportController extends Controller
         $filters = $this->filters($request);
         $summary = $this->summary($filters);
 
-        return view('admin.reports.print', compact('filters', 'summary'));
+        $issuedAt = now();
+        $reportHash = hash('sha256', json_encode(['filters' => $filters, 'summary' => $summary, 'issued_at' => $issuedAt->toIso8601String()], JSON_THROW_ON_ERROR));
+        $verificationUrl = URL::signedRoute('reports.verify', ['hash' => $reportHash, 'date_from' => $filters['date_from'] ?? null, 'date_to' => $filters['date_to'] ?? null, 'issued_at' => $issuedAt->timestamp]);
+        $reportNumber = 'NWR-' . strtoupper(substr($reportHash, 0, 12));
+        return view('admin.reports.print', compact('filters', 'summary', 'verificationUrl', 'reportNumber', 'issuedAt'));
+    }
+
+    public function verify(Request $request, string $hash): View
+    {
+        abort_unless(preg_match('/^[a-f0-9]{64}$/', $hash) === 1, 404);
+        return view('reports.verify', ['reportNumber' => 'NWR-' . strtoupper(substr($hash, 0, 12)), 'issuedAt' => $request->query('issued_at') ? now()->setTimestamp((int) $request->query('issued_at')) : null, 'dateFrom' => $request->query('date_from'), 'dateTo' => $request->query('date_to'), 'fingerprint' => $hash]);
     }
 
     public function export(Request $request): StreamedResponse
