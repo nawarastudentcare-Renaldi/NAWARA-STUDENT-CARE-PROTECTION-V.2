@@ -28,6 +28,7 @@ class StoryIdentitySettingController extends Controller
         );
         $configured = (bool) ($setting?->code_hash ?: config('story_identity.code_hash'));
         $authorizedAdmin = $setting?->authorizedAdmin;
+        $eligibleAdmins = User::query()->where('role', 'admin')->where('status', 'approved')->whereKeyNot($request->user()->id)->orderBy('name')->get(['id', 'name', 'username']);
 
         AuditLog::create([
             'actor_user_id' => $request->user()->id,
@@ -41,7 +42,7 @@ class StoryIdentitySettingController extends Controller
             'created_at' => now(),
         ]);
 
-        return view('admin.stories.identity-settings', compact('configured', 'authorizedAdmin'));
+        return view('admin.stories.identity-settings', compact('configured', 'authorizedAdmin', 'eligibleAdmins'));
     }
 
     public function update(Request $request): RedirectResponse
