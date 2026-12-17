@@ -265,10 +265,15 @@ class AntiBullyingEducationController extends Controller
         $this->authorizeEditor($request);
 
         DB::transaction(function () use ($request, $version): void {
-            $locked = AntiBullyingDeclarationVersion::query()->whereKey($version->id)->lockForUpdate()->firstOrFail();
-            abort_unless($locked->status === 'draft', 422, 'Hanya draf yang dapat diterbitkan.');
+            // Lock the complete version set in a stable order. Locking only the
+            // current published row leaves a race when no version is published yet.
+            $lockedVersions = AntiBullyingDeclarationVersion::query()
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            $locked = $lockedVersions->firstWhere('id', $version->id);
+            abort_unless($locked && $locked->status === 'draft', 422, 'Hanya draf yang dapat diterbitkan.');
 
-            AntiBullyingDeclarationVersion::query()->where('status', 'published')->lockForUpdate()->get();
             AntiBullyingDeclarationVersion::query()->where('status', 'published')->update([
                 'status' => 'archived', 'updated_at' => now(),
             ]);
