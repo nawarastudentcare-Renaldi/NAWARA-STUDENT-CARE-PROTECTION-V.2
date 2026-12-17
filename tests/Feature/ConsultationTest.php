@@ -262,4 +262,48 @@ class ConsultationTest extends TestCase
         $this->assertSame($privateNote, $consultation->fresh()->response_note);
     }
 
+
+    public function test_student_consultation_inbox_is_scoped_and_access_is_audited_without_private_content(): void
+    {
+        $student = $this->student();
+        $otherStudent = $this->user('student', 'murid-konsultasi-lain');
+        $otherStudent->student()->create([
+            'nis' => 'NIS-KONSULTASI-02',
+            'gender' => 'L',
+            'program' => 'regular',
+            'enrollment_status' => 'active',
+        ]);
+        $counselor = $this->counselor('bk-student-inbox-audit');
+
+        ConsultationRequest::create([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'topic' => 'Topik milik murid pertama',
+            'details' => 'Isi konsultasi privat milik murid pertama.',
+            'status' => 'pending',
+        ]);
+        ConsultationRequest::create([
+            'student_id' => $otherStudent->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'topic' => 'Topik milik murid lain',
+            'details' => 'Isi konsultasi privat milik murid lain.',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($student)->get(route('student.consultations.index'))
+            ->assertOk()
+            ->assertSee('Topik milik murid pertama')
+            ->assertDontSee('Topik milik murid lain');
+
+        $audit = \App\Models\AuditLog::query()
+            ->where('actor_user_id', $student->id)
+            ->where('event', 'consultation.student_inbox_viewed')
+            ->firstOrFail();
+
+        $metadata = json_encode($audit->new_values);
+        $this->assertStringNotContainsString('Topik milik murid pertama', $metadata);
+        $this->assertStringNotContainsString('Isi konsultasi privat', $metadata);
+        $this->assertSame(1, $audit->new_values['total_records']);
+    }
+
 }
