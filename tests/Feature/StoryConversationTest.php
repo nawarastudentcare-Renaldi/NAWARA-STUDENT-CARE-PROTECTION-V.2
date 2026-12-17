@@ -542,6 +542,37 @@ class StoryConversationTest extends TestCase
         ]);
     }
 
+    public function test_only_designated_admin_can_reveal_identity_or_manage_identity_code(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-designated-admin-only');
+        $authorizedAdmin = $this->user('admin', 'admin-identity-authorized');
+        $otherAdmin = $this->user('admin', 'admin-identity-other');
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+        StoryIdentitySetting::query()->forceCreate([
+            'id' => 1,
+            'code_hash' => Hash::make('KodeKhusus-AdminTerpilih-2026'),
+            'authorized_admin_user_id' => $authorizedAdmin->id,
+            'changed_by_user_id' => $authorizedAdmin->id,
+        ]);
+
+        $this->actingAs($otherAdmin)
+            ->get(route('admin.story-identity-settings.edit'))
+            ->assertForbidden();
+
+        $this->actingAs($otherAdmin)->post(route('admin.stories.identity.reveal', $conversation), [
+            'reason' => 'Pemeriksaan keselamatan murid yang memerlukan identitas.',
+            'secret_code' => 'KodeKhusus-AdminTerpilih-2026',
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('story_identity_access_logs', 0);
+    }
+
     public function test_admin_must_verify_current_identity_code_before_rotating_it(): void
     {
         $admin = $this->user('admin', 'admin-identity-settings-invalid');
@@ -630,7 +661,12 @@ class StoryConversationTest extends TestCase
             'is_anonymous' => true,
             'status' => 'waiting_response',
         ]);
-        config()->set('story_identity.code_hash', Hash::make('KodeRahasia-Benar-2026'));
+        StoryIdentitySetting::query()->forceCreate([
+            'id' => 1,
+            'code_hash' => Hash::make('KodeRahasia-Benar-2026'),
+            'authorized_admin_user_id' => $admin->id,
+            'changed_by_user_id' => $admin->id,
+        ]);
 
         for ($attempt = 0; $attempt < 5; $attempt++) {
             $this->actingAs($admin)->post(route('admin.stories.identity.reveal', $conversation), [
