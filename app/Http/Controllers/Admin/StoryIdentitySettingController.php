@@ -125,7 +125,7 @@ class StoryIdentitySettingController extends Controller
                 ]);
             }
 
-            $newAdmin = \\App\\Models\\User::query()
+            $newAdmin = User::query()
                 ->whereKey($data['new_admin_id'])
                 ->where('role', 'admin')
                 ->where('status', 'approved')
