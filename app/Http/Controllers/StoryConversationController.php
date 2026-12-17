@@ -248,8 +248,47 @@ class StoryConversationController extends Controller
             abort(429, 'Batas percobaan pembukaan identitas tercapai. Silakan coba kembali setelah masa pembatasan berakhir.');
         }
 
-        $codeHash = (string) (StoryIdentitySetting::query()->find(1)?->code_hash ?: config('story_identity.code_hash', ''));
-        if ($codeHash === '' || ! Hash::check($data['secret_code'], $codeHash)) {
+        // Lock the setting while checking the code and recording access. A concurrent
+        // rotation cannot slip between verification and identity disclosure.
+        $student = DB::transaction(function () use ($request, $conversation, $data) {
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->role === 'admin' && $actor->status === 'approved', 403);
+
+            $setting = StoryIdentitySetting::query()->whereKey(1)->lockForUpdate()->first();
+            $codeHash = (string) ($setting?->code_hash ?: config('story_identity.code_hash', ''));
+
+            if ($codeHash === '' || ! Hash::check($data['secret_code'], $codeHash)) {
+                return null;
+            }
+
+            $locked = StoryConversation::query()->lockForUpdate()->findOrFail($conversation->id);
+            abort_unless($locked->is_anonymous, 422, 'Cerita ini tidak menggunakan mode anonim.');
+
+            StoryIdentityAccessLog::query()->forceCreate([
+                'story_conversation_id' => $locked->id,
+                'accessed_by_user_id' => $actor->id,
+                'reason' => $data['reason'],
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+                'accessed_at' => now(),
+            ]);
+
+            AuditLog::create([
+                'actor_user_id' => $actor->id,
+                'event' => 'story.identity_revealed',
+                'subject_type' => StoryConversation::class,
+                'subject_id' => $locked->id,
+                'old_values' => ['is_anonymous' => true],
+                'new_values' => ['reason' => $data['reason'], 'student_id' => $locked->student_id],
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+                'created_at' => now(),
+            ]);
+
+            return $locked->student()->with('user')->firstOrFail();
+        });
+
+        if (! $student) {
             RateLimiter::hit($limiterKey, 900);
 
             AuditLog::create([
@@ -270,37 +309,6 @@ class StoryConversationController extends Controller
         }
 
         RateLimiter::clear($limiterKey);
-
-        $student = DB::transaction(function () use ($request, $conversation, $data) {
-            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
-            abort_unless($actor->role === 'admin' && $actor->status === 'approved', 403);
-
-            $locked = StoryConversation::query()->lockForUpdate()->findOrFail($conversation->id);
-            abort_unless($locked->is_anonymous, 422, 'Cerita ini tidak menggunakan mode anonim.');
-
-            StoryIdentityAccessLog::query()->forceCreate([
-                'story_conversation_id' => $locked->id,
-                'accessed_by_user_id' => $request->user()->id,
-                'reason' => $data['reason'],
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
-                'accessed_at' => now(),
-            ]);
-
-            AuditLog::create([
-                'actor_user_id' => $request->user()->id,
-                'event' => 'story.identity_revealed',
-                'subject_type' => StoryConversation::class,
-                'subject_id' => $locked->id,
-                'old_values' => ['is_anonymous' => true],
-                'new_values' => ['reason' => $data['reason'], 'student_id' => $locked->student_id],
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
-                'created_at' => now(),
-            ]);
-
-            return $locked->student()->with('user')->firstOrFail();
-        });
 
         return view('admin.stories.identity-revealed', [
             'conversation' => $conversation,
