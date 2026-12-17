@@ -468,6 +468,21 @@ class FormalComplaintTest extends TestCase
             'retention_expires_at' => now()->subDay(),
         ]);
 
+        DB::table('notifications')->insert([
+            'id' => (string) Str::uuid(),
+            'type' => 'formal_complaint_retention_reminder',
+            'notifiable_type' => User::class,
+            'notifiable_id' => $counselor->id,
+            'data' => json_encode([
+                'title' => 'Pengingat kedaluwarsa',
+                'message' => 'Referensi kasus yang akan dihapus.',
+                'formal_complaint_id' => $expiredCase->id,
+                'reference_number' => $expiredCase->reference_number,
+            ], JSON_THROW_ON_ERROR),
+            'created_at' => now()->subDays(31),
+            'updated_at' => now()->subDays(31),
+        ]);
+
         $this->artisan('nawara:process-complaint-retention')->assertExitCode(0);
 
         $this->assertNotNull($reminderCase->fresh()->retention_reminder_sent_at);
@@ -478,6 +493,7 @@ class FormalComplaintTest extends TestCase
             'type' => 'formal_complaint_retention_reminder',
         ]);
         $this->assertDatabaseMissing('formal_complaints', ['id' => $expiredCase->id]);
+        $this->assertDatabaseMissing('notifications', ['type' => 'formal_complaint_retention_reminder']);
         $this->assertDatabaseHas('students', ['id' => $student->student->id]);
         Storage::disk('local')->assertMissing($expiredEvidencePath);
         $this->assertDatabaseHas('audit_logs', [
