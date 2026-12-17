@@ -1213,4 +1213,18 @@ class StoryConversationTest extends TestCase
         $this->assertStringContainsString('0.819 0.574 -0.574 0.819', $confidentialPdf);
     }
 
+
+    public function test_pdf_watermark_is_repeated_on_every_page_for_both_report_types(): void
+    {
+        $longReport = array_fill(0, 85, 'Baris laporan untuk menguji dokumen beberapa halaman.');
+
+        $anonymousPdf = \\App\\Support\\NawaraPdfReport::render($longReport);
+        $investigationPdf = \\App\\Support\\NawaraPdfReport::render($longReport, true);
+
+        $this->assertSame(3, substr_count($anonymousPdf, '(NAWARA - INTERNAL) Tj'));
+        $this->assertSame(3, substr_count($investigationPdf, '(RAHASIA - DOKUMEN INVESTIGASI KASUS) Tj'));
+        $this->assertSame(3, substr_count($anonymousPdf, '0.819 0.574 -0.574 0.819'));
+        $this->assertSame(3, substr_count($investigationPdf, '0.819 0.574 -0.574 0.819'));
+    }
+
 }
