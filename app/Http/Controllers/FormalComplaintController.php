@@ -43,6 +43,12 @@ class FormalComplaintController extends Controller
 
     public function studentStore(Request $request): RedirectResponse
     {
+        abort_unless(
+            $request->user()->role === UserRole::Student->value
+            && $request->user()->status === 'approved',
+            403
+        );
+
         $student = $request->user()->student;
         abort_unless($student && $student->enrollment_status === 'active', 403);
 
@@ -68,9 +74,23 @@ class FormalComplaintController extends Controller
 
         try {
             $complaint = DB::transaction(function () use ($request, $student, $data, $evidence, $attachmentPath) {
+                // Recheck and lock the submitting account and student record so a
+                // concurrent deactivation or role change cannot submit a complaint.
+                $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+                abort_unless(
+                    $actor->role === UserRole::Student->value && $actor->status === 'approved',
+                    403
+                );
+
+                $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
+                abort_unless(
+                    $lockedStudent->user_id === $actor->id
+                    && $lockedStudent->enrollment_status === 'active',
+                    403
+                );
+
                 // Assign to the least-loaded active BK. Admin is used only as fallback when no BK is active.
-                // Lock accounts before staff profiles, matching account deactivation
-                // and personnel updates to keep a consistent lock order.
+                // Keep account locks before staff-profile locks for a consistent lock order.
                 $eligibleUsers = User::query()
                     ->where('role', UserRole::GuruBK->value)
                     ->where('status', 'approved')
@@ -117,7 +137,7 @@ class FormalComplaintController extends Controller
                 })->first();
 
                 $complaint = FormalComplaint::create([
-                    'student_id' => $student->id,
+                    'student_id' => $lockedStudent->id,
                     'assigned_to_user_id' => $selectedUserId,
                     'reference_number' => 'NWR-' . now()->format('ymd') . '-' . strtoupper(bin2hex(random_bytes(4))),
                     'category' => $data['category'],
