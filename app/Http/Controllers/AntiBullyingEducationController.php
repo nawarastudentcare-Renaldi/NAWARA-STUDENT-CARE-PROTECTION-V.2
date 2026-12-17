@@ -112,8 +112,7 @@ class AntiBullyingEducationController extends Controller
 
     public function studentIndex(Request $request): View
     {
-        abort_unless($request->user()->role === 'student' && $request->user()->status === 'approved' && $request->user()->student, 403);
-        $student = $request->user()->student;
+        $student = $this->activeStudent($request);
         $grade = $student->classHistories()->where('status', 'active')->with('schoolClass')->latest('start_date')->first()?->schoolClass?->grade_level;
         $lessons = AntiBullyingLesson::query()->where('status', 'published')
             ->where(function ($query) use ($grade) {
@@ -129,7 +128,7 @@ class AntiBullyingEducationController extends Controller
 
     public function quiz(Request $request): View
     {
-        abort_unless($request->user()->role === 'student' && $request->user()->status === 'approved' && $request->user()->student, 403);
+        $this->activeStudent($request);
         $questions = self::QUIZ;
         foreach ($questions as &$question) unset($question['answer']);
         unset($question);
@@ -141,7 +140,7 @@ class AntiBullyingEducationController extends Controller
 
     public function submitQuiz(Request $request): RedirectResponse
     {
-        abort_unless($request->user()->role === 'student' && $request->user()->status === 'approved' && $request->user()->student, 403);
+        $this->activeStudent($request);
         $data = $request->validate([
             'answers' => ['required', 'array', 'size:5'],
             'answers.1' => ['required', 'integer', 'between:0,3'],
@@ -214,6 +213,23 @@ class AntiBullyingEducationController extends Controller
             'summary' => $summary,
             'byClass' => $byClass,
         ]);
+    }
+
+    private function activeStudent(Request $request)
+    {
+        $user = $request->user();
+        $student = $user?->student;
+
+        abort_unless(
+            $user
+                && $user->role === 'student'
+                && $user->status === 'approved'
+                && $student
+                && $student->enrollment_status === 'active',
+            403
+        );
+
+        return $student;
     }
 
     private function authorizeEditor(Request $request): void
