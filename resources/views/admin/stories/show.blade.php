@@ -28,6 +28,24 @@ small,.muted{color:#697386}a{color:#102855}
 </form>
 @endif
 <section class="notice"><strong>Pemantauan Admin</strong><p>Admin dapat membaca isi percakapan untuk pemantauan dan memastikan tindak lanjut. Identitas murid anonim tetap tersembunyi pada halaman ini dan hanya dapat dibuka melalui prosedur khusus dengan alasan serta pencatatan audit.</p></section>
+@if($conversation->counselor && ($conversation->counselor->employment_status !== 'active' || $conversation->counselor->user?->status !== 'approved') && ! $conversation->closed_at)
+<section class="notice">
+    <h2>Penanganan oleh Admin Pengganti</h2>
+    <p>Guru BK yang ditugaskan sedang tidak aktif. Admin dapat membantu menangani percakapan ini. Tindakan akan dicatat sebagai tindakan Admin pengganti.</p>
+    <form method="POST" action="{{ route('admin.stories.substitute-reply', $conversation) }}">
+        @csrf
+        <label for="substitute-message">Balasan kepada murid</label>
+        <textarea id="substitute-message" name="message" minlength="1" maxlength="10000" required></textarea>
+        <button type="submit">Kirim Balasan sebagai Admin Pengganti</button>
+    </form>
+    <form method="POST" action="{{ route('admin.stories.substitute-close', $conversation) }}">
+        @csrf
+        <label for="substitute-closing-note">Catatan penutupan (opsional)</label>
+        <textarea id="substitute-closing-note" name="closing_note" maxlength="2000"></textarea>
+        <button type="submit">Tutup Percakapan sebagai Admin Pengganti</button>
+    </form>
+</section>
+@endif
 <h2>Riwayat Percakapan</h2>
 @forelse($conversation->messages as $message)
 <div class="message"><strong>@if($conversation->is_anonymous){{ $message->sender_user_id === $conversation->student?->user_id ? 'Murid (Anonim)' : ($conversation->counselor?->user?->name ?? 'Guru BK') }}@else{{ $message->sender?->name ?? 'Pengguna' }}@endif</strong><p>{{ $message->message }}</p><small>{{ $message->created_at->format('d/m/Y H:i') }}</small></div>
