@@ -183,6 +183,26 @@ class PersonnelManagementTest extends TestCase
         $this->assertFalse($audit->new_values['is_active']);
     }
 
+    public function test_assignment_cannot_be_created_for_a_deactivated_position(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-inactive-position');
+        $staff = $this->makeUser('guru_bk', 'bk-inactive-position');
+        $position = StaffPosition::create([
+            'name' => 'Jabatan Sudah Nonaktif',
+            'code' => 'jabatan_sudah_nonaktif',
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.personnel.assignments.store'), [
+            'user_id' => $staff->id,
+            'staff_position_id' => $position->id,
+            'start_date' => '2026-12-17',
+        ])->assertNotFound();
+
+        $this->assertDatabaseCount('staff_assignments', 0);
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
     public function test_admin_can_create_position_and_assign_it_to_active_staff(): void
     {
         $admin = $this->makeUser('admin', 'admin-assignment');
