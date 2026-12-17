@@ -909,7 +909,7 @@ class StoryConversationTest extends TestCase
         $anonymousExport = $this->actingAs($admin)->get(route('admin.stories.anonymous.download'));
         $anonymousExport->assertOk()
             ->assertHeader('content-type', 'application/pdf')
-            ->assertHeader('cache-control', 'private, no-store, no-cache, must-revalidate')
+            ->assertHeader('cache-control', 'must-revalidate, no-cache, no-store, private')
             ->assertHeader('x-content-type-options', 'nosniff');
         $anonymousContent = $anonymousExport->getContent();
         $this->assertStringStartsWith('%PDF-1.4', $anonymousContent);
@@ -925,7 +925,7 @@ class StoryConversationTest extends TestCase
         $investigationExport = $this->actingAs($admin)->get(route('admin.stories.anonymous.investigation-download'));
         $investigationExport->assertOk()
             ->assertHeader('content-type', 'application/pdf')
-            ->assertHeader('cache-control', 'private, no-store, no-cache, must-revalidate')
+            ->assertHeader('cache-control', 'must-revalidate, no-cache, no-store, private')
             ->assertHeader('x-content-type-options', 'nosniff');
         $investigationContent = $investigationExport->getContent();
         $this->assertStringStartsWith('%PDF-1.4', $investigationContent);
