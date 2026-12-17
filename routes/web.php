@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\StoryIdentitySettingController;
 use App\Http\Controllers\Admin\StoryIdentityDisclosureRequestController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordChangeController;
+use App\Http\Controllers\Auth\StudentRegistrationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\NotificationController;
@@ -26,7 +27,9 @@ Route::view('/', 'public.landing')->name('home');
 Route::view('/tentang', 'public.about')->name('about');
 Route::view('/panduan', 'public.guide')->name('guide');
 
-Route::middleware('guest')->group(function () {\n    Route::get('/daftar-murid', [StudentRegistrationController::class, 'create'])->name('student.register');\n    Route::post('/daftar-murid', [StudentRegistrationController::class, 'store'])->middleware('throttle:5,1')->name('student.register.store');
+Route::middleware('guest')->group(function () {
+    Route::get('/daftar-murid', [StudentRegistrationController::class, 'create'])->name('student.register');
+    Route::post('/daftar-murid', [StudentRegistrationController::class, 'store'])->middleware('throttle:5,1')->name('student.register.store');
     Route::get('/login', [LoginController::class, 'create'])
         ->name('login');
 
