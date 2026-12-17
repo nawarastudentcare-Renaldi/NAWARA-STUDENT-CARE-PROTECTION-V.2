@@ -701,19 +701,25 @@ class FormalComplaintController extends Controller
         ]);
 
         $becameCompleted = DB::transaction(function () use ($request, $assignment, $data) {
-            $actor = User::query()->with('staffProfile')->lockForUpdate()->findOrFail($request->user()->id);
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
             abort_unless(
                 $actor->role === UserRole::AntiBullying->value
-                && $actor->status === 'approved'
-                && $actor->staffProfile
-                && $actor->staffProfile->employment_status === 'active',
+                && $actor->status === 'approved',
                 403
             );
+
+            // Lock the staff profile after the account, matching the
+            // deactivation and assignment flows' User -> StaffProfile order.
+            $profile = StaffProfile::query()
+                ->where('user_id', $actor->id)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($profile?->employment_status === 'active', 403);
 
             $locked = FormalComplaintTeamAssignment::query()->lockForUpdate()->findOrFail($assignment->id);
             $complaint = FormalComplaint::query()->lockForUpdate()->findOrFail($locked->formal_complaint_id);
             abort_unless(
-                $locked->staff_profile_id === $actor->staffProfile->id
+                $locked->staff_profile_id === $profile->id
                 && $locked->ended_at === null
                 && $complaint->status === 'escalated',
                 403
