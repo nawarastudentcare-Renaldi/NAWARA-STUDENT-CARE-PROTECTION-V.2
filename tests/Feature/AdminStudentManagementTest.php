@@ -114,7 +114,12 @@ class AdminStudentManagementTest extends TestCase
         $bk = $this->makeUser('guru_bk');
         $class = $this->makeClass();
 
-        $this->actingAs($bk)->get(route('admin.students.index'))->assertOk();
+        $this->actingAs($bk)->get(route('admin.students.index'))
+            ->assertOk()
+            ->assertSee('Impor Excel')
+            ->assertSee('Tambah Murid')
+            ->assertSee(route('admin.students.import'), false)
+            ->assertSee(route('admin.students.create'), false);
 
         $this->post(route('admin.students.store'), [
             'name' => 'Murid Dibuat BK',
