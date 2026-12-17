@@ -192,7 +192,7 @@ class FormalComplaintController extends Controller
 
         $data = $request->validate([
             'status' => ['required', Rule::in(['in_review', 'waiting_student', 'resolved'])],
-            'public_summary' => ['nullable', 'string', 'max:5000'],
+            'public_summary' => ['required_if:status,resolved', 'nullable', 'string', 'min:10', 'max:5000'],
             'internal_notes' => ['nullable', 'string', 'max:10000'],
         ]);
 
@@ -218,12 +218,15 @@ class FormalComplaintController extends Controller
                 $locked->only(['status', 'public_summary', 'internal_notes', 'resolved_at', 'retention_expires_at', 'retention_reminder_sent_at']));
         });
 
+        $isResolved = $data['status'] === 'resolved';
         InAppNotification::send(
             $complaint->student?->user,
-            'Pembaruan pengaduan',
-            'Status atau ringkasan tindak lanjut pengaduan Anda telah diperbarui.',
+            $isResolved ? 'Pengaduan telah diselesaikan' : 'Pembaruan pengaduan',
+            $isResolved
+                ? 'Petugas sekolah telah menyelesaikan penanganan pengaduan Anda. Silakan buka Riwayat Pengaduan Saya untuk membaca ringkasan hasil tindak lanjut.'
+                : 'Status atau ringkasan tindak lanjut pengaduan Anda telah diperbarui. Silakan buka Riwayat Pengaduan Saya untuk melihat perkembangannya.',
             route('student.complaints.index'),
-            'complaint.updated'
+            $isResolved ? 'complaint.resolved' : 'complaint.updated'
         );
 
         return back()->with('success', 'Perkembangan pengaduan berhasil disimpan.');
