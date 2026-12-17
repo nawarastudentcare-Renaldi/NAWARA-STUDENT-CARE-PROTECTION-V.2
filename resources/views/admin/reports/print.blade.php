@@ -9,7 +9,7 @@
 body{margin:0;background:#f1f2f4;color:#222;font:13px Arial,Helvetica,sans-serif;line-height:1.45}
 .toolbar{max-width:820px;margin:16px auto;display:flex;justify-content:space-between;gap:10px}
 .toolbar a,.toolbar button{border:1px solid #102855;background:#fff;color:#102855;padding:8px 13px;text-decoration:none;font-size:12px;cursor:pointer}
-.paper{max-width:820px;margin:0 auto 24px;background:#f8f6eb;padding:34px 42px;box-shadow:0 1px 8px #00000012}
+.paper{position:relative;isolation:isolate;max-width:820px;margin:0 auto 24px;background:#f8f6eb;padding:34px 42px;box-shadow:0 1px 8px #00000012}.paper::before{content:'NAWARA - INTERNAL';position:fixed;top:46%;left:10%;transform:rotate(-35deg);font-size:42px;font-weight:700;letter-spacing:3px;color:rgba(16,40,85,.065);white-space:nowrap;pointer-events:none;z-index:0}.paper>*{position:relative;z-index:1}
 .masthead{display:flex;justify-content:space-between;align-items:center;background:#102855;border-bottom:4px solid #d9b247;padding:16px 18px;color:#fff}
 .brand{font-size:22px;font-weight:700;letter-spacing:1.5px;color:#fff}
 .subtitle{font-size:9px;letter-spacing:1px;color:#e7e9ef;margin-top:2px}
