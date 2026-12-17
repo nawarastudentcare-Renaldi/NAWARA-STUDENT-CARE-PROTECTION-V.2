@@ -59,8 +59,6 @@ class StaffAccountController extends Controller
             'phone' => ['nullable', 'string', 'max:25'],
             'gender' => ['nullable', Rule::in(['L', 'P'])],
             'join_date' => ['nullable', 'date'],
-            'gender' => ['nullable', Rule::in(['L', 'P'])],
-            'join_date' => ['nullable', 'date'],
         ]);
 
         DB::transaction(function () use ($request, $validated): void {
@@ -126,6 +124,8 @@ class StaffAccountController extends Controller
             'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'employee_number' => ['nullable', 'string', 'max:30', Rule::unique('staff_profiles', 'employee_number')->ignore($user->staffProfile?->id)],
             'phone' => ['nullable', 'string', 'max:25'],
+            'gender' => ['nullable', Rule::in(['L', 'P'])],
+            'join_date' => ['nullable', 'date'],
         ]);
 
         DB::transaction(function () use ($request, $user, $validated): void {
