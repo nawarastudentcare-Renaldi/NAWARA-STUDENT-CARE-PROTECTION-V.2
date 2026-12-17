@@ -431,7 +431,7 @@ class FormalComplaintController extends Controller
             'progress_note' => ['required', 'string', 'min:10', 'max:5000'],
         ]);
 
-        DB::transaction(function () use ($request, $assignment, $data) {
+        $becameCompleted = DB::transaction(function () use ($request, $assignment, $data) {
             $actor = User::query()->with('staffProfile')->lockForUpdate()->findOrFail($request->user()->id);
             abort_unless(
                 $actor->role === UserRole::AntiBullying->value
@@ -457,6 +457,8 @@ class FormalComplaintController extends Controller
             ])->save();
             $this->audit($request, $complaint, 'complaint.anti_bullying_progress_updated', $old,
                 $locked->only(['status', 'progress_note']));
+
+            return $old['status'] !== 'completed' && $locked->status === 'completed';
         });
 
         User::query()->where('role', UserRole::Principal->value)->where('status', 'approved')->get()
@@ -479,6 +481,24 @@ class FormalComplaintController extends Controller
                 : route('guru-bk.complaints.show', $complaint),
             'complaint.team_progress_updated'
         );
+
+        $allActiveMembersCompleted = $complaint->teamAssignments()
+            ->whereNull('ended_at')
+            ->exists()
+            && !$complaint->teamAssignments()
+                ->whereNull('ended_at')
+                ->where('status', '!=', 'completed')
+                ->exists();
+
+        if ($becameCompleted && $allActiveMembersCompleted) {
+            InAppNotification::send(
+                $complaint->student?->user,
+                'Pembaruan tindak lanjut pengaduan',
+                'Tahap penanganan oleh Tim Anti-Bullying telah selesai. Petugas sekolah akan mengoordinasikan tindak lanjut berikutnya.',
+                route('student.complaints.index'),
+                'complaint.team_review_completed'
+            );
+        }
 
         return back()->with('success', 'Perkembangan Tim Anti-Bullying berhasil disimpan.');
     }
