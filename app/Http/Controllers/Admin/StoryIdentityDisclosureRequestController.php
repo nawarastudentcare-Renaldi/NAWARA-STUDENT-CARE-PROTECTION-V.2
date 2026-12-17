@@ -1,16 +1,16 @@
 <?php
 
-namespace App\\Http\\Controllers\\Admin;
+namespace App\Http\Controllers\Admin;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\AuditLog;
-use App\\Models\\StoryConversation;
-use App\\Models\\StoryIdentityDisclosureRequest;
-use App\\Models\\StoryIdentitySetting;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Storage;
-use Illuminate\\View\\View;
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\StoryConversation;
+use App\Models\StoryIdentityDisclosureRequest;
+use App\Models\StoryIdentitySetting;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
 
 class StoryIdentityDisclosureRequestController extends Controller
 {
@@ -46,7 +46,7 @@ class StoryIdentityDisclosureRequestController extends Controller
                 'document_path' => $path,
                 'document_original_name' => substr($file->getClientOriginalName(), 0, 255),
             ]);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             Storage::disk('local')->delete($path);
             throw $exception;
         }
