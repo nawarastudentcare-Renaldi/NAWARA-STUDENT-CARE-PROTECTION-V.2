@@ -4,7 +4,7 @@ namespace App\Support;
 
 class NawaraPdfReport
 {
-    public static function render(array $lines, bool $confidential = false, string $documentTitle = 'LAPORAN RUANG CERITA'): string
+    public static function render(array $lines, bool $confidential = false, string $documentTitle = 'LAPORAN RUANG CERITA', string $documentSubtitle = 'IDENTITAS MURID TIDAK DICANTUMKAN'): string
     {
         $wrapped = [];
         foreach ($lines as $line) {
@@ -68,7 +68,7 @@ class NawaraPdfReport
             $commands[] = self::text('SMP ISLAM AL AZHAR 52 BENGKULU', 350, 812, 8, '1 1 1');
             $commands[] = self::text('Dokumen laporan internal', 425, 798, 7, '0.91 0.92 0.95');
             $commands[] = self::text($title, 38, 744, 14, '0.06 0.15 0.31');
-            $commands[] = self::text($confidential ? 'RAHASIA - DOKUMEN INVESTIGASI KASUS' : 'IDENTITAS MURID TIDAK DICANTUMKAN', 38, 727, 8, '0.45 0.32 0.08');
+            $commands[] = self::text($confidential ? 'RAHASIA - DOKUMEN INVESTIGASI KASUS' : $documentSubtitle, 38, 727, 8, '0.45 0.32 0.08');
 
             $y = 704;
             foreach ($chunk as $line) {
