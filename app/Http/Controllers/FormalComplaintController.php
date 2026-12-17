@@ -234,9 +234,60 @@ class FormalComplaintController extends Controller
         ]);
 
         return view('guru-bk.complaints.show', [
-            'complaint' => $complaint->load('student.user', 'teamAssignments.staffProfile.user'),
+            'complaint' => $complaint->load('student.user', 'teamAssignments.staffProfile.user', 'messages.sender'),
             'isAdminReadOnly' => $isAdminReadOnly,
         ]);
+    }
+
+    public function counselorReply(Request $request, FormalComplaint $complaint): RedirectResponse
+    {
+        $this->authorizeCaseHandler($request);
+        abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
+
+        $data = $request->validate([
+            'message' => ['required', 'string', 'min:2', 'max:5000'],
+        ]);
+
+        DB::transaction(function () use ($request, $complaint, $data) {
+            $actor = User::query()->with('staffProfile')->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->status === 'approved', 403);
+            if ($actor->role === UserRole::GuruBK->value) {
+                abort_unless($actor->staffProfile?->employment_status === 'active', 403);
+            } else {
+                abort_unless($actor->role === UserRole::Admin->value, 403);
+            }
+
+            $locked = FormalComplaint::query()->lockForUpdate()->findOrFail($complaint->id);
+            abort_unless($locked->assigned_to_user_id === $actor->id, 403);
+            abort_unless(in_array($locked->status, ['in_review', 'waiting_student'], true), 409,
+                'Percakapan tidak dapat dilanjutkan karena pengaduan sudah dieskalasikan atau diselesaikan.');
+
+            $created = FormalComplaintMessage::create([
+                'formal_complaint_id' => $locked->id,
+                'sender_user_id' => $actor->id,
+                'message' => trim($data['message']),
+            ]);
+
+            $oldStatus = $locked->status;
+            if ($locked->status === 'waiting_student') {
+                $locked->status = 'in_review';
+                $locked->save();
+            }
+
+            $this->audit($request, $locked, 'complaint.handler_replied',
+                ['status' => $oldStatus],
+                ['status' => $locked->status, 'message_id' => $created->id, 'message_length' => mb_strlen($created->message)]);
+        });
+
+        InAppNotification::send(
+            $complaint->student?->user,
+            'Pesan baru dari petugas',
+            'Petugas penanganan mengirim pesan pada pengaduan ' . $complaint->reference_number . '. Silakan buka Riwayat Pengaduan Saya untuk membaca tanggapan.',
+            route('student.complaints.index'),
+            'complaint.handler_replied'
+        );
+
+        return back()->with('success', 'Pesan berhasil dikirim kepada murid.');
     }
 
     public function counselorUpdate(Request $request, FormalComplaint $complaint): RedirectResponse
