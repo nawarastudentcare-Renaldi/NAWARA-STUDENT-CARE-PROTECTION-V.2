@@ -62,14 +62,28 @@ class FormalComplaintController extends Controller
                 // Assign to the least-loaded active BK. Admin is used only as fallback when no BK is active.
                 // Lock profiles before reading eligible users. Staff deactivation
                 // follows this same profile-first order, preventing intake races.
-                $eligibleUsers = StaffProfile::query()
-                    ->where('employment_status', 'active')
-                    ->whereHas('user', fn ($q) => $q
-                        ->where('role', UserRole::GuruBK->value)
-                        ->where('status', 'approved'))
-                    ->orderBy('user_id')
+                // Lock user rows before staff profiles, matching account deactivation
+                // and personnel updates to keep a consistent lock order.
+                $eligibleUsers = User::query()
+                    ->where('role', UserRole::GuruBK->value)
+                    ->where('status', 'approved')
+                    ->whereHas('staffProfile', fn ($q) => $q->where('employment_status', 'active'))
+                    ->orderBy('id')
                     ->lockForUpdate()
-                    ->pluck('user_id');
+                    ->pluck('id');
+
+                if ($eligibleUsers->isNotEmpty()) {
+                    $activeProfileUserIds = StaffProfile::query()
+                        ->whereIn('user_id', $eligibleUsers)
+                        ->where('employment_status', 'active')
+                        ->orderBy('user_id')
+                        ->lockForUpdate()
+                        ->pluck('user_id');
+
+                    $eligibleUsers = $eligibleUsers
+                        ->intersect($activeProfileUserIds)
+                        ->values();
+                }
 
                 if ($eligibleUsers->isEmpty()) {
                     $eligibleUsers = User::query()
