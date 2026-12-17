@@ -401,6 +401,13 @@ class AntiBullyingEducationTest extends TestCase
             $this->assertSame('Versi deklarasi yang telah diterbitkan tidak dapat dihapus.', $exception->getMessage());
         }
 
+        try {
+            $published->update(['status' => 'draft']);
+            $this->fail('Status versi terbit seharusnya tidak dapat dikembalikan menjadi draf.');
+        } catch (\\LogicException $exception) {
+            $this->assertSame('Isi deklarasi yang telah diterbitkan tidak dapat diubah.', $exception->getMessage());
+        }
+
         $this->assertDatabaseHas('anti_bullying_declaration_versions', [
             'version' => '2026.1',
             'title' => 'Deklarasi Sahabat Anti-Bullying NAWARA',
