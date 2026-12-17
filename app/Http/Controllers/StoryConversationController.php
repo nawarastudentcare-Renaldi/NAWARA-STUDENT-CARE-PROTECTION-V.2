@@ -270,6 +270,80 @@ class StoryConversationController extends Controller
         }, 'nawara-ruang-cerita-anonim-' . now()->format('Ymd-His') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
+    public function downloadAnonymousInvestigationData(Request $request)
+    {
+        $actor = $request->user();
+        abort_unless($actor && $actor->role === 'admin' && $actor->status === 'approved', 403);
+
+        $setting = StoryIdentitySetting::query()->whereKey(1)->first();
+        abort_unless($setting && (int) $setting->authorized_admin_user_id === (int) $actor->id, 403,
+            'Hanya Admin Utama yang dapat mengunduh data investigasi identitas anonim.');
+
+        $conversations = StoryConversation::query()
+            ->where('is_anonymous', true)
+            ->with(['student.user', 'counselor.user', 'messages' => fn ($query) => $query->orderBy('created_at')->orderBy('id')])
+            ->orderBy('created_at')
+            ->get();
+
+        AuditLog::create([
+            'actor_user_id' => $actor->id,
+            'event' => 'story.anonymous_investigation_exported',
+            'subject_type' => StoryConversation::class,
+            'subject_id' => null,
+            'old_values' => [],
+            'new_values' => [
+                'conversation_count' => $conversations->count(),
+                'message_count' => $conversations->sum(fn ($item) => $item->messages->count()),
+                'format' => 'csv',
+                'contains_student_identity' => true,
+                'confidential' => true,
+            ],
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            'created_at' => now(),
+        ]);
+
+        return response()->streamDownload(function () use ($conversations) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\\xEF\\xBB\\xBF");
+            fputcsv($out, ['NAWARA — DATA INVESTIGASI RAHASIA RUANG CERITA ANONIM'], ';');
+            fputcsv($out, ['PERINGATAN', 'BERISI IDENTITAS MURID DAN DATA SENSITIF. KHUSUS ADMIN UTAMA UNTUK PENANGANAN INVESTIGASI. DILARANG MEMBAGIKAN TANPA PROSEDUR DAN PERSETUJUAN RESMI.'], ';');
+            fputcsv($out, ['ID percakapan', 'ID murid internal', 'NIS', 'Nama murid', 'Nama akun', 'Email akun', 'Tanggal percakapan', 'Status', 'Guru BK penerima', 'Waktu pesan', 'Pengirim', 'Isi pesan'], ';');
+
+            foreach ($conversations as $conversation) {
+                $student = $conversation->student;
+                $user = $student?->user;
+                $identity = [
+                    $conversation->id,
+                    $student?->id,
+                    $student?->nis,
+                    $user?->name,
+                    $user?->name,
+                    $user?->email,
+                ];
+                if ($conversation->messages->isEmpty()) {
+                    fputcsv($out, array_merge($identity, [$conversation->created_at?->format('d-m-Y H:i:s'), str_replace('_', ' ', $conversation->status), $conversation->counselor?->user?->name ?? 'Petugas tidak tersedia', '', '', '']), ';');
+                    continue;
+                }
+
+                foreach ($conversation->messages as $message) {
+                    $senderLabel = (int) $message->sender_user_id === (int) $user?->id
+                        ? 'Murid (Identitas terhubung)'
+                        : (($conversation->counselor?->user?->id === $message->sender_user_id) ? 'Guru BK' : 'Petugas NAWARA');
+                    fputcsv($out, array_merge($identity, [
+                        $conversation->created_at?->format('d-m-Y H:i:s'),
+                        str_replace('_', ' ', $conversation->status),
+                        $conversation->counselor?->user?->name ?? 'Petugas tidak tersedia',
+                        $message->created_at?->format('d-m-Y H:i:s'),
+                        $senderLabel,
+                        $message->message,
+                    ]), ';');
+                }
+            }
+            fclose($out);
+        }, 'nawara-ruang-cerita-investigasi-rahasia-' . now()->format('Ymd-His') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
     public function adminShow(Request $request, StoryConversation $conversation): View
     {
         abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
