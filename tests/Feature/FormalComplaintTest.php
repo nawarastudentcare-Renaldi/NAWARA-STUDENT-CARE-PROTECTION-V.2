@@ -126,6 +126,30 @@ class FormalComplaintTest extends TestCase
         ]);
     }
 
+    public function test_formal_complaint_fails_safely_and_removes_evidence_when_no_handler_is_available(): void
+    {
+        Storage::fake('local');
+
+        $student = $this->student('murid-tidak-ada-petugas');
+        $inactiveCounselor = $this->staff('guru_bk', 'bk-tidak-ada-petugas');
+        $inactiveCounselor->staffProfile->forceFill(['employment_status' => 'inactive'])->save();
+        $inactiveCounselor->forceFill(['status' => 'inactive'])->save();
+
+        $this->actingAs($student)->post(route('student.complaints.store'), [
+            'category' => 'perundungan_verbal',
+            'title' => 'Pengaduan tanpa petugas tersedia',
+            'description' => 'Sistem harus menolak pengiriman jika tidak ada petugas sah yang tersedia.',
+            'attachment' => UploadedFile::fake()->image('bukti.png'),
+        ])->assertStatus(503);
+
+        $this->assertDatabaseCount('formal_complaints', 0);
+        Storage::disk('local')->assertDirectoryEmpty('formal-complaints/'.$student->student->id);
+        $this->assertDatabaseMissing('audit_logs', [
+            'event' => 'complaint.submitted',
+            'actor_user_id' => $student->id,
+        ]);
+    }
+
     public function test_counselor_can_only_access_assigned_complaints_and_escalate_to_principal(): void
     {
         $student = $this->student();
