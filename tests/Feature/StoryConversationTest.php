@@ -1023,8 +1023,8 @@ class StoryConversationTest extends TestCase
             'changed_by_user_id' => $adminUtama->id,
         ]);
         $conversation = StoryConversation::query()->forceCreate([
-            'student_user_id' => $this->student()->id,
-            'counselor_user_id' => $this->counselor()->id,
+            'student_id' => $this->student()->student->id,
+            'counselor_staff_profile_id' => $this->counselor()->staffProfile->id,
             'is_anonymous' => true,
             'status' => 'waiting_response',
         ]);
