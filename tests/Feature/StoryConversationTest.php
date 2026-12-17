@@ -907,8 +907,12 @@ class StoryConversationTest extends TestCase
         ]);
 
         $anonymousExport = $this->actingAs($admin)->get(route('admin.stories.anonymous.download'));
-        $anonymousExport->assertOk()->assertHeader('content-type', 'application/pdf');
+        $anonymousExport->assertOk()
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertHeader('cache-control', 'private, no-store, no-cache, must-revalidate')
+            ->assertHeader('x-content-type-options', 'nosniff');
         $anonymousContent = $anonymousExport->getContent();
+        $this->assertStringStartsWith('%PDF-1.4', $anonymousContent);
         $this->assertStringContainsString(
             'Identitas murid dan ID akun tidak disertakan.',
             $anonymousContent
@@ -919,8 +923,12 @@ class StoryConversationTest extends TestCase
         $this->assertStringNotContainsString('NIS-CERITA-01', $anonymousContent);
 
         $investigationExport = $this->actingAs($admin)->get(route('admin.stories.anonymous.investigation-download'));
-        $investigationExport->assertOk()->assertHeader('content-type', 'application/pdf');
+        $investigationExport->assertOk()
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertHeader('cache-control', 'private, no-store, no-cache, must-revalidate')
+            ->assertHeader('x-content-type-options', 'nosniff');
         $investigationContent = $investigationExport->getContent();
+        $this->assertStringStartsWith('%PDF-1.4', $investigationContent);
         $this->assertStringContainsString($student->name, $investigationContent);
         $this->assertStringContainsString($student->username, $investigationContent);
         $this->assertStringContainsString('NIS-CERITA-01', $investigationContent);
