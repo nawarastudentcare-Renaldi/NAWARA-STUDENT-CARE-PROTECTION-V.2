@@ -14,7 +14,9 @@
         ['label' => 'Pemantauan Konsultasi', 'url' => route('admin.consultations.index')],
         ['label' => 'Deklarasi Anti-Bullying', 'url' => route('admin.anti-bullying-education.index')],
         ['label' => 'Pemantauan Ruang Cerita', 'url' => route('admin.stories.anonymous.index')],
+        @if($canViewAuditLogs)
         ['label' => 'Riwayat Audit', 'url' => route('admin.audit-logs.index')],
+        @endif
         ['label' => 'Pelanggaran & Skorsing', 'url' => route('staff.discipline.index')],
     ],
     'modules' => [
@@ -28,7 +30,9 @@
         ['title' => 'Pemantauan Konsultasi', 'description' => 'Melihat permohonan konsultasi; keputusan menerima atau menolak tetap milik Guru BK.', 'url' => route('admin.consultations.index')],
         ['title' => 'Pemantauan Ruang Cerita', 'description' => 'Memantau seluruh percakapan. Admin dapat menjadi petugas pengganti saat Guru BK yang ditugaskan tidak tersedia; pembukaan identitas anonim tetap melalui prosedur khusus dan audit.', 'url' => route('admin.stories.anonymous.index')],
         ['title' => 'Deklarasi Anti-Bullying', 'description' => 'Mengelola materi pendukung dan memantau rekap komitmen murid.', 'url' => route('admin.anti-bullying-education.index')],
+        @if($canViewAuditLogs)
         ['title' => 'Riwayat Audit', 'description' => 'Menelusuri aktivitas dan perubahan data beserta nilai sebelum dan sesudahnya.', 'url' => route('admin.audit-logs.index')],
+        @endif
         ['title' => 'Pelanggaran & Skorsing', 'description' => 'Memantau dan mengelola catatan poin, pembatalan poin, skorsing, dan tugas online murid.', 'url' => route('staff.discipline.index')],
     ],
 ])
