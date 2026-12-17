@@ -92,6 +92,33 @@ class PersonnelManagementTest extends TestCase
         $this->assertSame('leave', $audit->new_values['employment_status']);
     }
 
+    public function test_staff_status_cannot_become_inactive_while_active_assignments_remain(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-status-assignment');
+        $staff = $this->makeUser('guru_bk', 'bk-status-assignment');
+        $profile = $staff->staffProfile()->create(['employment_status' => 'active']);
+        $position = StaffPosition::create([
+            'name' => 'Koordinator Status',
+            'code' => 'koordinator_status',
+            'is_active' => true,
+        ]);
+        StaffAssignment::create([
+            'staff_profile_id' => $profile->id,
+            'staff_position_id' => $position->id,
+            'assigned_by_user_id' => $admin->id,
+            'start_date' => '2026-01-01',
+        ]);
+
+        $this->actingAs($admin)->patch(route('admin.personnel.profile.update', $staff), [
+            'employment_status' => 'leave',
+        ])->assertStatus(422)
+            ->assertSee('Akhiri seluruh penugasan aktif');
+
+        $this->assertSame('active', $profile->fresh()->employment_status);
+        $this->assertNull(StaffAssignment::firstOrFail()->end_date);
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
     public function test_admin_can_create_position_and_assign_it_to_active_staff(): void
     {
         $admin = $this->makeUser('admin', 'admin-assignment');
