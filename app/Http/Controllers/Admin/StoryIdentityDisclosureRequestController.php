@@ -199,7 +199,8 @@ class StoryIdentityDisclosureRequestController extends Controller
             'Halaman ini hanya dapat diakses Admin Utama.'
         );
     }
-\n    private function authorizeSchoolAdmin(Request $request): void
+
+    private function authorizeSchoolAdmin(Request $request): void
     {
         abort_unless(
             $request->user()?->role === 'admin'
