@@ -31,7 +31,7 @@ class AntiBullyingEducationController extends Controller
 
     public function adminIndex(Request $request): View
     {
-        abort_unless($request->user()->status === 'approved' && in_array($request->user()->role, ['admin', 'guru_bk'], true), 403);
+        $this->authorizeEditor($request);
 
         return view('admin.anti-bullying-education.index', [
             'lessons' => AntiBullyingLesson::query()->with('creator')->latest()->paginate(15),
@@ -40,15 +40,15 @@ class AntiBullyingEducationController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        abort_unless(auth()->user()?->status === 'approved' && in_array(auth()->user()?->role, ['admin', 'guru_bk'], true), 403);
-        return view('admin.anti-bullying-education.form', ['lesson' => null, 'categories' => self::CATEGORIES, 'isAdmin' => auth()->user()->role === 'admin']);
+        $this->authorizeEditor($request);
+        return view('admin.anti-bullying-education.form', ['lesson' => null, 'categories' => self::CATEGORIES, 'isAdmin' => $request->user()->role === 'admin']);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        abort_unless($request->user()->status === 'approved' && in_array($request->user()->role, ['admin', 'guru_bk'], true), 403);
+        $this->authorizeEditor($request);
         $data = $this->validated($request);
         $imagePath = $request->file('image')?->store('anti-bullying-lessons', 'public');
 
@@ -69,15 +69,15 @@ class AntiBullyingEducationController extends Controller
         return redirect()->route($request->user()->role === 'admin' ? 'admin.anti-bullying-education.index' : 'guru-bk.anti-bullying-education.index')->with('success', 'Materi edukasi berhasil disimpan sebagai draf.');
     }
 
-    public function edit(AntiBullyingLesson $lesson): View
+    public function edit(Request $request, AntiBullyingLesson $lesson): View
     {
-        abort_unless(auth()->user()?->status === 'approved' && in_array(auth()->user()?->role, ['admin', 'guru_bk'], true), 403);
+        $this->authorizeEditor($request);
         return view('admin.anti-bullying-education.form', ['lesson' => $lesson, 'categories' => self::CATEGORIES, 'isAdmin' => auth()->user()->role === 'admin']);
     }
 
     public function update(Request $request, AntiBullyingLesson $lesson): RedirectResponse
     {
-        abort_unless($request->user()->status === 'approved' && in_array($request->user()->role, ['admin', 'guru_bk'], true), 403);
+        $this->authorizeEditor($request);
         $data = $this->validated($request);
         $oldImagePath = $lesson->image_path;
         $newImagePath = $request->file('image')?->store('anti-bullying-lessons', 'public');
@@ -101,7 +101,7 @@ class AntiBullyingEducationController extends Controller
 
     public function toggleStatus(Request $request, AntiBullyingLesson $lesson): RedirectResponse
     {
-        abort_unless($request->user()->status === 'approved' && in_array($request->user()->role, ['admin', 'guru_bk'], true), 403);
+        $this->authorizeEditor($request);
         $old = $lesson->status;
         $lesson->status = $old === 'published' ? 'draft' : 'published';
         $lesson->updated_by_user_id = $request->user()->id;
@@ -171,7 +171,7 @@ class AntiBullyingEducationController extends Controller
 
     public function quizResults(Request $request): View
     {
-        abort_unless($request->user()->status === 'approved' && in_array($request->user()->role, ['admin', 'guru_bk'], true), 403);
+        $this->authorizeEditor($request);
 
         $attempts = AntiBullyingQuizAttempt::query()->with('user.student')
             ->latest('completed_at')->paginate(25);
@@ -214,6 +214,26 @@ class AntiBullyingEducationController extends Controller
             'summary' => $summary,
             'byClass' => $byClass,
         ]);
+    }
+
+    private function authorizeEditor(Request $request): void
+    {
+        $user = $request->user();
+
+        abort_unless(
+            $user
+                && $user->status === 'approved'
+                && in_array($user->role, ['admin', 'guru_bk'], true),
+            403
+        );
+
+        if ($user->role === 'guru_bk') {
+            abort_unless(
+                $user->staffProfile?->employment_status === 'active',
+                403,
+                'Akses hanya tersedia bagi Guru BK dengan profil kepegawaian aktif.'
+            );
+        }
     }
 
     private function validated(Request $request): array
