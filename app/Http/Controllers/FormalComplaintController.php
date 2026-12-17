@@ -60,6 +60,8 @@ class FormalComplaintController extends Controller
         try {
             $complaint = DB::transaction(function () use ($request, $student, $data, $evidence, $attachmentPath) {
                 // Assign to the least-loaded active BK. Admin is used only as fallback when no BK is active.
+                // Lock profiles before reading eligible users. Staff deactivation
+                // follows this same profile-first order, preventing intake races.
                 $eligibleUsers = StaffProfile::query()
                     ->where('employment_status', 'active')
                     ->whereHas('user', fn ($q) => $q
