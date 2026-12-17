@@ -32,8 +32,13 @@
         <p class="muted">Referensi pemberitaan: CNN Indonesia (29 November 2026) dan Pusiknas Polri.</p>
         <p><a href="https://www.cnnindonesia.com/nasional/20261129083710-12-1432820/fakta-fakta-kasus-bully-berujung-maut-siswi-di-malang" target="_blank" rel="noopener noreferrer">CNN Indonesia ↗</a> · <a href="https://pusiknas.polri.go.id/detail_artikel/bullying_di_sekolah%3A_dari_perundungan_hingga_jerat_pembunuhan_berencana" target="_blank" rel="noopener noreferrer">Pusiknas Polri ↗</a></p>
     </section>
-    <h2>Materi Sekolah</h2>
-    <p><a class="btn" href="{{ route($isAdmin ? 'admin.anti-bullying-education.quiz-results' : 'guru-bk.anti-bullying-education.quiz-results') }}">Lihat Hasil Kuis Murid</a></p>
+    <section class="reference">
+        <h2>Rekap Deklarasi Sahabat Anti-Bullying</h2>
+        <p><strong>{{ $declarationStudentCount }}</strong> murid telah menyatakan komitmen pada versi deklarasi saat ini.</p>
+        <p class="muted">Total catatan deklarasi: {{ $declarationCount }}. Data digunakan untuk pemantauan partisipasi, bukan pemeringkatan murid.</p>
+        <p><a class="btn" href="{{ route($isAdmin ? 'admin.anti-bullying-education.declaration-results' : 'guru-bk.anti-bullying-education.declaration-results') }}">Lihat Rekap Deklarasi</a></p>
+    </section>
+    <h2>Materi Pendukung Sekolah</h2>
     @forelse($lessons as $lesson)
         <article class="item">
             <h3>{{ $lesson->title }}</h3>
