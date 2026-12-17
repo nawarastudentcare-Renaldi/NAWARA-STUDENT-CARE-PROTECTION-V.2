@@ -29,7 +29,7 @@ footer{border-top:1px solid var(--line);margin-top:30px;padding:18px 0;color:var
 </style></head>
 <body>
 <header class="topbar">
-<div><div class="brand">NAWARA</div><div class="tagline">STUDENT CARE & PROTECTION</div></div>
+<div><div class="brand">NAWARA</div><div class="tagline">STUDENT CARE & PROTECTION · SMP ISLAM AL AZHAR 52 BENGKULU</div></div>
 <div class="userbox"><strong>{{ auth()->user()->name }}</strong><br>{{ $roleLabel }}<br><a href="{{ route('profile.show') }}">Profil Akun</a>
 <a href="{{ route('notifications.index') }}">Notifikasi</a>
 @if(in_array(auth()->user()->role, ['admin', 'guru_bk'], true))
@@ -40,7 +40,7 @@ footer{border-top:1px solid var(--line);margin-top:30px;padding:18px 0;color:var
 <aside><div class="navtitle">NAVIGASI {{ strtoupper($roleLabel) }}</div>
 <nav>
 @foreach($navItems as $item)
-<a href="{{ $item['url'] }}">{{ $item['label'] }}</a>
+<a href="{{ $item['url'] }}" @if(request()->url() === $item['url']) aria-current="page" class="active" @endif>{{ $item['label'] }}</a>
 @endforeach
 <a href="{{ route('profile.show') }}">Profil Akun</a>
 <a href="{{ route('notifications.index') }}">Notifikasi</a>
@@ -51,13 +51,13 @@ footer{border-top:1px solid var(--line);margin-top:30px;padding:18px 0;color:var
 <form class="logout" method="POST" action="{{ route('logout') }}">@csrf<button type="submit">Keluar</button></form>
 </aside>
 <main>
-<section class="welcome"><h1>{{ $heading }}</h1><p>Selamat datang, {{ auth()->user()->name }}.<br>{{ $intro }}</p></section>
+<section class="welcome"><h1>{{ $heading }}</h1><p>Selamat datang, {{ auth()->user()->name }}.<br>{{ $intro }}</p><p style="margin-top:12px;font-weight:700;color:#f3dfa0">“Setiap Anak Berharga, Setiap Suara Bermakna.”</p></section>
 <h2>Modul Layanan</h2>
 <div class="modules">
 @foreach($modules as $module)
 <section class="module"><h3>{{ $module['title'] }}</h3><p>{{ $module['description'] }}</p><a href="{{ $module['url'] }}">Buka Modul →</a></section>
 @endforeach
 </div>
-<footer>© {{ date('Y') }} NAWARA — Student Care & Protection · SMP Islam Al Azhar 52 Bengkulu<br>Developed by M. Renaldi A.S. · Hak cipta dilindungi.</footer>
+<footer>© {{ date('Y') }} NAWARA. All Rights Reserved.<br>Developed by M. Renaldi A.S.</footer>
 </main></div>
 </body></html>
