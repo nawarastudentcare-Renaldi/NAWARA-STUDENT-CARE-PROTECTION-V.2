@@ -188,6 +188,7 @@ class AntiBullyingEducationController extends Controller
         $this->authorizeEditor($request);
         $activeVersion = AntiBullyingDeclarationVersion::query()->where('status', 'published')->latest('published_at')->first();
         $version = $request->query('version', $activeVersion?->version);
+        $versions = AntiBullyingDeclarationVersion::query()->orderByDesc('published_at')->pluck('version');
         $declarations = AntiBullyingDeclaration::query()
             ->with('user.student')
             ->when($version, fn ($query) => $query->where('declaration_version', $version))
@@ -206,7 +207,7 @@ class AntiBullyingEducationController extends Controller
             ->orderBy('class_name')
             ->get();
 
-        return view('admin.anti-bullying-education.declaration-results', compact('declarations', 'summary', 'byClass'));
+        return view('admin.anti-bullying-education.declaration-results', compact('declarations', 'summary', 'byClass', 'versions'));
     }
 
 
@@ -243,6 +244,7 @@ class AntiBullyingEducationController extends Controller
             $locked = AntiBullyingDeclarationVersion::query()->whereKey($version->id)->lockForUpdate()->firstOrFail();
             abort_unless($locked->status === 'draft', 422, 'Hanya draf yang dapat diterbitkan.');
 
+            AntiBullyingDeclarationVersion::query()->where('status', 'published')->lockForUpdate()->get();
             AntiBullyingDeclarationVersion::query()->where('status', 'published')->update([
                 'status' => 'archived', 'updated_at' => now(),
             ]);
