@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\FormalComplaint;
 use App\Models\FormalComplaintTeamAssignment;
 use App\Models\User;
