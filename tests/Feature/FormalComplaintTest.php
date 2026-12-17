@@ -232,6 +232,25 @@ class FormalComplaintTest extends TestCase
 
         $this->actingAs($unassigned)->get(route('anti-bullying.complaints.index'))->assertOk()->assertDontSee('NWR-TEST-003');
         $this->actingAs($assigned)->get(route('anti-bullying.complaints.index'))->assertOk()->assertSee('NWR-TEST-003');
+
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $unassigned->id,
+            'event' => 'complaint.anti_bullying_assigned_inbox_viewed',
+            'subject_type' => FormalComplaint::class,
+            'subject_id' => null,
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $assigned->id,
+            'event' => 'complaint.anti_bullying_assigned_inbox_viewed',
+            'subject_type' => FormalComplaint::class,
+            'subject_id' => null,
+        ]);
+        $teamViewLog = AuditLog::query()
+            ->where('actor_user_id', $assigned->id)
+            ->where('event', 'complaint.anti_bullying_assigned_inbox_viewed')
+            ->firstOrFail();
+        $this->assertSame(1, $teamViewLog->new_values['total_records']);
+        $this->assertArrayNotHasKey('description', $teamViewLog->new_values);
     }
 
     public function test_principal_and_anti_bullying_evidence_access_is_limited_to_escalated_active_assignments(): void
@@ -837,6 +856,19 @@ class FormalComplaintTest extends TestCase
             ->assertDontSee('NWR-PRINCIPAL-SUBMITTED')
             ->assertDontSee('NWR-PRINCIPAL-IN-REVIEW')
             ->assertDontSee('NWR-PRINCIPAL-RESOLVED');
+
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $principal->id,
+            'event' => 'complaint.principal_monitoring_viewed',
+            'subject_type' => FormalComplaint::class,
+            'subject_id' => null,
+        ]);
+        $principalViewLog = AuditLog::query()
+            ->where('actor_user_id', $principal->id)
+            ->where('event', 'complaint.principal_monitoring_viewed')
+            ->firstOrFail();
+        $this->assertSame(1, $principalViewLog->new_values['total_records']);
+        $this->assertArrayNotHasKey('description', $principalViewLog->new_values);
     }
 
 }
