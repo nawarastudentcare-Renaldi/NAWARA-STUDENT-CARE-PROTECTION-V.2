@@ -31,7 +31,11 @@ class DashboardController extends Controller
             ->where('status', 'pending')
             ->count();
 
-        return view('dashboards.admin', compact('pendingRegistrationCount'));
+        $canViewAuditLogs = (int) StoryIdentitySetting::query()
+            ->whereKey(1)
+            ->value('authorized_admin_user_id') === (int) auth()->id();
+
+        return view('dashboards.admin', compact('pendingRegistrationCount', 'canViewAuditLogs'));
     }
 
     public function guruBK(): View
