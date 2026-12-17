@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\AntiBullyingLesson;
 use App\Models\AntiBullyingDeclaration;
-use App\Models\AntiBullyingQuizAttempt;
 use App\Models\AuditLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,13 +31,6 @@ class AntiBullyingEducationController extends Controller
         'pelaporan' => 'Mencari Bantuan dan Melapor',
     ];
 
-    private const QUIZ = [
-        1 => ['question' => 'Apa yang sebaiknya kamu lakukan jika melihat teman dirundung?', 'options' => ['Ikut menertawakan', 'Merekam dan menyebarkan', 'Mencari bantuan orang dewasa tepercaya dan membantu dengan aman', 'Berpura-pura tidak melihat'], 'answer' => 2, 'explanation' => 'Utamakan keselamatan, dampingi korban bila aman, dan laporkan kepada orang dewasa tepercaya.'],
-        2 => ['question' => 'Manakah yang termasuk perundungan?', 'options' => ['Mengajak teman belajar', 'Menghina atau mengucilkan seseorang berulang kali untuk menyakiti', 'Memberi saran dengan sopan', 'Bermain bersama atas persetujuan'], 'answer' => 1, 'explanation' => 'Perundungan dapat berupa tindakan menyakiti, merendahkan, mengintimidasi, atau mengucilkan.'],
-        3 => ['question' => 'Apa salah satu dampak perundungan bagi korban?', 'options' => ['Selalu menjadi lebih kuat', 'Tidak pernah berpengaruh', 'Dapat merasa takut, cemas, dan kehilangan rasa aman', 'Pasti meningkatkan prestasi'], 'answer' => 2, 'explanation' => 'Dampak dapat berbeda pada setiap anak, termasuk dampak psikologis dan pendidikan.'],
-        4 => ['question' => 'Jika menerima pesan yang mempermalukan teman di grup, apa tindakan yang tepat?', 'options' => ['Meneruskan ke grup lain', 'Memberi komentar yang menyakitkan', 'Tidak ikut menyebarkan, simpan bukti bila aman, dan laporkan', 'Membuat meme tentang korban'], 'answer' => 2, 'explanation' => 'Jangan memperluas penyebaran. Laporkan konten dan cari bantuan.'],
-        5 => ['question' => 'Siapa yang dapat kamu hubungi saat mengalami perundungan?', 'options' => ['Guru BK, wali kelas, orang tua, atau orang dewasa tepercaya', 'Tidak seorang pun', 'Akun anonim yang tidak dikenal', 'Pelaku untuk membalas dendam'], 'answer' => 0, 'explanation' => 'Kamu berhak mendapat pertolongan. Jangan menghadapi kekerasan sendirian.'],
-    ];
 
     public function adminIndex(Request $request): View
     {
@@ -196,95 +188,6 @@ class AntiBullyingEducationController extends Controller
         ];
 
         return view('admin.anti-bullying-education.declaration-results', compact('declarations', 'summary'));
-    }
-
-    public function quiz(Request $request): View
-    {
-        $this->activeStudent($request);
-        $questions = self::QUIZ;
-        foreach ($questions as &$question) unset($question['answer']);
-        unset($question);
-        return view('student.anti-bullying-education.quiz', [
-            'questions' => $questions,
-            'latestAttempt' => AntiBullyingQuizAttempt::query()->where('user_id', $request->user()->id)->latest('completed_at')->first(),
-        ]);
-    }
-
-    public function submitQuiz(Request $request): RedirectResponse
-    {
-        $this->activeStudent($request);
-        $data = $request->validate([
-            'answers' => ['required', 'array', 'size:5'],
-            'answers.1' => ['required', 'integer', 'between:0,3'],
-            'answers.2' => ['required', 'integer', 'between:0,3'],
-            'answers.3' => ['required', 'integer', 'between:0,3'],
-            'answers.4' => ['required', 'integer', 'between:0,3'],
-            'answers.5' => ['required', 'integer', 'between:0,3'],
-        ]);
-
-        $score = 0;
-        $review = [];
-        foreach (self::QUIZ as $number => $question) {
-            $correct = (int) $data['answers'][$number] === $question['answer'];
-            if ($correct) $score++;
-            $review[$number] = ['correct' => $correct, 'explanation' => $question['explanation']];
-        }
-
-        $attempt = AntiBullyingQuizAttempt::create([
-            'user_id' => $request->user()->id, 'score' => $score,
-            'total_questions' => count(self::QUIZ), 'answers' => $review, 'completed_at' => now(),
-        ]);
-        $this->audit($request, $attempt, 'anti_bullying.quiz_completed', [], ['score' => $score, 'total_questions' => count(self::QUIZ)]);
-        return redirect()->route('student.anti-bullying-education.quiz')->with('quiz_result', [
-            'score' => $score, 'total' => count(self::QUIZ), 'review' => $review,
-        ]);
-    }
-
-    public function quizResults(Request $request): View
-    {
-        $this->authorizeEditor($request);
-
-        $attempts = AntiBullyingQuizAttempt::query()->with('user.student')
-            ->latest('completed_at')->paginate(25);
-
-        $summary = AntiBullyingQuizAttempt::query()
-            ->selectRaw('COUNT(*) as attempt_count, COUNT(DISTINCT user_id) as student_count')
-            ->first();
-
-        // The class and overall averages use each student's latest attempt only,
-        // so repeated practice does not inflate the number of learners or skew class comparisons.
-        $latestAttempts = AntiBullyingQuizAttempt::query()
-            ->whereRaw("anti_bullying_quiz_attempts.id = (
-                SELECT latest.id
-                FROM anti_bullying_quiz_attempts as latest
-                WHERE latest.user_id = anti_bullying_quiz_attempts.user_id
-                ORDER BY latest.completed_at DESC, latest.id DESC
-                LIMIT 1
-            )");
-
-        $summary->average_percentage = (clone $latestAttempts)
-            ->selectRaw('AVG(score * 100.0 / NULLIF(total_questions, 0)) as average_percentage')
-            ->value('average_percentage');
-
-        $byClass = (clone $latestAttempts)
-            ->leftJoin('users', 'users.id', '=', 'anti_bullying_quiz_attempts.user_id')
-            ->leftJoin('students', 'students.user_id', '=', 'users.id')
-            ->leftJoin('student_class_histories', function ($join) {
-                $join->on('student_class_histories.student_id', '=', 'students.id')
-                    ->where('student_class_histories.status', '=', 'active');
-            })
-            ->leftJoin('school_classes', 'school_classes.id', '=', 'student_class_histories.school_class_id')
-            ->selectRaw("school_classes.id as class_id, COALESCE(school_classes.name, 'Belum ditempatkan') as class_name, COUNT(anti_bullying_quiz_attempts.id) as attempts, COUNT(DISTINCT users.id) as students, AVG(anti_bullying_quiz_attempts.score * 100.0 / NULLIF(anti_bullying_quiz_attempts.total_questions, 0)) as average_percentage")
-            ->groupBy('school_classes.id', 'school_classes.name')
-            ->orderByRaw('school_classes.name IS NULL')
-            ->orderBy('school_classes.name')
-            ->get();
-
-        return view('admin.anti-bullying-education.quiz-results', [
-            'attempts' => $attempts,
-            'summary' => $summary,
-            'byClass' => $byClass,
-        ]);
     }
 
     private function activeStudent(Request $request)
