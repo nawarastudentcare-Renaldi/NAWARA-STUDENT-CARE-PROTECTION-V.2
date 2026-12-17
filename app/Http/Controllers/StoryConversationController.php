@@ -214,26 +214,34 @@ class StoryConversationController extends Controller
 
     public function downloadAnonymousData(Request $request)
     {
-        $actor = $request->user();
-        abort_unless($actor && $actor->role === 'admin' && $actor->status === 'approved', 403);
-        $setting = StoryIdentitySetting::query()->whereKey(1)->first();
-        abort_unless($setting && (int) $setting->authorized_admin_user_id === (int) $actor->id, 403,
-            'Hanya Admin Utama yang dapat mengunduh data Ruang Cerita anonim.');
+        $conversations = DB::transaction(function () use ($request) {
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->role === 'admin' && $actor->status === 'approved', 403);
 
-        $conversations = StoryConversation::query()->where('is_anonymous', true)
-            ->with(['student:id,user_id', 'counselor.user', 'messages' => fn ($query) => $query->orderBy('created_at')->orderBy('id')])
-            ->orderBy('created_at')->get();
+            $setting = StoryIdentitySetting::query()->whereKey(1)->lockForUpdate()->first();
+            abort_unless(
+                $setting && (int) $setting->authorized_admin_user_id === (int) $actor->id,
+                403,
+                'Hanya Admin Utama yang dapat mengunduh data Ruang Cerita anonim.'
+            );
 
-        AuditLog::create([
-            'actor_user_id' => $actor->id, 'event' => 'story.anonymous_data_exported',
-            'subject_type' => StoryConversation::class, 'subject_id' => null,
-            'old_values' => [], 'new_values' => [
-                'conversation_count' => $conversations->count(),
-                'message_count' => $conversations->sum(fn ($item) => $item->messages->count()), 'format' => 'pdf',
-            ],
-            'ip_address' => $request->ip(), 'user_agent' => substr((string) $request->userAgent(), 0, 1000),
-            'created_at' => now(),
-        ]);
+            $conversations = StoryConversation::query()->where('is_anonymous', true)
+                ->with(['student:id,user_id', 'counselor.user', 'messages' => fn ($query) => $query->orderBy('created_at')->orderBy('id')])
+                ->orderBy('created_at')->get();
+
+            AuditLog::create([
+                'actor_user_id' => $actor->id, 'event' => 'story.anonymous_data_exported',
+                'subject_type' => StoryConversation::class, 'subject_id' => null,
+                'old_values' => [], 'new_values' => [
+                    'conversation_count' => $conversations->count(),
+                    'message_count' => $conversations->sum(fn ($item) => $item->messages->count()), 'format' => 'pdf',
+                ],
+                'ip_address' => $request->ip(), 'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+                'created_at' => now(),
+            ]);
+
+            return $conversations;
+        });
 
         $lines = [
             'LAPORAN RUANG CERITA ANONIM', 'Dibuat: ' . now()->format('d-m-Y H:i:s'),
