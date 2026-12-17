@@ -14,18 +14,12 @@ small,.muted{color:#697386}a{color:#102855}
 <main class="card">
 <p>Guru BK penerima: {{ $conversation->counselor?->user?->name ?? 'Petugas tidak tersedia' }}<br>Status: {{ str_replace('_',' ',$conversation->status) }}<br>Dibuat: {{ $conversation->created_at->format('d/m/Y H:i') }}</p>
 @if($conversation->is_anonymous)
-<p class="notice">Identitas murid tetap dirahasiakan. Pembukaan identitas memerlukan kode rahasia khusus, alasan pemeriksaan, dan pencatatan audit. Maksimal lima percobaan dalam 15 menit.</p>
-<form method="POST" action="{{ route('admin.stories.identity.reveal', $conversation) }}" class="notice">
-    @csrf
-    <h2>Pembukaan Identitas Anonim</h2>
-    <label for="reason">Alasan pemeriksaan (wajib)</label>
-    <textarea id="reason" name="reason" minlength="15" maxlength="1000" required>{{ old('reason') }}</textarea>
-    @error('reason')<p role="alert">{{ $message }}</p>@enderror
-    <label for="secret_code">Kode rahasia khusus</label>
-    <input id="secret_code" name="secret_code" type="password" minlength="8" maxlength="255" autocomplete="off" required>
-    @error('secret_code')<p role="alert">{{ $message }}</p>@enderror
-    <button type="submit">Verifikasi dan Buka Identitas</button>
-</form>
+@if($isDesignatedAdmin)
+<p class="notice">Anda adalah Admin Utama. Permohonan resmi dari Admin sekolah akan ditinjau sebelum identitas dapat dibuka. Pembukaan tetap memerlukan kode rahasia dan dicatat dalam audit.</p>
+@else
+<p class="notice">Identitas murid tetap dirahasiakan. Jika terdapat kebutuhan resmi, ajukan permohonan kepada Admin Utama dengan alasan dan dokumen resmi sekolah yang ditandatangani Kepala Sekolah.</p>
+<a href="{{ route('admin.stories.identity-requests.create', $conversation) }}">Ajukan Permohonan Pembukaan Identitas</a>
+@endif
 @endif
 <section class="notice"><strong>Pemantauan Admin</strong><p>Admin dapat membaca isi percakapan untuk pemantauan dan memastikan tindak lanjut. Identitas murid anonim tetap tersembunyi pada halaman ini dan hanya dapat dibuka melalui prosedur khusus dengan alasan serta pencatatan audit.</p></section>
 @if($conversation->counselor && ($conversation->counselor->employment_status !== 'active' || $conversation->counselor->user?->role !== 'guru_bk' || $conversation->counselor->user?->status !== 'approved') && ! $conversation->closed_at)
