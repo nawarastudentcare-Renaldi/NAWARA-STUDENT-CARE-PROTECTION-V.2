@@ -29,6 +29,25 @@ class StoryConversationTest extends TestCase
         ]);
     }
 
+
+    private function approvedDisclosureRequest(StoryConversation $conversation, User $admin): StoryIdentityDisclosureRequest
+    {
+        return StoryIdentityDisclosureRequest::query()->firstOrCreate(
+            [
+                'story_conversation_id' => $conversation->id,
+                'status' => 'approved',
+                'reviewed_by_user_id' => $admin->id,
+            ],
+            [
+                'requested_by_user_id' => $admin->id,
+                'reason' => 'Permohonan resmi untuk kepentingan keselamatan murid.',
+                'document_path' => 'story-identity-disclosure-requests/test.pdf',
+                'document_original_name' => 'berita-acara.pdf',
+                'reviewed_at' => now(),
+            ]
+        );
+    }
+
     private function student(): User
     {
         $user = $this->user('student', 'murid-cerita');
@@ -315,6 +334,7 @@ class StoryConversationTest extends TestCase
         ]);
         $this->actingAs($admin)->post(route('admin.stories.identity.reveal', $conversation), [
             'reason' => 'Perlu pemeriksaan keselamatan murid.',
+            'disclosure_request_id' => $this->approvedDisclosureRequest($conversation, $admin)->id,
             'secret_code' => 'KodeRahasia-Uji-2026',
         ])->assertOk()->assertSee($student->name);
 
@@ -350,6 +370,7 @@ class StoryConversationTest extends TestCase
 
         $this->actingAs($admin)->post(route('admin.stories.identity.reveal', $conversation), [
             'reason' => 'Pemeriksaan keselamatan yang memerlukan identitas.',
+            'disclosure_request_id' => $this->approvedDisclosureRequest($conversation, $admin)->id,
             'secret_code' => 'KodeRahasia-Salah-2026',
         ])->assertSessionHasErrors('secret_code');
 
@@ -567,6 +588,7 @@ class StoryConversationTest extends TestCase
 
         $this->actingAs($otherAdmin)->post(route('admin.stories.identity.reveal', $conversation), [
             'reason' => 'Pemeriksaan keselamatan murid yang memerlukan identitas.',
+            'disclosure_request_id' => $this->approvedDisclosureRequest($conversation, $authorizedAdmin)->id,
             'secret_code' => 'KodeKhusus-AdminTerpilih-2026',
         ])->assertForbidden();
 
@@ -634,6 +656,7 @@ class StoryConversationTest extends TestCase
 
         $this->actingAs($admin)->post(route('admin.stories.identity.reveal', $conversation), [
             'reason' => 'Pemeriksaan keselamatan murid yang memerlukan identitas.',
+            'disclosure_request_id' => $this->approvedDisclosureRequest($conversation, $admin)->id,
             'secret_code' => 'KodeLama-SudahTidakBerlaku-2026',
         ])->assertSessionHasErrors('secret_code');
 
@@ -641,6 +664,7 @@ class StoryConversationTest extends TestCase
 
         $this->actingAs($admin)->post(route('admin.stories.identity.reveal', $conversation), [
             'reason' => 'Pemeriksaan keselamatan murid yang memerlukan identitas.',
+            'disclosure_request_id' => $this->approvedDisclosureRequest($conversation, $admin)->id,
             'secret_code' => 'KodeBaru-HasilRotasi-2026',
         ])->assertOk()->assertSee($student->name);
 
@@ -671,12 +695,14 @@ class StoryConversationTest extends TestCase
         for ($attempt = 0; $attempt < 5; $attempt++) {
             $this->actingAs($admin)->post(route('admin.stories.identity.reveal', $conversation), [
                 'reason' => 'Pemeriksaan keselamatan murid yang memerlukan identitas.',
-                'secret_code' => 'KodeRahasia-Salah-2026',
+                'disclosure_request_id' => $this->approvedDisclosureRequest($conversation, $admin)->id,
+            'secret_code' => 'KodeRahasia-Salah-2026',
             ])->assertSessionHasErrors('secret_code');
         }
 
         $this->actingAs($admin)->post(route('admin.stories.identity.reveal', $conversation), [
             'reason' => 'Pemeriksaan keselamatan murid yang memerlukan identitas.',
+            'disclosure_request_id' => $this->approvedDisclosureRequest($conversation, $admin)->id,
             'secret_code' => 'KodeRahasia-Benar-2026',
         ])->assertTooManyRequests();
 
