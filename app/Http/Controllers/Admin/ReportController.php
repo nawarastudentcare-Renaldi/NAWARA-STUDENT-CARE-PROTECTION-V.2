@@ -50,8 +50,8 @@ class ReportController extends Controller
             ->when($filters['date_from'] ?? null, fn ($q, $date) => $q->whereDate('incident_date', '>=', $date))
             ->when($filters['date_to'] ?? null, fn ($q, $date) => $q->whereDate('incident_date', '<=', $date));
 
+        // This metric describes suspensions active today, not suspensions created inside the selected report period.
         $suspensions = StudentSuspension::query()->where('status', 'active');
-        $apply($suspensions);
 
         return [
             'complaint_total' => (clone $complaints)->count(),
