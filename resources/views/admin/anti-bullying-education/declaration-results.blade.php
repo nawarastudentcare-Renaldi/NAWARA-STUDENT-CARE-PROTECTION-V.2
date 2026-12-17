@@ -18,10 +18,14 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px;border-t
 <section class="panel">
 <form method="GET" action="{{ route(auth()->user()->role === 'admin' ? 'admin.anti-bullying-education.declaration-results' : 'guru-bk.anti-bullying-education.declaration-results') }}">
 <label for="version">Lihat riwayat versi deklarasi</label>
-<select id="version" name="version" onchange="this.form.submit()" style="display:block;margin:8px 0;padding:10px;max-width:260px;width:100%">
+@if($versions->isNotEmpty())
+<select id="version" name="version" style="display:block;margin:8px 0;padding:10px;max-width:260px;width:100%">
 @foreach($versions as $version)<option value="{{ $version }}" @selected($summary['version'] === $version)>{{ $version }}</option>@endforeach
 </select>
-<noscript><button class="btn" type="submit">Tampilkan</button></noscript>
+<button class="btn" type="submit">Tampilkan Riwayat</button>
+@else
+<p class="muted">Belum ada versi deklarasi yang diterbitkan. Rekap akan tersedia setelah deklarasi pertama diterbitkan.</p>
+@endif
 </form>
 </section>
 <section class="panel"><h2>Partisipasi per Kelas</h2><div class="table-wrap"><table><thead><tr><th>Kelas</th><th>Jumlah Murid</th></tr></thead><tbody>
