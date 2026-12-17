@@ -602,7 +602,7 @@ class StudentController extends Controller
         // Reject archives with excessive expansion or entry counts before parsing XML.
         if ($zip->numFiles > 30) {
             $zip->close();
-            throw new \\RuntimeException('XLSX archive contains too many entries.');
+            throw new \RuntimeException('XLSX archive contains too many entries.');
         }
         $expandedBytes = 0;
         for ($index = 0; $index < $zip->numFiles; $index++) {
@@ -610,7 +610,7 @@ class StudentController extends Controller
             $expandedBytes += (int) ($stat['size'] ?? 0);
             if ($expandedBytes > 10 * 1024 * 1024) {
                 $zip->close();
-                throw new \\RuntimeException('XLSX archive expands beyond the allowed size.');
+                throw new \RuntimeException('XLSX archive expands beyond the allowed size.');
             }
         }
 
