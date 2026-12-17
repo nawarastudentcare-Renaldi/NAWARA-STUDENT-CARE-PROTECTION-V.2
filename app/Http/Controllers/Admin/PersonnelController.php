@@ -43,10 +43,15 @@ class PersonnelController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $user, $data): void {
-            $profile = $user->staffProfile()->firstOrCreate(
-                ['user_id' => $user->id],
+            // Serialize profile changes for the same staff account and lock the
+            // profile row before reading old values for the audit trail.
+            $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
+            $profile = $lockedUser->staffProfile()->firstOrCreate(
+                ['user_id' => $lockedUser->id],
                 ['employment_status' => 'active'],
             );
+            $profile = $profile->newQuery()->lockForUpdate()->findOrFail($profile->id);
+
             $old = [
                 'gender' => $profile->gender,
                 'join_date' => $profile->join_date?->toDateString(),
