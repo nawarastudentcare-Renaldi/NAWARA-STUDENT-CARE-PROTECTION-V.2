@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AntiBullyingLesson;
 use App\Models\AntiBullyingDeclaration;
+use App\Models\AntiBullyingDeclarationVersion;
 use App\Models\AuditLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,16 +14,6 @@ use Illuminate\View\View;
 
 class AntiBullyingEducationController extends Controller
 {
-    private const DECLARATION_VERSION = '2026.1';
-    private const DECLARATION_TEXT = [
-        'Menghormati dan menghargai setiap teman tanpa membeda-bedakan.',
-        'Tidak melakukan perundungan, baik secara fisik, verbal, sosial, maupun digital.',
-        'Tidak ikut menertawakan, mendukung, atau menyebarkan tindakan perundungan.',
-        'Berani peduli dan membantu teman yang mengalami perundungan dengan cara yang aman.',
-        'Melaporkan tindakan perundungan kepada Guru BK atau pihak sekolah.',
-        'Menjaga lingkungan sekolah agar aman, nyaman, dan penuh persaudaraan.',
-    ];
-
     private const CATEGORIES = [
         'dasar' => 'Mengenal Perundungan',
         'dampak' => 'Dampak Perundungan',
@@ -37,13 +28,17 @@ class AntiBullyingEducationController extends Controller
     {
         $this->authorizeEditor($request);
 
+        $activeVersion = AntiBullyingDeclarationVersion::query()->where('status', 'published')->latest('published_at')->first();
+
         return view('admin.anti-bullying-education.index', [
             'lessons' => AntiBullyingLesson::query()->with('creator')->latest()->paginate(15),
             'categories' => self::CATEGORIES,
             'isAdmin' => $request->user()->role === 'admin',
-            'declarations' => AntiBullyingDeclaration::query()->with('user.student')->latest('accepted_at')->paginate(20, ['*'], 'declarations_page'),
-            'declarationCount' => AntiBullyingDeclaration::query()->where('declaration_version', self::DECLARATION_VERSION)->count(),
-            'declarationStudentCount' => AntiBullyingDeclaration::query()->where('declaration_version', self::DECLARATION_VERSION)->distinct('user_id')->count('user_id'),
+            'activeVersion' => $activeVersion,
+            'draftVersions' => AntiBullyingDeclarationVersion::query()->where('status', 'draft')->latest()->get(),
+            'versionHistory' => AntiBullyingDeclarationVersion::query()->latest('created_at')->limit(10)->get(),
+            'declarationCount' => $activeVersion ? AntiBullyingDeclaration::query()->where('declaration_version', $activeVersion->version)->count() : 0,
+            'declarationStudentCount' => $activeVersion ? AntiBullyingDeclaration::query()->where('declaration_version', $activeVersion->version)->distinct('user_id')->count('user_id') : 0,
         ]);
     }
 
@@ -127,10 +122,13 @@ class AntiBullyingEducationController extends Controller
                 if ($grade) $query->orWhere('target_grade', $grade);
             })->latest()->get();
 
+        $activeVersion = AntiBullyingDeclarationVersion::query()->where('status', 'published')->latest('published_at')->first();
+
         return view('student.anti-bullying-education.index', [
             'lessons' => $lessons, 'categories' => self::CATEGORIES,
-            'declaration' => AntiBullyingDeclaration::query()->where('user_id', $request->user()->id)->where('declaration_version', self::DECLARATION_VERSION)->first(),
-            'declarationItems' => self::DECLARATION_TEXT,
+            'activeVersion' => $activeVersion,
+            'declaration' => $activeVersion ? AntiBullyingDeclaration::query()->where('user_id', $request->user()->id)->where('declaration_version', $activeVersion->version)->first() : null,
+            'declarationItems' => $activeVersion?->items ?? [],
         ]);
     }
 
@@ -138,6 +136,8 @@ class AntiBullyingEducationController extends Controller
     {
         $student = $this->activeStudent($request);
         $request->validate(['commitment' => ['required', 'accepted']]);
+        $activeVersion = AntiBullyingDeclarationVersion::query()->where('status', 'published')->latest('published_at')->first();
+        abort_unless($activeVersion, 404, 'Deklarasi belum diterbitkan.');
 
         $className = $student->classHistories()
             ->where('status', 'active')
@@ -145,7 +145,7 @@ class AntiBullyingEducationController extends Controller
             ->latest('start_date')
             ->first()?->schoolClass?->name;
 
-        DB::transaction(function () use ($request, $className): void {
+        DB::transaction(function () use ($request, $className, $activeVersion): void {
             $request->user()->newQuery()
                 ->whereKey($request->user()->id)
                 ->lockForUpdate()
@@ -153,7 +153,7 @@ class AntiBullyingEducationController extends Controller
 
             $declaration = AntiBullyingDeclaration::query()
                 ->where('user_id', $request->user()->id)
-                ->where('declaration_version', self::DECLARATION_VERSION)
+                ->where('declaration_version', $activeVersion->version)
                 ->first();
 
             if ($declaration) {
@@ -162,18 +162,18 @@ class AntiBullyingEducationController extends Controller
 
             $declaration = AntiBullyingDeclaration::create([
                 'user_id' => $request->user()->id,
-                'declaration_version' => self::DECLARATION_VERSION,
-                'declaration_text' => implode("\n", array_map(
+                'declaration_version' => $activeVersion->version,
+                'declaration_text' => $activeVersion->title."\n\n".implode("\n", array_map(
                     fn ($item, $index) => ($index + 1).'. '.$item,
-                    self::DECLARATION_TEXT,
-                    array_keys(self::DECLARATION_TEXT)
+                    $activeVersion->items,
+                    array_keys($activeVersion->items)
                 )),
                 'class_name' => $className,
                 'accepted_at' => now(),
             ]);
 
             $this->audit($request, $declaration, 'anti_bullying.declaration_accepted', [], [
-                'declaration_version' => self::DECLARATION_VERSION,
+                'declaration_version' => $activeVersion->version,
                 'class_name' => $className,
                 'accepted_at' => $declaration->accepted_at->toIso8601String(),
             ]);
@@ -186,25 +186,80 @@ class AntiBullyingEducationController extends Controller
     public function declarationResults(Request $request): View
     {
         $this->authorizeEditor($request);
+        $activeVersion = AntiBullyingDeclarationVersion::query()->where('status', 'published')->latest('published_at')->first();
+        $version = $request->query('version', $activeVersion?->version);
         $declarations = AntiBullyingDeclaration::query()
             ->with('user.student')
-            ->where('declaration_version', self::DECLARATION_VERSION)
+            ->when($version, fn ($query) => $query->where('declaration_version', $version))
             ->latest('accepted_at')
             ->paginate(25);
 
         $summary = [
             'total' => (clone $declarations)->total(),
-            'version' => self::DECLARATION_VERSION,
+            'version' => $version ?? 'Belum diterbitkan',
         ];
 
         $byClass = AntiBullyingDeclaration::query()
-            ->where('declaration_version', self::DECLARATION_VERSION)
+            ->when($version, fn ($query) => $query->where('declaration_version', $version))
             ->selectRaw("COALESCE(class_name, 'Belum ditempatkan') as class_name, COUNT(DISTINCT user_id) as total")
             ->groupBy('class_name')
             ->orderBy('class_name')
             ->get();
 
         return view('admin.anti-bullying-education.declaration-results', compact('declarations', 'summary', 'byClass'));
+    }
+
+
+    public function storeDeclarationDraft(Request $request): RedirectResponse
+    {
+        $this->authorizeEditor($request);
+        $data = $request->validate([
+            'version' => ['required', 'string', 'max:30', 'regex:/^[0-9]{4}\\.[0-9]+$/', 'unique:anti_bullying_declaration_versions,version'],
+            'title' => ['required', 'string', 'max:180'],
+            'items' => ['required', 'array', 'min:3', 'max:10'],
+            'items.*' => ['required', 'string', 'min:10', 'max:500'],
+        ]);
+
+        $version = AntiBullyingDeclarationVersion::create([
+            'version' => $data['version'],
+            'title' => $data['title'],
+            'items' => array_values($data['items']),
+            'status' => 'draft',
+            'created_by_user_id' => $request->user()->id,
+        ]);
+
+        $this->audit($request, $version, 'anti_bullying.declaration_version_drafted', [], [
+            'version' => $version->version, 'title' => $version->title, 'item_count' => count($version->items),
+        ]);
+
+        return redirect()->back()->with('success', 'Draf deklarasi berhasil disimpan. Periksa kembali sebelum diterbitkan.');
+    }
+
+    public function publishDeclarationVersion(Request $request, AntiBullyingDeclarationVersion $version): RedirectResponse
+    {
+        $this->authorizeEditor($request);
+
+        DB::transaction(function () use ($request, $version): void {
+            $locked = AntiBullyingDeclarationVersion::query()->whereKey($version->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->status === 'draft', 422, 'Hanya draf yang dapat diterbitkan.');
+
+            AntiBullyingDeclarationVersion::query()->where('status', 'published')->update([
+                'status' => 'archived', 'updated_at' => now(),
+            ]);
+
+            $old = $locked->only(['status', 'published_at']);
+            $locked->status = 'published';
+            $locked->published_at = now();
+            $locked->save();
+
+            $this->audit($request, $locked, 'anti_bullying.declaration_version_published', $old, [
+                'status' => $locked->status,
+                'published_at' => $locked->published_at->toIso8601String(),
+                'version' => $locked->version,
+            ]);
+        });
+
+        return redirect()->back()->with('success', 'Versi deklarasi berhasil diterbitkan. Murid akan diminta menyatakan komitmen pada versi baru.');
     }
 
     private function activeStudent(Request $request)
