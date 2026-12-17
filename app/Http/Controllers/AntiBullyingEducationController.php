@@ -298,9 +298,23 @@ class AntiBullyingEducationController extends Controller
             $locked = $lockedVersions->firstWhere('id', $version->id);
             abort_unless($locked && $locked->status === 'draft', 422, 'Hanya draf yang dapat diterbitkan.');
 
-            AntiBullyingDeclarationVersion::query()->where('status', 'published')->update([
-                'status' => 'archived', 'updated_at' => now(),
-            ]);
+            $previouslyPublished = $lockedVersions->where('status', 'published');
+
+            foreach ($previouslyPublished as $previousVersion) {
+                $previousStatus = $previousVersion->status;
+                $previousPublishedAt = $previousVersion->published_at;
+
+                $previousVersion->status = 'archived';
+                $previousVersion->save();
+
+                $this->audit($request, $previousVersion, 'anti_bullying.declaration_version_archived', [
+                    'status' => $previousStatus,
+                    'published_at' => $previousPublishedAt?->toIso8601String(),
+                ], [
+                    'status' => 'archived',
+                    'version' => $previousVersion->version,
+                ]);
+            }
 
             $old = $locked->only(['status', 'published_at']);
             $locked->status = 'published';
