@@ -576,43 +576,51 @@ class FormalComplaintController extends Controller
                 );
             }
 
-            $this->audit($request, $lockedComplaint, 'complaint.archive_download_requested', null, [
+            $this->audit($request, $lockedComplaint, 'complaint.archive_pdf_downloaded', null, [
                 'reference_number' => $lockedComplaint->reference_number,
                 'actor_role' => $actor->role,
+                'format' => 'pdf',
+                'confidential' => true,
             ]);
 
             return [
                 'reference_number' => $lockedComplaint->reference_number,
-                'values' => [
-                    $lockedComplaint->reference_number,
-                    $lockedComplaint->category,
-                    $lockedComplaint->title,
-                    $lockedComplaint->description,
-                    $lockedComplaint->status,
-                    $lockedComplaint->public_summary,
-                    $lockedComplaint->internal_notes,
-                    $lockedComplaint->escalation_note,
-                    $lockedComplaint->created_at?->toDateTimeString(),
-                    $lockedComplaint->resolved_at?->toDateTimeString(),
+                'lines' => [
+                    'Nomor Pengaduan: ' . $lockedComplaint->reference_number,
+                    'Tanggal dibuat: ' . $lockedComplaint->created_at?->format('d-m-Y H:i:s'),
+                    'Status: ' . str_replace('_', ' ', ucfirst($lockedComplaint->status)),
+                    'Kategori: ' . $lockedComplaint->category,
+                    '',
+                    'IDENTITAS DAN URAIAN PENGADUAN',
+                    'Judul: ' . $lockedComplaint->title,
+                    'Deskripsi: ' . $lockedComplaint->description,
+                    '',
+                    'TINDAK LANJUT PENANGANAN',
+                    'Ringkasan untuk murid: ' . ($lockedComplaint->public_summary ?: 'Belum tersedia'),
+                    'Catatan internal: ' . ($lockedComplaint->internal_notes ?: 'Tidak ada'),
+                    'Catatan eskalasi: ' . ($lockedComplaint->escalation_note ?: 'Tidak ada'),
+                    'Tanggal penyelesaian: ' . ($lockedComplaint->resolved_at?->format('d-m-Y H:i:s') ?? 'Belum diselesaikan'),
+                    '',
+                    'CATATAN PRIVASI: Dokumen ini memuat informasi penanganan pengaduan dan hanya boleh digunakan oleh petugas yang memiliki kewenangan sesuai penugasan serta kebijakan perlindungan data sekolah.',
                 ],
             ];
         });
 
-        $filename = 'NAWARA-' . $archive['reference_number'] . '.csv';
+        $pdf = \\App\\Support\\NawaraPdfReport::render(
+            $archive['lines'],
+            true,
+            'ARSIP PENANGANAN PENGADUAN',
+            'RAHASIA - DOKUMEN INVESTIGASI KASUS'
+        );
 
-        return response()->streamDownload(function () use ($archive) {
-            $output = fopen('php://output', 'w');
-            fwrite($output, "\xEF\xBB\xBF");
-            $safeCell = static function ($value): string {
-                $value = (string) ($value ?? '');
-                // Prevent spreadsheet formula execution for untrusted case text.
-                return preg_match('/^[\\s]*[=+@\\-]/u', $value) ? "'" . $value : $value;
-            };
-
-            fputcsv($output, ['Nomor Pengaduan', 'Kategori', 'Judul', 'Deskripsi', 'Status', 'Ringkasan untuk Murid', 'Catatan Internal', 'Catatan Eskalasi', 'Dibuat', 'Diselesaikan'], ';');
-            fputcsv($output, array_map($safeCell, $archive['values']), ';');
-            fclose($output);
-        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="NAWARA-' . $archive['reference_number'] . '.pdf"',
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
+            'Pragma' => 'no-cache',
+            'Expires' => '0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function adminIndex(Request $request): View
