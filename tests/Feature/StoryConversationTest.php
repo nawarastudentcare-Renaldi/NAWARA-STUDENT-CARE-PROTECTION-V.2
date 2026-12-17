@@ -224,7 +224,7 @@ class StoryConversationTest extends TestCase
         $this->assertNull($conversation->fresh()->closed_at);
     }
 
-    public function test_admin_can_monitor_story_metadata_without_reading_messages_or_revealing_anonymous_identity(): void
+    public function test_admin_can_read_story_messages_without_automatically_revealing_anonymous_identity(): void
     {
         $student = $this->student();
         $counselor = $this->counselor('bk-admin-story-read');
@@ -248,10 +248,10 @@ class StoryConversationTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.stories.show', $conversation))
             ->assertOk()
-            ->assertSee('Pemantauan terbatas')
+            ->assertSee('Pemantauan Admin')
             ->assertSee('Murid Anonim')
-            ->assertDontSee('ISI CERITA ANONIM YANG HANYA BOLEH DIBACA PETUGAS.')
-            ->assertDontSee('Saya siap membantu dan mendengarkan.')
+            ->assertSee('ISI CERITA ANONIM YANG HANYA BOLEH DIBACA PETUGAS.')
+            ->assertSee('Saya siap membantu dan mendengarkan.')
             ->assertDontSee($student->name);
 
         $this->assertDatabaseHas('audit_logs', [
@@ -385,7 +385,7 @@ class StoryConversationTest extends TestCase
 
         $this->assertDatabaseCount('story_conversations', 0);
     }
-    public function test_admin_can_monitor_all_story_metadata_without_message_content_or_anonymous_identity(): void
+    public function test_admin_story_list_shows_metadata_without_revealing_anonymous_identity(): void
     {
         $student = $this->student();
         $counselor = $this->counselor('bk-admin-story-monitor');
