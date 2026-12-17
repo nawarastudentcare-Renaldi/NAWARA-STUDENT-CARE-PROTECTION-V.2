@@ -184,22 +184,34 @@ class StaffAccountController extends Controller
     {
         abort_unless($this->isManagedStaff($user), 404);
 
-        $oldStatus = $user->status;
-        $newStatus = $oldStatus === 'approved' ? 'inactive' : 'approved';
+        $newStatus = DB::transaction(function () use ($request, $user): string {
+            $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
+            abort_unless($this->isManagedStaff($lockedUser), 404);
 
-        DB::transaction(function () use ($request, $user, $oldStatus, $newStatus): void {
-            $user->forceFill(['status' => $newStatus])->save();
+            $oldStatus = $lockedUser->status;
+            $newStatus = $oldStatus === 'approved' ? 'inactive' : 'approved';
+            $lockedUser->forceFill(['status' => $newStatus])->save();
+
+            // Revoke existing sessions immediately when an account is deactivated.
+            if ($newStatus !== 'approved') {
+                DB::table('sessions')->where('user_id', $lockedUser->id)->delete();
+            }
 
             AuditLog::create([
                 'actor_user_id' => $request->user()->id,
                 'event' => 'staff_account.status_changed',
                 'subject_type' => User::class,
-                'subject_id' => $user->id,
+                'subject_id' => $lockedUser->id,
                 'old_values' => ['status' => $oldStatus],
-                'new_values' => ['status' => $newStatus],
+                'new_values' => [
+                    'status' => $newStatus,
+                    'sessions_revoked' => $newStatus !== 'approved',
+                ],
                 'ip_address' => $request->ip(),
-                'user_agent' => substr((string) $request->userAgent(), 0, 2000),
+                'user_agent' => substr((string) $request->userAgent(), 0, 1000),
             ]);
+
+            return $newStatus;
         });
 
         return redirect()->route('admin.staff-accounts.index')
