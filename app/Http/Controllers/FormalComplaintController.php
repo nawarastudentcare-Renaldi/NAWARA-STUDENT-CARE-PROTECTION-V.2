@@ -508,8 +508,16 @@ class FormalComplaintController extends Controller
     public function downloadCaseArchive(Request $request, FormalComplaint $complaint)
     {
         $this->authorizeCaseHandler($request);
-        if ($request->user()->role === UserRole::GuruBK->value) {
-            abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
+
+        $actor = $request->user();
+        if ($actor->role === UserRole::GuruBK->value) {
+            abort_unless($complaint->assigned_to_user_id === $actor->id, 403);
+        } elseif ($actor->role === UserRole::Admin->value) {
+            $isSuperAdmin = (int) StoryIdentitySetting::query()->value('authorized_admin_user_id') === (int) $actor->id;
+            abort_unless(
+                $isSuperAdmin || $complaint->assigned_to_user_id === $actor->id,
+                403
+            );
         }
 
         $this->audit($request, $complaint, 'complaint.archive_download_requested', null, [
