@@ -58,7 +58,7 @@ footer{border-top:1px solid var(--line);margin-top:32px;padding:18px 0;color:var
 <p class="meta">{{ $notification->created_at?->format('d/m/Y H:i') }}</p>
 @if(!$notification->read_at)
 <form method="POST" action="{{ route('notifications.read', $notification->id) }}">@csrf<button type="submit">Buka dan tandai dibaca</button></form>
-@elseif(\\App\\Support\\InAppNotification::isSafeInternalUrl($notification->data['url'] ?? null))
+@elseif(\App\Support\InAppNotification::isSafeInternalUrl($notification->data['url'] ?? null))
 <a href="{{ $notification->data['url'] }}">Buka terkait →</a>
 @endif
 </article>
