@@ -1208,7 +1208,7 @@ class StoryConversationTest extends TestCase
         $this->assertStringContainsString('(NAWARA) Tj', $pdf);
         $this->assertStringContainsString('(NAWARA - INTERNAL) Tj', $pdf);
 
-        $confidentialPdf = \\App\\Support\\NawaraPdfReport::render(['Data investigasi.'], true);
+        $confidentialPdf = \App\Support\NawaraPdfReport::render(['Data investigasi.'], true);
         $this->assertStringContainsString('(RAHASIA - DOKUMEN INVESTIGASI KASUS) Tj', $confidentialPdf);
         $this->assertStringContainsString('0.819 0.574 -0.574 0.819', $confidentialPdf);
     }
