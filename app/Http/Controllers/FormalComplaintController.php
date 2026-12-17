@@ -311,8 +311,14 @@ class FormalComplaintController extends Controller
         return response()->streamDownload(function () use ($complaint) {
             $output = fopen('php://output', 'w');
             fwrite($output, "\xEF\xBB\xBF");
+            $safeCell = static function ($value): string {
+                $value = (string) ($value ?? '');
+                // Prevent spreadsheet formula execution for untrusted case text.
+                return preg_match('/^[\\s]*[=+@\\-]/u', $value) ? "'" . $value : $value;
+            };
+
             fputcsv($output, ['Nomor Pengaduan', 'Kategori', 'Judul', 'Deskripsi', 'Status', 'Ringkasan untuk Murid', 'Catatan Internal', 'Catatan Eskalasi', 'Dibuat', 'Diselesaikan'], ';');
-            fputcsv($output, [
+            fputcsv($output, array_map($safeCell, [
                 $complaint->reference_number,
                 $complaint->category,
                 $complaint->title,
@@ -323,7 +329,7 @@ class FormalComplaintController extends Controller
                 $complaint->escalation_note,
                 $complaint->created_at?->toDateTimeString(),
                 $complaint->resolved_at?->toDateTimeString(),
-            ], ';');
+            ]), ';');
             fclose($output);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
