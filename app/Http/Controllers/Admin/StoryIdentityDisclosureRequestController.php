@@ -127,11 +127,19 @@ class StoryIdentityDisclosureRequestController extends Controller
             'created_at' => now(),
         ]);
 
-        return Storage::disk('local')->download(
+        $response = Storage::disk('local')->download(
             $identityRequest->document_path,
             basename($identityRequest->document_original_name),
-            ['Content-Type' => 'application/pdf', 'X-Content-Type-Options' => 'nosniff']
+            [
+                'Content-Type' => 'application/pdf',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
+                'Pragma' => 'no-cache',
+                'Expires' => '0',
+            ]
         );
+
+        return $response;
     }
 
     public function review(Request $request, StoryIdentityDisclosureRequest $identityRequest): RedirectResponse
