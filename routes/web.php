@@ -95,6 +95,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/admin/audit-logs', [AuditLogController::class, 'index'])->name('admin.audit-logs.index');
         Route::get('/admin/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'adminIndex'])->name('admin.anti-bullying-education.index');
         Route::get('/admin/edukasi-anti-bullying/hasil-deklarasi', [AntiBullyingEducationController::class, 'declarationResults'])->name('admin.anti-bullying-education.declaration-results');
+        Route::post('/admin/edukasi-anti-bullying/deklarasi/versi', [AntiBullyingEducationController::class, 'storeDeclarationDraft'])->name('admin.anti-bullying-education.declaration-version.store');
+        Route::patch('/admin/edukasi-anti-bullying/deklarasi/versi/{version}/terbitkan', [AntiBullyingEducationController::class, 'publishDeclarationVersion'])->whereNumber('version')->name('admin.anti-bullying-education.declaration-version.publish');
         Route::get('/admin/edukasi-anti-bullying/tambah', [AntiBullyingEducationController::class, 'create'])->name('admin.anti-bullying-education.create');
         Route::post('/admin/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'store'])->name('admin.anti-bullying-education.store');
         Route::get('/admin/edukasi-anti-bullying/{lesson}/edit', [AntiBullyingEducationController::class, 'edit'])->whereNumber('lesson')->name('admin.anti-bullying-education.edit');
@@ -158,6 +160,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::middleware('role:guru_bk')->group(function () {
         Route::get('/guru-bk/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'adminIndex'])->name('guru-bk.anti-bullying-education.index');
         Route::get('/guru-bk/edukasi-anti-bullying/hasil-deklarasi', [AntiBullyingEducationController::class, 'declarationResults'])->name('guru-bk.anti-bullying-education.declaration-results');
+        Route::post('/guru-bk/edukasi-anti-bullying/deklarasi/versi', [AntiBullyingEducationController::class, 'storeDeclarationDraft'])->name('guru-bk.anti-bullying-education.declaration-version.store');
+        Route::patch('/guru-bk/edukasi-anti-bullying/deklarasi/versi/{version}/terbitkan', [AntiBullyingEducationController::class, 'publishDeclarationVersion'])->whereNumber('version')->name('guru-bk.anti-bullying-education.declaration-version.publish');
         Route::get('/guru-bk/edukasi-anti-bullying/tambah', [AntiBullyingEducationController::class, 'create'])->name('guru-bk.anti-bullying-education.create');
         Route::post('/guru-bk/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'store'])->name('guru-bk.anti-bullying-education.store');
         Route::get('/guru-bk/edukasi-anti-bullying/{lesson}/edit', [AntiBullyingEducationController::class, 'edit'])->whereNumber('lesson')->name('guru-bk.anti-bullying-education.edit');
