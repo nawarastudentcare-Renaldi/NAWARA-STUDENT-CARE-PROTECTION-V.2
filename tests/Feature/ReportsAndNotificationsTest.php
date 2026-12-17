@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\AntiBullyingDeclaration;
+use App\Models\AntiBullyingDeclarationVersion;
 use App\Models\StudentSuspension;
 use App\Models\StudentViolation;
 use App\Models\User;
@@ -45,6 +47,51 @@ class ReportsAndNotificationsTest extends TestCase
         $csv = $export->streamedContent();
         $this->assertStringContainsString('Catatan privasi', $csv);
         $this->assertStringNotContainsString('description', $csv);
+    }
+
+    public function test_global_report_counts_only_participants_of_the_current_published_declaration_version(): void
+    {
+        $admin = $this->account('admin', 'admin-report-declaration-version');
+        $student = $this->account('student', 'student-report-declaration-version');
+
+        AntiBullyingDeclarationVersion::create([
+            'version' => '2026.1',
+            'title' => 'Deklarasi Lama',
+            'items' => ['Menghargai setiap teman.', 'Menolak perundungan.', 'Mencari bantuan dengan aman.'],
+            'status' => 'archived',
+            'created_by_user_id' => $admin->id,
+            'published_at' => now()->subMonth(),
+        ]);
+        AntiBullyingDeclarationVersion::create([
+            'version' => '2027.1',
+            'title' => 'Deklarasi Aktif',
+            'items' => ['Menghargai setiap teman.', 'Menolak perundungan.', 'Mencari bantuan dengan aman.'],
+            'status' => 'published',
+            'created_by_user_id' => $admin->id,
+            'published_at' => now(),
+        ]);
+
+        AntiBullyingDeclaration::create([
+            'user_id' => $student->id,
+            'declaration_version' => '2026.1',
+            'declaration_text' => 'Deklarasi lama.',
+            'class_name' => 'VII-A',
+            'accepted_at' => now()->subMonth(),
+        ]);
+        AntiBullyingDeclaration::create([
+            'user_id' => $student->id,
+            'declaration_version' => '2027.1',
+            'declaration_text' => 'Deklarasi aktif.',
+            'class_name' => 'VII-A',
+            'accepted_at' => now(),
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.reports.index'))
+            ->assertOk()
+            ->assertSee('Deklarasi Anti-Bullying<strong>1</strong>', false);
+
+        $csv = $this->actingAs($admin)->get(route('admin.reports.export'))->streamedContent();
+        $this->assertStringContainsString('Murid yang menyatakan Deklarasi Anti-Bullying;1', $csv);
     }
 
     public function test_current_active_suspensions_are_not_hidden_by_an_unrelated_report_creation_period(): void
