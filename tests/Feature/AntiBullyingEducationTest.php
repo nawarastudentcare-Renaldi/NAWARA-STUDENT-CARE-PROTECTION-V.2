@@ -383,6 +383,34 @@ class AntiBullyingEducationTest extends TestCase
         ]);
     }
 
+    public function test_declaration_results_only_allow_published_or_archived_versions_and_audit_views(): void
+    {
+        $admin = $this->user('admin', 'admin-hasil-deklarasi-audit');
+        $draft = AntiBullyingDeclarationVersion::create([
+            'version' => '2027.9',
+            'title' => 'Draf yang Tidak Boleh Muncul di Rekap',
+            'items' => ['Menghargai teman dengan baik.', 'Menolak segala bentuk perundungan.', 'Meminta bantuan orang dewasa tepercaya.'],
+            'status' => 'draft',
+            'created_by_user_id' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.anti-bullying-education.declaration-results', ['version' => $draft->version]))
+            ->assertNotFound();
+
+        $this->get(route('admin.anti-bullying-education.declaration-results', ['version' => 'tidak-ada']))
+            ->assertNotFound();
+
+        $this->get(route('admin.anti-bullying-education.declaration-results', ['version' => '2026.1']))
+            ->assertOk();
+
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $admin->id,
+            'event' => 'anti_bullying.declaration_results_viewed',
+            'subject_id' => AntiBullyingDeclarationVersion::where('version', '2026.1')->value('id'),
+        ]);
+    }
+
     public function test_published_and_archived_declaration_content_cannot_be_changed_or_deleted(): void
     {
         $published = AntiBullyingDeclarationVersion::where('version', '2026.1')->firstOrFail();
