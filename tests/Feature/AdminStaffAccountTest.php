@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\ConsultationRequest;
 use App\Models\FormalComplaint;
+use App\Models\FormalComplaintTeamAssignment;
 use App\Models\StoryConversation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -223,7 +224,7 @@ class AdminStaffAccountTest extends TestCase
             ->from(route('admin.staff-accounts.index'))
             ->patch(route('admin.staff-accounts.status', $counselor))
             ->assertStatus(422)
-            ->assertSee('pengaduan, konsultasi, atau Ruang Cerita yang aktif');
+            ->assertSee('masih memiliki penanganan aktif');
 
         $this->assertSame('approved', $counselor->fresh()->status);
         $this->assertSame($counselor->id, $complaint->fresh()->assigned_to_user_id);
@@ -232,6 +233,64 @@ class AdminStaffAccountTest extends TestCase
         $this->assertDatabaseMissing('audit_logs', [
             'event' => 'staff_account.status_changed',
             'subject_id' => $counselor->id,
+        ]);
+    }
+
+
+
+    public function test_admin_cannot_deactivate_anti_bullying_member_with_active_case_assignment(): void
+    {
+        $admin = $this->makeUser('admin');
+        $member = $this->makeUser('anti_bullying');
+        $memberProfile = $member->staffProfile()->create(['employment_status' => 'active']);
+
+        $student = User::forceCreate([
+            'name' => 'Murid Eskalasi',
+            'username' => 'murid-eskalasi-akun',
+            'email' => 'murid-eskalasi-akun@example.test',
+            'role' => 'student',
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+        $student->student()->create([
+            'nis' => 'NIS-ESKALASI-AKUN',
+            'gender' => 'P',
+            'program' => 'bilingual',
+            'enrollment_status' => 'active',
+        ]);
+
+        $complaint = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => null,
+            'reference_number' => 'NWR-TEAM-ACTIVE-001',
+            'category' => 'lainnya',
+            'title' => 'Kasus eskalasi tim',
+            'description' => 'Kasus eskalasi yang masih ditangani tim.',
+            'status' => 'escalated',
+            'assigned_at' => now(),
+            'escalated_at' => now(),
+        ]);
+
+        $assignment = FormalComplaintTeamAssignment::create([
+            'formal_complaint_id' => $complaint->id,
+            'staff_profile_id' => $memberProfile->id,
+            'assigned_by_user_id' => $admin->id,
+            'assigned_at' => now(),
+            'status' => 'in_progress',
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.staff-accounts.index'))
+            ->patch(route('admin.staff-accounts.status', $member))
+            ->assertStatus(422)
+            ->assertSee('masih memiliki penanganan aktif');
+
+        $this->assertSame('approved', $member->fresh()->status);
+        $this->assertNull($assignment->fresh()->ended_at);
+        $this->assertDatabaseMissing('audit_logs', [
+            'event' => 'staff_account.status_changed',
+            'subject_id' => $member->id,
         ]);
     }
 
