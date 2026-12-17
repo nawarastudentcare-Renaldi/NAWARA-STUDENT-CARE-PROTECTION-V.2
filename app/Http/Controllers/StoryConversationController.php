@@ -195,6 +195,9 @@ class StoryConversationController extends Controller
         ]);
 
         $student = DB::transaction(function () use ($request, $conversation, $data) {
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->role === 'admin' && $actor->status === 'approved', 403);
+
             $locked = StoryConversation::query()->lockForUpdate()->findOrFail($conversation->id);
             abort_unless($locked->is_anonymous, 422, 'Cerita ini tidak menggunakan mode anonim.');
 
