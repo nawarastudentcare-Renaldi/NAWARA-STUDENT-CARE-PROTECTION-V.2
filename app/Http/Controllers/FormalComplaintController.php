@@ -23,7 +23,13 @@ class FormalComplaintController extends Controller
 {
     public function studentIndex(Request $request): View
     {
-        $student = $request->user()->student;
+        $actor = $request->user();
+        abort_unless(
+            $actor->role === UserRole::Student->value && $actor->status === 'approved',
+            403
+        );
+
+        $student = $actor->student;
         abort_unless($student && $student->enrollment_status === 'active', 403);
 
         return view('student.complaints.index', [
