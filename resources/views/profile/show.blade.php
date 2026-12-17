@@ -8,7 +8,7 @@
 <style>
 :root{--navy:#102855;--navy2:#193b72;--gold:#D9B64F;--ivory:#F8F7F1;--ink:#263247;--muted:#697386;--line:#e6e9ef}
 *{box-sizing:border-box}body{margin:0;background:var(--ivory);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
-header{background:var(--navy);color:#fff;padding:19px max(20px,calc((100% - 1050px)/2));border-bottom:4px solid var(--gold);display:flex;align-items:center;justify-content:space-between;gap:16px}
+header{background:var(--navy);color:#fff;padding:19px max(20px,calc((100% - 1050px)/2));border-bottom:4px solid var(--gold);display:flex;align-items:center;justify-content:space-between;gap:16px}.head-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.head-actions a{color:#f3dfa0;border:1px solid #ffffff45;border-radius:7px;padding:9px 11px;font-size:11px;font-weight:700;text-decoration:none}.head-actions a:hover{background:#ffffff14}
 .brand{font-weight:800;letter-spacing:2px;font-size:22px}.brand-sub{margin-top:4px;color:#e7dfc7;font-size:10px;letter-spacing:.7px}
 .school{text-align:right;color:#f0d77f;font-size:11px;font-weight:700}
 main{max-width:1050px;margin:30px auto;padding:0 18px}.back{display:inline-block;color:var(--navy);font-size:13px;font-weight:700;text-decoration:none;margin-bottom:17px}.back:hover{text-decoration:underline}
@@ -20,12 +20,12 @@ dt,dd{padding:13px 0;border-bottom:1px solid #edf0f3}dt{font-size:12px;color:var
 .pill{display:inline-block;background:#f3f0e4;color:var(--navy);padding:6px 11px;border-radius:20px;font-size:11px}
 .motto{margin-top:22px;padding:15px 17px;background:var(--ivory);border-left:3px solid var(--gold);color:var(--navy);font-size:12px;font-weight:700}
 footer{text-align:center;color:var(--muted);font-size:10px;line-height:1.8;margin:38px 0 20px;padding-top:17px;border-top:1px solid var(--line)}footer strong{color:var(--navy)}
-@media(max-width:600px){header{align-items:flex-start;flex-direction:column;padding:17px 18px}.school{text-align:left}main{margin:22px auto}.card{padding:21px}dl{grid-template-columns:1fr;gap:0}dt{padding-bottom:4px;border-bottom:0}dd{padding-top:0;margin-bottom:8px}}
+@media(max-width:600px){header{align-items:flex-start;flex-direction:column;padding:17px 18px}.head-actions{justify-content:flex-start}main{margin:22px auto}.card{padding:21px}dl{grid-template-columns:1fr;gap:0}dt{padding-bottom:4px;border-bottom:0}dd{padding-top:0;margin-bottom:8px}}
 </style></head>
 <body>
 <header>
-    <div><div class="brand">NAWARA</div><div class="brand-sub">STUDENT CARE &amp; PROTECTION</div></div>
-    <div class="school">SMP Islam Al Azhar 52 Bengkulu</div>
+    <div><div class="brand">NAWARA</div><div class="brand-sub">STUDENT CARE &amp; PROTECTION · SMP ISLAM AL AZHAR 52 BENGKULU</div></div>
+    <nav class="head-actions" aria-label="Navigasi akun"><a href="{{ route('dashboard') }}">Dashboard</a><a href="{{ route('notifications.index') }}">Notifikasi</a></nav>
 </header>
 <main>
 <a class="back" href="{{ route('dashboard') }}">← Kembali ke Dashboard</a>
@@ -38,7 +38,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;line-height:1.8;margi
         <dt>Nama pengguna</dt><dd>{{ $user->username }}</dd>
         <dt>Email</dt><dd>{{ $user->email ?: 'Belum diisi' }}</dd>
         <dt>Peran</dt><dd><span class="pill">{{ $roleLabel }}</span></dd>
-        <dt>Status akun</dt><dd><span class="pill">Disetujui dan aktif</span></dd>
+        <dt>Status akun</dt><dd><span class="pill">Disetujui</span></dd>
     </dl>
     <div class="motto">“Setiap Anak Berharga, Setiap Suara Bermakna.”</div>
 </section>
