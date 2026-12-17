@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\StoryConversation;
 use App\Models\StoryIdentityDisclosureRequest;
 use App\Models\StoryIdentitySetting;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -152,9 +153,12 @@ class StoryIdentityDisclosureRequestController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $identityRequest, $data) {
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->role === 'admin' && $actor->status === 'approved', 403);
+
             $setting = StoryIdentitySetting::query()->whereKey(1)->lockForUpdate()->first();
             abort_unless(
-                $setting && (int) $setting->authorized_admin_user_id === (int) $request->user()->id,
+                $setting && (int) $setting->authorized_admin_user_id === (int) $actor->id,
                 403,
                 'Hanya Admin Utama yang dapat memutuskan permohonan.'
             );
@@ -165,12 +169,12 @@ class StoryIdentityDisclosureRequestController extends Controller
             $locked->forceFill([
                 'status' => $data['decision'],
                 'review_note' => $data['review_note'],
-                'reviewed_by_user_id' => $request->user()->id,
+                'reviewed_by_user_id' => $actor->id,
                 'reviewed_at' => now(),
             ])->save();
 
             AuditLog::create([
-                'actor_user_id' => $request->user()->id,
+                'actor_user_id' => $actor->id,
                 'event' => 'story.identity_disclosure_request_decided',
                 'subject_type' => StoryIdentityDisclosureRequest::class,
                 'subject_id' => $locked->id,
