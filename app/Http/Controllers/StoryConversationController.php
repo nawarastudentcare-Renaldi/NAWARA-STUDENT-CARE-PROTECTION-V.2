@@ -232,7 +232,7 @@ class StoryConversationController extends Controller
     public function counselorIndex(Request $request): View
     {
         $profile = $request->user()->staffProfile;
-        abort_unless($request->user()->role === 'guru_bk' && $profile && $profile->employment_status === 'active', 403);
+        abort_unless($request->user()->role === 'guru_bk' && $request->user()->status === 'approved' && $profile && $profile->employment_status === 'active', 403);
 
         $conversations = StoryConversation::query()
             ->where('counselor_staff_profile_id', $profile->id)
@@ -248,6 +248,7 @@ class StoryConversationController extends Controller
         $profile = $request->user()->staffProfile;
         abort_unless(
             $request->user()->role === 'guru_bk'
+            && $request->user()->status === 'approved'
             && $profile
             && $profile->employment_status === 'active'
             && $conversation->counselor_staff_profile_id === $profile->id,
@@ -266,6 +267,7 @@ class StoryConversationController extends Controller
         $profile = $request->user()->staffProfile;
         abort_unless(
             $request->user()->role === 'guru_bk'
+            && $request->user()->status === 'approved'
             && $profile
             && $profile->employment_status === 'active'
             && $conversation->counselor_staff_profile_id === $profile->id,
@@ -276,8 +278,14 @@ class StoryConversationController extends Controller
             'closing_note' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        DB::transaction(function () use ($request, $conversation, $data) {
+        DB::transaction(function () use ($request, $conversation, $data, $profile) {
+            $actor = User::query()->with('staffProfile')->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->role === 'guru_bk' && $actor->status === 'approved'
+                && $actor->staffProfile?->employment_status === 'active'
+                && $actor->staffProfile->id === $profile->id, 403);
+
             $locked = StoryConversation::query()->lockForUpdate()->findOrFail($conversation->id);
+            abort_unless($locked->counselor_staff_profile_id === $actor->staffProfile->id, 404);
             abort_if($locked->closed_at, 409, 'Percakapan sudah ditutup.');
 
             $oldValues = [
@@ -327,6 +335,7 @@ class StoryConversationController extends Controller
         $profile = $request->user()->staffProfile;
         abort_unless(
             $request->user()->role === 'guru_bk'
+            && $request->user()->status === 'approved'
             && $profile
             && $profile->employment_status === 'active'
             && $conversation->counselor_staff_profile_id === $profile->id,
@@ -335,8 +344,13 @@ class StoryConversationController extends Controller
         $data = $request->validate(['message' => ['required', 'string', 'min:1', 'max:10000']]);
 
         DB::transaction(function () use ($request, $conversation, $profile, $data) {
+            $actor = User::query()->with('staffProfile')->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->role === 'guru_bk' && $actor->status === 'approved'
+                && $actor->staffProfile?->employment_status === 'active'
+                && $actor->staffProfile->id === $profile->id, 403);
+
             $locked = StoryConversation::query()->lockForUpdate()->findOrFail($conversation->id);
-            abort_unless($locked->counselor_staff_profile_id === $profile->id, 404);
+            abort_unless($locked->counselor_staff_profile_id === $actor->staffProfile->id, 404);
             abort_if($locked->closed_at, 403, 'Percakapan ini sudah ditutup.');
 
             $locked->messages()->forceCreate([
