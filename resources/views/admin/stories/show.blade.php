@@ -13,7 +13,20 @@ small,.muted{color:#697386}a{color:#102855}
 <header><h1>Detail Ruang Cerita</h1><p>#{{ $conversation->id }} · {{ $conversation->is_anonymous ? 'Murid Anonim' : ($conversation->student?->user?->name ?? 'Data murid tidak tersedia') }}</p></header>
 <main class="card">
 <p>Guru BK penerima: {{ $conversation->counselor?->user?->name ?? 'Petugas tidak tersedia' }}<br>Status: {{ str_replace('_',' ',$conversation->status) }}<br>Dibuat: {{ $conversation->created_at->format('d/m/Y H:i') }}</p>
-@if($conversation->is_anonymous)<p class="notice">Identitas murid tetap dirahasiakan. Pembukaan identitas hanya melalui prosedur khusus dengan alasan dan pencatatan audit.</p>@endif
+@if($conversation->is_anonymous)
+<p class="notice">Identitas murid tetap dirahasiakan. Pembukaan identitas memerlukan kode rahasia khusus, alasan pemeriksaan, dan pencatatan audit. Maksimal lima percobaan dalam 15 menit.</p>
+<form method="POST" action="{{ route('admin.stories.identity.reveal', $conversation) }}" class="notice">
+    @csrf
+    <h2>Pembukaan Identitas Anonim</h2>
+    <label for="reason">Alasan pemeriksaan (wajib)</label>
+    <textarea id="reason" name="reason" minlength="15" maxlength="1000" required>{{ old('reason') }}</textarea>
+    @error('reason')<p role="alert">{{ $message }}</p>@enderror
+    <label for="secret_code">Kode rahasia khusus</label>
+    <input id="secret_code" name="secret_code" type="password" minlength="8" maxlength="255" autocomplete="off" required>
+    @error('secret_code')<p role="alert">{{ $message }}</p>@enderror
+    <button type="submit">Verifikasi dan Buka Identitas</button>
+</form>
+@endif
 <section class="notice"><strong>Pemantauan Admin</strong><p>Admin dapat membaca isi percakapan untuk pemantauan dan memastikan tindak lanjut. Identitas murid anonim tetap tersembunyi pada halaman ini dan hanya dapat dibuka melalui prosedur khusus dengan alasan serta pencatatan audit.</p></section>
 <h2>Riwayat Percakapan</h2>
 @forelse($conversation->messages as $message)
