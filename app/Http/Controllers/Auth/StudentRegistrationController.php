@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Support\InAppNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -67,6 +68,17 @@ class StudentRegistrationController extends Controller
                 'ip_address' => $request->ip(),
                 'user_agent' => substr((string) $request->userAgent(), 0, 2000),
             ]);
+
+            User::query()
+                ->where('role', 'admin')
+                ->where('status', 'approved')
+                ->each(fn (User $admin) => InAppNotification::send(
+                    $admin,
+                    'Pendaftaran Murid Baru',
+                    'Ada pendaftaran mandiri murid yang menunggu pemeriksaan dan persetujuan.',
+                    '/admin/pendaftaran-murid',
+                    'student.self_registered'
+                ));
         });
 
         return redirect()->route('login')
