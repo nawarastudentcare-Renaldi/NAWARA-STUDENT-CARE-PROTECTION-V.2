@@ -297,7 +297,7 @@ class StoryConversationController extends Controller
             $lines[] = 'ID murid internal: ' . ($student?->id ?? '-');
             $lines[] = 'NIS: ' . ($student?->nis ?? '-');
             $lines[] = 'Nama murid: ' . ($user?->name ?? 'Data tidak tersedia');
-            $lines[] = 'Nama akun: ' . ($user?->name ?? '-');
+            $lines[] = 'Username akun: ' . ($user?->username ?? '-');
             $lines[] = 'Email akun: ' . ($user?->email ?? '-');
             $lines[] = 'Tanggal: ' . $conversation->created_at?->format('d-m-Y H:i:s') . ' | Status: ' . str_replace('_', ' ', $conversation->status);
             $lines[] = 'Guru BK penerima: ' . ($conversation->counselor?->user?->name ?? 'Petugas tidak tersedia');
