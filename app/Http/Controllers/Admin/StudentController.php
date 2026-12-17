@@ -139,7 +139,7 @@ class StudentController extends Controller
             }
 
             if ($class->capacity > SchoolClass::MAX_CAPACITY || $class->activeStudentCount() >= min((int) $class->capacity, SchoolClass::MAX_CAPACITY)) {
-                abort(422, 'Kelas sudah mencapai batas maksimum 35 murid.');
+                abort(422, 'Kelas sudah mencapai batas maksimum 40 murid.');
             }
 
             $user = new User();
@@ -234,7 +234,7 @@ class StudentController extends Controller
                 abort(422, 'Murid sudah berada di kelas tersebut.');
             }
             if ($target->capacity > SchoolClass::MAX_CAPACITY || $target->activeStudentCount() >= min((int) $target->capacity, SchoolClass::MAX_CAPACITY)) {
-                abort(422, 'Kelas tujuan sudah mencapai kapasitas maksimum 35 murid.');
+                abort(422, 'Kelas tujuan sudah mencapai kapasitas maksimum 40 murid.');
             }
 
             $oldValues = [
