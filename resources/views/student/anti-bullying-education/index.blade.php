@@ -32,11 +32,14 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:22px 12px;bor
 @if(session('success'))<div class="success" role="status">{{ session('success') }}</div>@endif
 <section class="card hero"><div class="eyebrow">DEKLARASI SAHABAT</div><h2>SAHABAT ANTI-BULLYING NAWARA</h2><p>Berani peduli, berani melindungi. Setiap dari kita punya peran untuk menghentikan perundungan dan menjaga martabat sesama.</p></section>
 <section class="card">
-<h2>Saya berkomitmen untuk:</h2>
+<h2>{{ $activeVersion?->title ?? 'Deklarasi belum tersedia' }}</h2>
+@if($activeVersion)<p class="muted">Versi {{ $activeVersion->version }}</p>@endif
 <ol class="commitments">
 @foreach($declarationItems as $item)<li>{{ $item }}</li>@endforeach
 </ol>
-@if($declaration)
+@if(!$activeVersion)
+<div class="empty">Deklarasi sedang disiapkan oleh sekolah. Silakan kembali lagi nanti.</div>
+@elseif($declaration)
 <div class="notice accepted"><strong><span aria-hidden="true">✓</span> Komitmen telah tercatat</strong><br><span class="muted">Versi deklarasi {{ $declaration->declaration_version }} · {{ $declaration->accepted_at->format('d/m/Y H:i') }}</span><p>Terima kasih telah menjadi bagian dari Sahabat Anti-Bullying NAWARA. Mari wujudkan komitmen ini dalam tindakan sehari-hari.</p></div>
 @else
 <p class="notice">Bacalah setiap poin dengan saksama. Deklarasi ini merupakan komitmen pribadi, bukan perlombaan atau penilaian. Tidak ada peringkat bagi murid yang telah menyatakan komitmen.</p>
