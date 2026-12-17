@@ -851,4 +851,28 @@ class AntiBullyingEducationTest extends TestCase
             ->assertDontSee('VII-A');
     }
 
+    public function test_declaration_results_pagination_preserves_selected_version_filter(): void
+    {
+        $admin = $this->user('admin', 'admin-rekap-paginasi-versi');
+        $version = AntiBullyingDeclarationVersion::where('version', '2026.1')->firstOrFail();
+
+        for ($index = 1; $index <= 26; $index++) {
+            $student = $this->user('student', 'murid-rekap-paginasi-'.$index);
+
+            AntiBullyingDeclaration::create([
+                'user_id' => $student->id,
+                'declaration_version' => $version->version,
+                'declaration_text' => 'Saya berkomitmen menjaga lingkungan sekolah aman.',
+                'class_name' => 'VII-A',
+                'accepted_at' => now()->subMinutes($index),
+            ]);
+        }
+
+        $this->actingAs($admin)
+            ->get(route('admin.anti-bullying-education.declaration-results', ['version' => '2026.1']))
+            ->assertOk()
+            ->assertSee('version=2026.1&amp;page=2', false)
+            ->assertSee('26');
+    }
+
 }
