@@ -251,6 +251,34 @@ class StudentDisciplineTest extends TestCase
         $this->actingAs($inactiveStudent)
             ->get(route('student.suspension-tasks.index'))
             ->assertForbidden();
+
+        $counselor = $this->counselor('bk-status-tugas');
+        foreach ([$pendingStudent, $inactiveStudent] as $index => $account) {
+            $suspension = StudentSuspension::create([
+                'student_id' => $account->student->id,
+                'created_by_user_id' => $counselor->id,
+                'starts_on' => now()->toDateString(),
+                'ends_on' => now()->addDay()->toDateString(),
+                'internal_reason' => 'Alasan internal untuk menguji status akun saat pengiriman tugas.',
+                'status' => 'active',
+            ]);
+            $task = $suspension->tasks()->create([
+                'created_by_user_id' => $counselor->id,
+                'title' => 'Tugas akun tidak aktif '.$index,
+                'instructions' => 'Tugas uji akses akun tidak aktif.',
+                'status' => 'assigned',
+            ]);
+
+            $this->actingAs($account)->post(route('student.suspension-tasks.submit', $task), [
+                'student_response' => 'Percobaan mengirim jawaban dari akun yang tidak memenuhi syarat.',
+            ])->assertForbidden();
+
+            $this->assertDatabaseHas('suspension_tasks', [
+                'id' => $task->id,
+                'status' => 'assigned',
+                'student_response' => null,
+            ]);
+        }
     }
 
     public function test_student_cannot_view_or_submit_tasks_after_suspension_is_cancelled(): void
