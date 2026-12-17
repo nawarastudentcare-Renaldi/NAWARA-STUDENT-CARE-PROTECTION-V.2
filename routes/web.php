@@ -121,6 +121,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::patch('/admin/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorUpdate'])->whereNumber('complaint')->name('admin.complaints.update');
         Route::post('/admin/pengaduan/{complaint}/eskalasi', [FormalComplaintController::class, 'counselorEscalate'])->whereNumber('complaint')->name('admin.complaints.escalate');
         Route::get('/admin/ruang-cerita/anonim', [StoryConversationController::class, 'adminAnonymousIndex'])->name('admin.stories.anonymous.index');
+        Route::get('/admin/ruang-cerita/anonim/unduh', [StoryConversationController::class, 'downloadAnonymousData'])->name('admin.stories.anonymous.download');
         Route::get('/admin/ruang-cerita/{conversation}/permohonan-identitas', [StoryIdentityDisclosureRequestController::class, 'create'])->whereNumber('conversation')->name('admin.stories.identity-requests.create');
         Route::post('/admin/ruang-cerita/{conversation}/permohonan-identitas', [StoryIdentityDisclosureRequestController::class, 'store'])->whereNumber('conversation')->name('admin.stories.identity-requests.store');
         Route::get('/admin/ruang-cerita/{conversation}', [StoryConversationController::class, 'adminShow'])->whereNumber('conversation')->name('admin.stories.show');
