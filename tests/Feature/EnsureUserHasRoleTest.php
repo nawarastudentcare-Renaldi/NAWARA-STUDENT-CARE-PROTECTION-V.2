@@ -7,6 +7,8 @@ use Tests\TestCase;
 
 class EnsureUserHasRoleTest extends TestCase
 {
+    use RefreshDatabase;
+
     private array $dashboards = [
         'admin' => '/admin/dashboard',
         'guru_bk' => '/guru-bk/dashboard',
@@ -70,4 +72,39 @@ class EnsureUserHasRoleTest extends TestCase
                 ->assertRedirect('/login');
         }
     }
+
+    public function test_admin_only_audit_log_endpoint_rejects_every_other_role(): void
+    {
+        foreach (['guru_bk', 'student', 'principal', 'anti_bullying'] as $role) {
+            $user = User::forceCreate([
+                'name' => 'Pengguna ' . $role,
+                'username' => 'access-' . $role,
+                'email' => $role . '@example.test',
+                'role' => $role,
+                'status' => 'approved',
+                'password' => 'Password12345',
+                'must_change_password' => false,
+            ]);
+
+            $this->actingAs($user)
+                ->get('/admin/audit-logs')
+                ->assertForbidden();
+        }
+
+        $admin = User::forceCreate([
+            'name' => 'Admin NAWARA',
+            'username' => 'access-admin',
+            'email' => 'admin-access@example.test',
+            'role' => 'admin',
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/admin/audit-logs')
+            ->assertOk();
+    }
+
+
 }
