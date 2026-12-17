@@ -523,8 +523,10 @@ class FormalComplaintTest extends TestCase
         ]);
         $this->assertDatabaseHas('audit_logs', [
             'event' => 'complaint.retention_deleted',
-            'subject_type' => FormalComplaint::class,
-            'subject_id' => $expiredCase->id,
+            'subject_type' => null,
+            'subject_id' => null,
+            'old_values' => json_encode(['retention_policy' => 'six_months']),
+            'new_values' => json_encode(['case_content_deleted' => true, 'private_evidence_deleted_after_commit' => true]),
         ]);
     }
 
