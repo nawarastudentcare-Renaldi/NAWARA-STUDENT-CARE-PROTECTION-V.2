@@ -4,9 +4,26 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 
 class AntiBullyingDeclarationVersion extends Model
 {
+    protected static function booted(): void
+    {
+        static::updating(function (self $version): void {
+            if ($version->getOriginal('status') !== 'draft'
+                && $version->isDirty(['version', 'title', 'items', 'created_by_user_id'])) {
+                throw new LogicException('Isi deklarasi yang telah diterbitkan tidak dapat diubah.');
+            }
+        });
+
+        static::deleting(function (self $version): void {
+            if ($version->status !== 'draft') {
+                throw new LogicException('Versi deklarasi yang telah diterbitkan tidak dapat dihapus.');
+            }
+        });
+    }
+
     protected $fillable = [
         'version',
         'title',
