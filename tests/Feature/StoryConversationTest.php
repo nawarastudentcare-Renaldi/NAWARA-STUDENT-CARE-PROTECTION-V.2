@@ -210,6 +210,16 @@ class StoryConversationTest extends TestCase
             'actor_user_id' => $counselor->id,
             'subject_id' => $conversation->id,
         ]);
+        $closureAudit = AuditLog::query()
+            ->where('event', 'story.closed')
+            ->where('subject_id', $conversation->id)
+            ->firstOrFail();
+        $this->assertSame(true, $closureAudit->new_values['closing_note_recorded']);
+        $this->assertArrayNotHasKey('closing_note', $closureAudit->new_values);
+        $this->assertStringNotContainsString(
+            'Percakapan selesai dan murid telah mendapat arahan.',
+            json_encode($closureAudit->getAttributes())
+        );
 
         $this->actingAs($student)->post(route('student.stories.reply', $conversation), [
             'message' => 'Saya ingin mengirim pesan lagi.',
