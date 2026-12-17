@@ -1138,4 +1138,31 @@ class StoryConversationTest extends TestCase
     }
 
 
+    public function test_anonymous_pdf_export_is_rate_limited_to_five_requests_per_minute(): void
+    {
+        $adminUtama = $this->user('admin', 'admin-export-rate-limit');
+        StoryIdentitySetting::query()->forceCreate([
+            'id' => 1,
+            'code_hash' => Hash::make('KodeRateLimit-UjiAman-2026'),
+            'authorized_admin_user_id' => $adminUtama->id,
+            'changed_by_user_id' => $adminUtama->id,
+        ]);
+
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            $this->actingAs($adminUtama)
+                ->get(route('admin.stories.anonymous.download'))
+                ->assertOk();
+        }
+
+        $this->actingAs($adminUtama)
+            ->get(route('admin.stories.anonymous.download'))
+            ->assertStatus(429);
+
+        $this->assertSame(5, AuditLog::query()
+            ->where('actor_user_id', $adminUtama->id)
+            ->where('event', 'story.anonymous_data_exported')
+            ->count());
+    }
+
+
 }
