@@ -15,7 +15,29 @@ small,.muted{color:#697386}a{color:#102855}
 <p>Guru BK penerima: {{ $conversation->counselor?->user?->name ?? 'Petugas tidak tersedia' }}<br>Status: {{ str_replace('_',' ',$conversation->status) }}<br>Dibuat: {{ $conversation->created_at->format('d/m/Y H:i') }}</p>
 @if($conversation->is_anonymous)
 @if($isDesignatedAdmin)
-<p class="notice">Anda adalah Admin Utama. Permohonan resmi dari Admin sekolah akan ditinjau sebelum identitas dapat dibuka. Pembukaan tetap memerlukan kode rahasia dan dicatat dalam audit.</p>
+<p class="notice">Anda adalah Admin Utama. Identitas hanya dapat dibuka berdasarkan permohonan resmi yang sudah Anda setujui.</p>
+@if($approvedDisclosureRequests->isNotEmpty())
+<form method="POST" action="{{ route('admin.stories.identity.reveal', $conversation) }}" class="notice">
+    @csrf
+    <h2>Pembukaan Identitas Berdasarkan Persetujuan</h2>
+    <label for="disclosure_request_id">Permohonan yang disetujui</label>
+    <select id="disclosure_request_id" name="disclosure_request_id" required>
+        <option value="">Pilih permohonan</option>
+        @foreach($approvedDisclosureRequests as $approvedRequest)
+        <option value="{{ $approvedRequest->id }}">Permohonan #{{ $approvedRequest->id }} · {{ $approvedRequest->reviewed_at?->format('d/m/Y H:i') }}</option>
+        @endforeach
+    </select>
+    <label for="reason">Alasan akses oleh Admin Utama (wajib)</label>
+    <textarea id="reason" name="reason" minlength="15" maxlength="1000" required>{{ old('reason') }}</textarea>
+    @error('reason')<p role="alert">{{ $message }}</p>@enderror
+    <label for="secret_code">Kode rahasia khusus</label>
+    <input id="secret_code" name="secret_code" type="password" minlength="8" maxlength="255" autocomplete="off" required>
+    @error('secret_code')<p role="alert">{{ $message }}</p>@enderror
+    <button type="submit">Verifikasi dan Buka Identitas</button>
+</form>
+@else
+<p class="notice">Belum ada permohonan yang disetujui untuk percakapan ini. Pembukaan identitas tidak tersedia.</p>
+@endif
 @else
 <p class="notice">Identitas murid tetap dirahasiakan. Jika terdapat kebutuhan resmi, ajukan permohonan kepada Admin Utama dengan alasan dan dokumen resmi sekolah yang ditandatangani Kepala Sekolah.</p>
 <a href="{{ route('admin.stories.identity-requests.create', $conversation) }}">Ajukan Permohonan Pembukaan Identitas</a>
