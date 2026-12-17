@@ -52,6 +52,7 @@ class AntiBullyingEducationController extends Controller
     {
         $this->authorizeEditor($request);
         $data = $this->validated($request);
+        unset($data['image']); // Berkas diproses terpisah, bukan atribut model.
         $imagePath = $request->file('image')?->store('anti-bullying-lessons', 'public');
 
         try {
@@ -83,6 +84,7 @@ class AntiBullyingEducationController extends Controller
     {
         $this->authorizeEditor($request);
         $data = $this->validated($request);
+        unset($data['image']); // Berkas diproses terpisah, bukan atribut model.
         $newImagePath = $request->file('image')?->store('anti-bullying-lessons', 'public');
         $oldImagePath = null;
 
