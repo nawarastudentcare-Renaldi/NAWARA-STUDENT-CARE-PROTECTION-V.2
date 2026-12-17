@@ -261,4 +261,32 @@ class ReportsAndNotificationsTest extends TestCase
     }
 
 
+
+    public function test_audit_log_is_restricted_to_approved_admin_accounts(): void
+    {
+        $admin = $this->account('admin', 'admin-audit-access');
+
+        $this->actingAs($admin)
+            ->get(route('admin.audit-logs.index'))
+            ->assertOk()
+            ->assertSee('Riwayat Audit NAWARA');
+
+        foreach ([
+            $this->account('guru_bk', 'bk-audit-denied'),
+            $this->account('student', 'student-audit-denied'),
+            $this->account('principal', 'principal-audit-denied'),
+            $this->account('anti_bullying', 'team-audit-denied'),
+        ] as $user) {
+            $this->actingAs($user)
+                ->get(route('admin.audit-logs.index'))
+                ->assertForbidden();
+        }
+
+        $admin->forceFill(['status' => 'inactive'])->save();
+
+        $this->actingAs($admin)
+            ->get(route('admin.audit-logs.index'))
+            ->assertForbidden();
+    }
+
 }
