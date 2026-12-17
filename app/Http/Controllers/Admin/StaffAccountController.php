@@ -180,7 +180,8 @@ class StaffAccountController extends Controller
                 ],
                 'ip_address' => $request->ip(),
                 'user_agent' => substr((string) $request->userAgent(), 0, 1000),
-            ]);;
+            ]);
+        });
 
         return redirect()->route('admin.staff-accounts.index')
             ->with('success', 'Data petugas berhasil diperbarui.');
