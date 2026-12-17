@@ -21,7 +21,7 @@ textarea{resize:vertical;min-height:145px;line-height:1.6}input:focus,select:foc
 .hint{margin-top:6px;color:var(--muted);font-size:11px;line-height:1.6}
 button{border:0;border-radius:8px;background:var(--navy);color:#fff;padding:12px 18px;font-size:12px;font-weight:800;cursor:pointer}button:hover{background:var(--navy2)}
 .alert{margin:0 0 15px;padding:12px 14px;border-radius:8px;font-size:12px;line-height:1.6}.success{background:#edf8f0;border:1px solid #cce8d2;color:#21623a}.errors{background:#fff1f0;border:1px solid #f5c2c0;color:#a32119}
-.item{padding:15px 0;border-bottom:1px solid #edf0f3}.item:last-child{border-bottom:0}.ref{font-size:10px;color:#987b28;font-weight:800;letter-spacing:.7px}.item h3{margin:6px 0;color:var(--navy);font-size:14px}.status{display:inline-block;margin:2px 0 8px;padding:5px 9px;border-radius:20px;background:#f3f0e4;color:var(--navy);font-size:10px;font-weight:700}.summary{margin:0;color:var(--muted);font-size:12px;line-height:1.6}.empty{padding:18px 0;color:var(--muted);font-size:12px}
+.item{padding:17px 0;border-bottom:1px solid #edf0f3}.item:last-child{border-bottom:0}.ref{font-size:10px;color:#987b28;font-weight:800;letter-spacing:.7px}.item h3{margin:6px 0;color:var(--navy);font-size:14px}.meta{margin:0 0 9px;color:var(--muted);font-size:10px;line-height:1.6}.status{display:inline-block;margin:2px 0 9px;padding:5px 9px;border-radius:20px;background:#f3f0e4;color:var(--navy);font-size:10px;font-weight:700}.result{margin-top:9px;padding:12px;border:1px solid #e9dfbd;border-radius:8px;background:#fffdf6}.result strong{display:block;margin-bottom:5px;color:var(--navy);font-size:11px}.summary{margin:0;color:#4d5360;font-size:12px;line-height:1.7;white-space:pre-line}.pending-summary{margin:0;color:var(--muted);font-size:11px;line-height:1.6}.empty{padding:18px 0;color:var(--muted);font-size:12px}
 footer{text-align:center;margin:30px 0 18px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:10px;line-height:1.8}footer strong{color:var(--navy)}
 @media(max-width:760px){header{align-items:flex-start;flex-direction:column;padding:16px 18px}.grid{grid-template-columns:1fr}main{margin:22px auto}.card{padding:18px}h1{font-size:23px}}
 </style>
@@ -62,11 +62,31 @@ footer{text-align:center;margin:30px 0 18px;padding-top:16px;border-top:1px soli
 <section class="card">
 <h2>Riwayat Pengaduan Saya</h2>
 @forelse($complaints as $c)
+@php
+    $statusLabels = [
+        'submitted' => 'Diterima',
+        'in_review' => 'Sedang Ditangani',
+        'waiting_student' => 'Menunggu Informasi Murid',
+        'escalated' => 'Dalam Penanganan Lanjutan',
+        'resolved' => 'Selesai',
+    ];
+@endphp
 <article class="item">
 <div class="ref">{{ $c->reference_number }}</div>
 <h3>{{ $c->title }}</h3>
-<span class="status">{{ str($c->status)->replace('_',' ')->title() }}</span>
-<p class="summary">{{ $c->public_summary ?: 'Belum ada ringkasan tindak lanjut.' }}</p>
+<p class="meta">Dikirim {{ $c->created_at?->translatedFormat('d F Y, H:i') ?? '—' }}</p>
+<span class="status">{{ $statusLabels[$c->status] ?? 'Dalam Proses' }}</span>
+@if($c->public_summary)
+<div class="result">
+<strong>Ringkasan tindak lanjut dari petugas</strong>
+<p class="summary">{{ $c->public_summary }}</p>
+@if($c->status === 'resolved' && $c->resolved_at)
+<p class="meta" style="margin:8px 0 0">Diselesaikan {{ $c->resolved_at->translatedFormat('d F Y, H:i') }}</p>
+@endif
+</div>
+@else
+<p class="pending-summary">Ringkasan tindak lanjut akan ditampilkan di sini setelah petugas memberikan pembaruan.</p>
+@endif
 </article>
 @empty
 <div class="empty">Belum ada pengaduan formal. Jika membutuhkan bantuan, Anda dapat mengirimkan pengaduan melalui formulir ini.</div>
