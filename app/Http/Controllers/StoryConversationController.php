@@ -211,6 +211,65 @@ class StoryConversationController extends Controller
         return view('admin.stories.anonymous-index', compact('conversations', 'isDesignatedAdmin'));
     }
 
+    public function downloadAnonymousData(Request $request): \\Symfony\\Component\\HttpFoundation\\StreamedResponse
+    {
+        $actor = $request->user();
+        abort_unless($actor && $actor->role === 'admin' && $actor->status === 'approved', 403);
+
+        $setting = StoryIdentitySetting::query()->whereKey(1)->first();
+        abort_unless($setting && (int) $setting->authorized_admin_user_id === (int) $actor->id, 403,
+            'Hanya Admin Utama yang dapat mengunduh data Ruang Cerita anonim.');
+
+        $conversations = StoryConversation::query()
+            ->where('is_anonymous', true)
+            ->with(['counselor.user', 'messages' => fn ($query) => $query->orderBy('created_at')->orderBy('id')])
+            ->orderBy('created_at')
+            ->get();
+
+        AuditLog::create([
+            'actor_user_id' => $actor->id,
+            'event' => 'story.anonymous_data_exported',
+            'subject_type' => StoryConversation::class,
+            'subject_id' => null,
+            'old_values' => [],
+            'new_values' => ['conversation_count' => $conversations->count(), 'message_count' => $conversations->sum(fn ($item) => $item->messages->count()), 'format' => 'csv'],
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            'created_at' => now(),
+        ]);
+
+        return response()->streamDownload(function () use ($conversations) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\\xEF\\xBB\\xBF");
+            fputcsv($out, ['NAWARA — Ekspor Data Ruang Cerita Anonim'], ';');
+            fputcsv($out, ['Catatan privasi', 'Identitas murid dan ID akun tidak disertakan. Isi pesan dapat memuat informasi pengenal diri; Admin Utama wajib meninjau dan menyamarkan informasi sensitif sebelum membagikan berkas. Bukti/media tidak disertakan.'], ';');
+            fputcsv($out, ['ID percakapan', 'Tanggal percakapan', 'Status', 'Guru BK penerima', 'Waktu pesan', 'Pengirim', 'Isi pesan'], ';');
+
+            foreach ($conversations as $conversation) {
+                if ($conversation->messages->isEmpty()) {
+                    fputcsv($out, [$conversation->id, $conversation->created_at?->format('d-m-Y H:i:s'), str_replace('_', ' ', $conversation->status), $conversation->counselor?->user?->name ?? 'Petugas tidak tersedia', '', '', ''], ';');
+                    continue;
+                }
+
+                foreach ($conversation->messages as $message) {
+                    $senderLabel = (int) $message->sender_user_id === (int) $conversation->student?->user_id
+                        ? 'Murid (Anonim)'
+                        : (($conversation->counselor?->user?->id === $message->sender_user_id) ? 'Guru BK' : 'Petugas NAWARA');
+                    fputcsv($out, [
+                        $conversation->id,
+                        $conversation->created_at?->format('d-m-Y H:i:s'),
+                        str_replace('_', ' ', $conversation->status),
+                        $conversation->counselor?->user?->name ?? 'Petugas tidak tersedia',
+                        $message->created_at?->format('d-m-Y H:i:s'),
+                        $senderLabel,
+                        $message->message,
+                    ], ';');
+                }
+            }
+            fclose($out);
+        }, 'nawara-ruang-cerita-anonim-' . now()->format('Ymd-His') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
     public function adminShow(Request $request, StoryConversation $conversation): View
     {
         abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
