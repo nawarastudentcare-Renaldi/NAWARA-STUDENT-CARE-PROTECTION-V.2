@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\FormalComplaint;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -197,6 +198,23 @@ class StaffAccountController extends Controller
 
             $oldStatus = $lockedUser->status;
             $newStatus = $oldStatus === 'approved' ? 'inactive' : 'approved';
+
+            // Do not deactivate a counselor while active formal complaints
+            // remain assigned to them. Cases must first be resolved or
+            // escalated through the approved workflow; Admin does not reassign.
+            if ($newStatus === 'inactive' && $lockedUser->role === UserRole::GuruBK->value) {
+                $hasOpenComplaints = FormalComplaint::query()
+                    ->where('assigned_to_user_id', $lockedUser->id)
+                    ->whereIn('status', ['submitted', 'in_review', 'waiting_student'])
+                    ->exists();
+
+                abort_unless(
+                    ! $hasOpenComplaints,
+                    422,
+                    'Akun Guru BK belum dapat dinonaktifkan karena masih memiliki pengaduan aktif. Selesaikan atau eskalasikan seluruh kasus melalui alur resmi terlebih dahulu.'
+                );
+            }
+
             $lockedUser->forceFill(['status' => $newStatus])->save();
 
             // Revoke existing sessions immediately when an account is deactivated.
