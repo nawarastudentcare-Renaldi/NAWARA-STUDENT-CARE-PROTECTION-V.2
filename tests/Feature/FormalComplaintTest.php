@@ -690,4 +690,39 @@ class FormalComplaintTest extends TestCase
             'staff_profile_ids' => [$teamMember->staffProfile->id],
         ])->assertForbidden();
     }
+
+    public function test_principal_case_inbox_contains_only_escalated_complaints(): void
+    {
+        $student = $this->student('student-principal-inbox-filter');
+        $counselor = $this->staff('guru_bk', 'bk-principal-inbox-filter');
+        $principal = $this->user('principal', 'principal-inbox-filter');
+
+        foreach ([
+            ['NWR-PRINCIPAL-ESCALATED', 'escalated'],
+            ['NWR-PRINCIPAL-SUBMITTED', 'submitted'],
+            ['NWR-PRINCIPAL-IN-REVIEW', 'in_review'],
+            ['NWR-PRINCIPAL-RESOLVED', 'resolved'],
+        ] as [$reference, $status]) {
+            FormalComplaint::create([
+                'student_id' => $student->student->id,
+                'assigned_to_user_id' => $counselor->id,
+                'reference_number' => $reference,
+                'category' => 'lainnya',
+                'title' => 'Pengujian batas akses Kepala Sekolah '.$status,
+                'description' => 'Kepala Sekolah hanya boleh melihat kasus yang sudah dieskalasikan.',
+                'status' => $status,
+                'assigned_at' => now(),
+                'escalated_at' => $status === 'escalated' ? now() : null,
+            ]);
+        }
+
+        $this->actingAs($principal)
+            ->get(route('principal.complaints.index'))
+            ->assertOk()
+            ->assertSee('NWR-PRINCIPAL-ESCALATED')
+            ->assertDontSee('NWR-PRINCIPAL-SUBMITTED')
+            ->assertDontSee('NWR-PRINCIPAL-IN-REVIEW')
+            ->assertDontSee('NWR-PRINCIPAL-RESOLVED');
+    }
+
 }
