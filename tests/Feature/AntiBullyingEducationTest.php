@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AntiBullyingLesson;
 use App\Models\AntiBullyingDeclaration;
+use App\Models\AntiBullyingDeclarationVersion;
 use App\Models\AcademicYear;
 use App\Models\SchoolClass;
 use App\Models\User;
