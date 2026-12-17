@@ -14,7 +14,13 @@ small,.muted{color:#697386}a{color:#102855}
 <main class="card">
 <p>Guru BK penerima: {{ $conversation->counselor?->user?->name ?? 'Petugas tidak tersedia' }}<br>Status: {{ str_replace('_',' ',$conversation->status) }}<br>Dibuat: {{ $conversation->created_at->format('d/m/Y H:i') }}</p>
 @if($conversation->is_anonymous)<p class="notice">Identitas murid tetap dirahasiakan. Pembukaan identitas hanya melalui prosedur khusus dengan alasan dan pencatatan audit.</p>@endif
-<section class="notice"><strong>Pemantauan terbatas</strong><p>Admin dapat memantau identitas yang memang terlihat, petugas penerima, status, dan waktu percakapan. Isi pesan hanya dapat dibaca oleh murid pemilik dan Guru BK yang ditugaskan. Untuk cerita anonim, identitas tetap tersembunyi dan hanya dapat dibuka melalui prosedur khusus yang tercatat.</p></section>
+<section class="notice"><strong>Pemantauan Admin</strong><p>Admin dapat membaca isi percakapan untuk pemantauan dan memastikan tindak lanjut. Identitas murid anonim tetap tersembunyi pada halaman ini dan hanya dapat dibuka melalui prosedur khusus dengan alasan serta pencatatan audit.</p></section>
+<h2>Riwayat Percakapan</h2>
+@forelse($conversation->messages as $message)
+<div class="message"><strong>{{ $message->sender?->name ?? 'Pengguna' }}</strong><p>{{ $message->message }}</p><small>{{ $message->created_at->format('d/m/Y H:i') }}</small></div>
+@empty
+<p class="muted">Belum ada pesan.</p>
+@endforelse
 <p class="muted">Halaman ini bersifat pemantauan Admin. Balasan dan penutupan tetap dilakukan Guru BK yang ditugaskan.</p>
 <p><a href="{{ route('admin.stories.anonymous.index') }}">← Kembali ke daftar Ruang Cerita</a></p>
 </main></body></html>
