@@ -9,8 +9,39 @@ class NawaraPdfReport
         $wrapped = [];
         foreach ($lines as $line) {
             $line = trim((string) $line);
-            foreach (explode("\n", wordwrap($line, 92, "\n", true)) as $part) {
-                $wrapped[] = $part;
+            // Split on Unicode characters so long messages cannot be cut in the
+            // middle of a multibyte UTF-8 sequence before PDF encoding.
+            $words = preg_split('/(\\s+)/u', $line, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: [$line];
+            $current = '';
+            foreach ($words as $word) {
+                preg_match_all('/./us', $word, $characters);
+                $wordLength = count($characters[0]);
+                preg_match_all('/./us', $current, $currentCharacters);
+                $currentLength = count($currentCharacters[0]);
+                if ($current !== '' && $currentLength + $wordLength > 92) {
+                    $wrapped[] = $current;
+                    $current = '';
+                }
+                if ($wordLength > 92) {
+                    $parts = array_chunk($characters[0], 92);
+                    foreach ($parts as $partIndex => $part) {
+                        $piece = implode('', $part);
+                        if ($partIndex < count($parts) - 1) {
+                            if ($current !== '') {
+                                $wrapped[] = $current;
+                                $current = '';
+                            }
+                            $wrapped[] = $piece;
+                        } else {
+                            $current .= $piece;
+                        }
+                    }
+                } else {
+                    $current .= $word;
+                }
+            }
+            if ($current !== '' || $line === '') {
+                $wrapped[] = $current;
             }
         }
 
