@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\FormalComplaint;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -166,6 +167,55 @@ class AdminStaffAccountTest extends TestCase
             'sessions_revoked' => true,
         ], $audit->new_values);
     }
+
+
+    public function test_admin_cannot_deactivate_counselor_with_open_formal_complaints(): void
+    {
+        $admin = $this->makeUser('admin');
+        $counselor = $this->makeUser('guru_bk');
+        $counselor->staffProfile()->create(['employment_status' => 'active']);
+
+        $student = User::forceCreate([
+            'name' => 'Murid Pengadu',
+            'username' => 'murid-pengadu-akun',
+            'email' => 'murid-pengadu-akun@example.test',
+            'role' => 'student',
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+        $student->student()->create([
+            'nis' => 'NIS-PENGADU-AKUN',
+            'gender' => 'P',
+            'program' => 'bilingual',
+            'enrollment_status' => 'active',
+        ]);
+
+        $complaint = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $counselor->id,
+            'reference_number' => 'NWR-ACCOUNT-OPEN-001',
+            'category' => 'lainnya',
+            'title' => 'Pengaduan yang masih aktif',
+            'description' => 'Kasus ini masih membutuhkan tindak lanjut petugas.',
+            'status' => 'submitted',
+            'assigned_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.staff-accounts.index'))
+            ->patch(route('admin.staff-accounts.status', $counselor))
+            ->assertStatus(422)
+            ->assertSee('masih memiliki pengaduan aktif');
+
+        $this->assertSame('approved', $counselor->fresh()->status);
+        $this->assertSame($counselor->id, $complaint->fresh()->assigned_to_user_id);
+        $this->assertDatabaseMissing('audit_logs', [
+            'event' => 'staff_account.status_changed',
+            'subject_id' => $counselor->id,
+        ]);
+    }
+
 
     public function test_staff_account_endpoints_cannot_modify_admin_or_student_accounts(): void
     {
