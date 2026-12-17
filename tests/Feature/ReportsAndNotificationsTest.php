@@ -289,8 +289,8 @@ class ReportsAndNotificationsTest extends TestCase
             ->assertSee('Guru Bimbingan dan Konseling I')
             ->assertSee('Guru Bimbingan dan Konseling II')
             ->assertSee('Kepala Sekolah')
-            ->assertSee('System Developer: M. Renaldi A.S.')
-            ->assertSee('Hak cipta dilindungi.')
+            ->assertSee('All Rights Reserved.')
+            ->assertSee('Developed by M. Renaldi A.S.')
             ->assertSee('VERIFIKASI DOKUMEN')
             ->assertSee('qrcode.min.js');
 
