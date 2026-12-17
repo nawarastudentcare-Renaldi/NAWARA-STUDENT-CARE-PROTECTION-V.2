@@ -148,6 +148,33 @@ class PersonnelManagementTest extends TestCase
         $this->assertSame(1, StaffAssignment::count());
     }
 
+    public function test_staff_status_cannot_be_changed_while_active_assignments_remain_open(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-status-open-assignment');
+        $staff = $this->makeUser('guru_bk', 'bk-status-open-assignment');
+        $profile = $staff->staffProfile()->create(['employment_status' => 'active']);
+        $position = StaffPosition::create([
+            'name' => 'Petugas Aktif',
+            'code' => 'petugas_aktif_status',
+            'is_active' => true,
+        ]);
+        $assignment = StaffAssignment::create([
+            'staff_profile_id' => $profile->id,
+            'staff_position_id' => $position->id,
+            'assigned_by_user_id' => $admin->id,
+            'start_date' => '2026-01-01',
+        ]);
+
+        $this->actingAs($admin)->patch(route('admin.personnel.profile.update', $staff), [
+            'employment_status' => 'leave',
+        ])->assertStatus(422)
+            ->assertSessionHasErrors();
+
+        $this->assertSame('active', $profile->fresh()->employment_status);
+        $this->assertNull($assignment->fresh()->end_date);
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
     public function test_ending_assignment_preserves_history_and_writes_audit(): void
     {
         $admin = $this->makeUser('admin', 'admin-end');
