@@ -252,6 +252,12 @@ class StoryConversationController extends Controller
     {
         abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
         abort_unless($conversation->is_anonymous, 422, 'Cerita ini tidak menggunakan mode anonim.');
+        $designatedAdminId = StoryIdentitySetting::query()->whereKey(1)->value('authorized_admin_user_id');
+        abort_if(
+            $designatedAdminId !== null && (int) $designatedAdminId !== (int) $request->user()->id,
+            403,
+            'Hanya Admin Utama yang dapat membuka identitas anonim.'
+        );
 
         $data = $request->validate([
             'reason' => ['required', 'string', 'min:15', 'max:1000'],
