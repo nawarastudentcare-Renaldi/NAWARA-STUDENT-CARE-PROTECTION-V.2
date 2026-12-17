@@ -25,7 +25,7 @@
         ['title' => 'Pengaduan yang Ditugaskan', 'description' => 'Menangani pengaduan hanya jika Admin menjadi petugas pengganti yang ditugaskan sistem.', 'url' => route('admin.complaints.index')],
         ['title' => 'Pemantauan Konsultasi', 'description' => 'Melihat permohonan konsultasi; keputusan menerima atau menolak tetap milik Guru BK.', 'url' => route('admin.consultations.index')],
         ['title' => 'Ruang Cerita Anonim', 'description' => 'Mengakses prosedur pembukaan identitas anonim dengan alasan dan pencatatan audit.', 'url' => route('admin.stories.anonymous.index')],
-        ['title' => 'Deklarasi Anti-Bullying', 'description' => 'Mengelola materi teks, poster ringan, kuis, dan hasil evaluasi.', 'url' => route('admin.anti-bullying-education.index')],
+        ['title' => 'Deklarasi Anti-Bullying', 'description' => 'Mengelola materi pendukung dan memantau rekap komitmen murid.', 'url' => route('admin.anti-bullying-education.index')],
         ['title' => 'Riwayat Audit', 'description' => 'Menelusuri aktivitas dan perubahan data beserta nilai sebelum dan sesudahnya.', 'url' => route('admin.audit-logs.index')],
         ['title' => 'Pelanggaran & Skorsing', 'description' => 'Memantau dan mengelola catatan poin, pembatalan poin, skorsing, dan tugas online murid.', 'url' => route('staff.discipline.index')],
     ],
