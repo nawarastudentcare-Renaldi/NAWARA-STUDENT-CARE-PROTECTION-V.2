@@ -174,7 +174,7 @@ class StoryConversationController extends Controller
     {
         abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
 
-        $conversation->load(['counselor.user', 'messages.sender']);
+        $conversation->load('counselor.user');
         if (! $conversation->is_anonymous) {
             $conversation->load('student.user');
         }
