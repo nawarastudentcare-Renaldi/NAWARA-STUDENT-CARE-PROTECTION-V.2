@@ -55,9 +55,17 @@ class ConsultationController extends Controller
             ->firstOrFail();
 
         $consultation = DB::transaction(function () use ($request, $student, $counselor, $data) {
+            // Match staff deactivation lock order and recheck eligibility after locking.
+            $lockedCounselor = StaffProfile::query()
+                ->whereKey($lockedCounselor->id)
+                ->where('employment_status', 'active')
+                ->whereHas('user', fn ($q) => $q->where('role', 'guru_bk')->where('status', 'approved'))
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $consultation = ConsultationRequest::create([
                 'student_id' => $student->id,
-                'counselor_staff_profile_id' => $counselor->id,
+                'counselor_staff_profile_id' => $lockedCounselor->id,
                 'topic' => $data['topic'],
                 'details' => $data['details'],
                 'preferred_at' => $data['preferred_at'] ?? null,
@@ -71,7 +79,7 @@ class ConsultationController extends Controller
                 'subject_id' => $consultation->id,
                 'old_values' => [],
                 'new_values' => [
-                    'counselor_staff_profile_id' => $counselor->id,
+                    'counselor_staff_profile_id' => $lockedCounselor->id,
                     'topic' => $consultation->topic,
                     'status' => 'pending',
                 ],
