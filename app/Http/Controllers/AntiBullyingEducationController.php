@@ -222,7 +222,10 @@ class AntiBullyingEducationController extends Controller
             ->pluck('version');
         $version = $request->query('version', $activeVersion?->version);
 
-        abort_unless($version === null || $versions->contains($version), 404);
+        abort_unless(
+            $version === null || (is_string($version) && $versions->contains($version)),
+            404
+        );
 
         $selectedVersion = $version
             ? AntiBullyingDeclarationVersion::query()->where('version', $version)->firstOrFail()
