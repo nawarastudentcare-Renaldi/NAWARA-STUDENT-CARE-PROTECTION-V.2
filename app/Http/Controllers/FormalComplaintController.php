@@ -437,7 +437,11 @@ class FormalComplaintController extends Controller
 
     public function principalIndex(Request $request): View
     {
-        abort_unless($request->user()->status === 'approved', 403);
+        abort_unless(
+            $request->user()->role === UserRole::Principal->value
+            && $request->user()->status === 'approved',
+            403
+        );
 
         return view('principal.complaints.index', [
             'complaints' => FormalComplaint::query()
@@ -529,7 +533,13 @@ class FormalComplaintController extends Controller
     public function antiBullyingIndex(Request $request): View
     {
         $profile = $request->user()->staffProfile;
-        abort_unless($request->user()->status === 'approved' && $profile && $profile->employment_status === 'active', 403);
+        abort_unless(
+            $request->user()->role === UserRole::AntiBullying->value
+            && $request->user()->status === 'approved'
+            && $profile
+            && $profile->employment_status === 'active',
+            403
+        );
 
         return view('anti-bullying.complaints.index', [
             'complaints' => FormalComplaint::query()
