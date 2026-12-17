@@ -944,8 +944,13 @@ class StoryConversationTest extends TestCase
         $this->assertStringNotContainsString('KHUSUS ADMIN UTAMA', $investigationContent);
         $this->assertStringContainsString($student->name, $investigationContent);
         $this->assertStringContainsString($student->username, $investigationContent);
+        $this->assertStringContainsString($student->email, $investigationContent);
+        $this->assertStringContainsString('ID murid internal: ' . $conversation->student_id, $investigationContent);
         $this->assertStringContainsString('NIS-CERITA-01', $investigationContent);
+        $this->assertStringContainsString('Murid (Identitas terhubung)', $investigationContent);
         $this->assertStringContainsString('Pesan uji investigasi rahasia.', $investigationContent);
+        $this->assertStringNotContainsString('Bukti/media:', $anonymousContent);
+        $this->assertStringNotContainsString('Bukti/media:', $investigationContent);
 
         $this->assertDatabaseHas('audit_logs', [
             'actor_user_id' => $admin->id,
