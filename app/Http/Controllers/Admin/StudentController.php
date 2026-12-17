@@ -352,12 +352,25 @@ class StudentController extends Controller
         $seenNis = [];
         $seenUsername = [];
         $incomingCounts = [];
-        $initialCounts = SchoolClass::query()->where('status', 'active')->get()->keyBy('id')->map(fn (SchoolClass $class) => $class->activeStudentCount())->all();
+        $initialCounts = SchoolClass::query()
+            ->where('status', 'active')
+            ->get()
+            ->keyBy('id')
+            ->map(fn (SchoolClass $class) => $class->activeStudentCount())
+            ->all();
         $preview = [];
 
         foreach ($rows as $index => $values) {
             if (count(array_filter($values, fn ($value) => trim((string) $value) !== '')) === 0) {
                 continue;
+            }
+
+            $errors = [];
+            if (count($values) > count($headers)) {
+                $extraValues = array_slice($values, count($headers));
+                if (count(array_filter($extraValues, fn ($value) => trim((string) $value) !== '')) > 0) {
+                    $errors[] = 'Jumlah kolom pada baris ini melebihi template.';
+                }
             }
 
             $data = [];
@@ -367,33 +380,51 @@ class StudentController extends Controller
             }
 
             if ($data['tanggal_lahir'] !== '' && is_numeric($data['tanggal_lahir'])) {
-                $data['tanggal_lahir'] = gmdate('Y-m-d', (int) round(((float) $data['tanggal_lahir'] - 25569) * 86400));
+                $serial = (float) $data['tanggal_lahir'];
+                if ($serial < 1 || $serial > 100000) {
+                    $data['tanggal_lahir'] = 'INVALID_DATE';
+                } else {
+                    $data['tanggal_lahir'] = gmdate('Y-m-d', (int) round(($serial - 25569) * 86400));
+                }
             }
 
-            $errors = [];
             if ($data['nama'] === '' || mb_strlen($data['nama']) > 255) $errors[] = 'Nama wajib diisi (maks. 255 karakter).';
             if ($data['nis'] === '' || mb_strlen($data['nis']) > 30) $errors[] = 'NIS wajib diisi (maks. 30 karakter).';
             if ($data['username'] === '' || !preg_match('/^[A-Za-z0-9_-]{1,50}$/', $data['username'])) $errors[] = 'Username hanya boleh berisi huruf, angka, garis bawah, atau tanda hubung.';
             if (User::where('username', $data['username'])->exists() || isset($seenUsername[$data['username']])) $errors[] = 'Username sudah digunakan atau duplikat dalam file.';
             if (Student::where('nis', $data['nis'])->exists() || isset($seenNis[$data['nis']])) $errors[] = 'NIS sudah terdaftar atau duplikat dalam file.';
             if (!in_array(strtoupper($data['jenis_kelamin']), ['L', 'P'], true)) $errors[] = 'Jenis kelamin harus L atau P.';
-            if ($data['tanggal_lahir'] !== '' && (!strtotime($data['tanggal_lahir']) || strtotime($data['tanggal_lahir']) >= strtotime('today'))) $errors[] = 'Tanggal lahir tidak valid.';
+            if ($data['tanggal_lahir'] !== '') {
+                $birthDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $data['tanggal_lahir']);
+                $dateErrors = \DateTimeImmutable::getLastErrors();
+                if (!$birthDate
+                    || ($dateErrors !== false && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0))
+                    || $birthDate->format('Y-m-d') !== $data['tanggal_lahir']
+                    || $birthDate >= new \DateTimeImmutable('today')) {
+                    $errors[] = 'Tanggal lahir harus berupa tanggal kalender valid sebelum hari ini (YYYY-MM-DD).';
+                }
+            }
             if (!in_array($data['program'], ['bilingual', 'regular'], true)) $errors[] = 'Program harus bilingual atau regular.';
 
             $class = SchoolClass::query()->with('academicYear')
                 ->where('name', $data['kelas'])
                 ->where('program', $data['program'])
-                ->whereHas('academicYear', fn ($query) => $query->where('name', $data['tahun_ajaran']))
+                ->whereHas('academicYear', fn ($query) => $query->where('name', $data['tahun_ajaran'])->where('status', 'active'))
                 ->where('status', 'active')
-                ->whereHas('academicYear', fn ($query) => $query->where('status', 'active'))
                 ->first();
 
             if (!$class) {
                 $errors[] = 'Kelas aktif tidak ditemukan atau program/tahun ajaran tidak cocok.';
-            } else {
-                $incomingCounts[$class->id] = ($incomingCounts[$class->id] ?? 0) + 1;
-                if ($class->capacity > SchoolClass::MAX_CAPACITY || $initialCounts[$class->id] + $incomingCounts[$class->id] > min((int) $class->capacity, SchoolClass::MAX_CAPACITY)) {
+            }
+
+            // Hanya baris yang lolos validasi data yang boleh mengonsumsi kuota kelas.
+            if (!$errors && $class) {
+                $nextCount = ($incomingCounts[$class->id] ?? 0) + 1;
+                if ($class->capacity > SchoolClass::MAX_CAPACITY
+                    || ($initialCounts[$class->id] ?? 0) + $nextCount > min((int) $class->capacity, SchoolClass::MAX_CAPACITY)) {
                     $errors[] = 'Kapasitas kelas tidak mencukupi untuk seluruh baris impor.';
+                } else {
+                    $incomingCounts[$class->id] = $nextCount;
                 }
             }
 
@@ -617,7 +648,7 @@ class StudentController extends Controller
         $sharedStrings = [];
         $sharedXml = $zip->getFromName('xl/sharedStrings.xml');
         if ($sharedXml !== false) {
-            $xml = simplexml_load_string($sharedXml, \\SimpleXMLElement::class, LIBXML_NONET | LIBXML_COMPACT);
+            $xml = simplexml_load_string($sharedXml, \SimpleXMLElement::class, LIBXML_NONET | LIBXML_COMPACT);
             $mainNs = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
             foreach ($xml->children($mainNs)->si as $item) {
                 $text = '';
@@ -630,7 +661,7 @@ class StudentController extends Controller
         $zip->close();
         if ($sheetXml === false) throw new \RuntimeException('Worksheet not found.');
 
-        $xml = simplexml_load_string($sheetXml, \\SimpleXMLElement::class, LIBXML_NONET | LIBXML_COMPACT);
+        $xml = simplexml_load_string($sheetXml, \SimpleXMLElement::class, LIBXML_NONET | LIBXML_COMPACT);
         if (!$xml) throw new \RuntimeException('Invalid worksheet XML.');
 
         $rows = [];
