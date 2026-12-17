@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AcademicStructureController;
 use App\Http\Controllers\Admin\PersonnelController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\StoryIdentitySettingController;
+use App\Http\Controllers\Admin\StoryIdentityDisclosureRequestController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordChangeController;
 use App\Http\Controllers\DashboardController;
@@ -115,7 +116,9 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/admin/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorShow'])->whereNumber('complaint')->name('admin.complaints.show');
         Route::patch('/admin/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorUpdate'])->whereNumber('complaint')->name('admin.complaints.update');
         Route::post('/admin/pengaduan/{complaint}/eskalasi', [FormalComplaintController::class, 'counselorEscalate'])->whereNumber('complaint')->name('admin.complaints.escalate');
-        Route::get('/admin/ruang-cerita/anonim', [StoryConversationController::class, 'adminAnonymousIndex'])->name('admin.stories.anonymous.index');\n        Route::get('/admin/ruang-cerita/{conversation}/permohonan-identitas', [StoryIdentityDisclosureRequestController::class, 'create'])->whereNumber('conversation')->name('admin.stories.identity-requests.create');\n        Route::post('/admin/ruang-cerita/{conversation}/permohonan-identitas', [StoryIdentityDisclosureRequestController::class, 'store'])->whereNumber('conversation')->name('admin.stories.identity-requests.store');
+        Route::get('/admin/ruang-cerita/anonim', [StoryConversationController::class, 'adminAnonymousIndex'])->name('admin.stories.anonymous.index');
+        Route::get('/admin/ruang-cerita/{conversation}/permohonan-identitas', [StoryIdentityDisclosureRequestController::class, 'create'])->whereNumber('conversation')->name('admin.stories.identity-requests.create');
+        Route::post('/admin/ruang-cerita/{conversation}/permohonan-identitas', [StoryIdentityDisclosureRequestController::class, 'store'])->whereNumber('conversation')->name('admin.stories.identity-requests.store');
         Route::get('/admin/ruang-cerita/{conversation}', [StoryConversationController::class, 'adminShow'])->whereNumber('conversation')->name('admin.stories.show');
         Route::post('/admin/ruang-cerita/{conversation}/identitas', [StoryConversationController::class, 'revealAnonymousIdentity'])->whereNumber('conversation')->name('admin.stories.identity.reveal');
         Route::post('/admin/ruang-cerita/{conversation}/pesan-pengganti', [StoryConversationController::class, 'adminSubstituteReply'])->whereNumber('conversation')->name('admin.stories.substitute-reply');
