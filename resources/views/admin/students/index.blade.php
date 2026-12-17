@@ -19,7 +19,8 @@
 </nav>
 <section class="panel"><div class="table-wrap"><table><thead><tr><th>Nama</th><th>NIS</th><th>Username</th><th>Program</th><th>Kelas Aktif</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
 @forelse($students as $student)
-<tr><td>{{ $student->user?->name ?? '—' }}</td><td>{{ $student->nis }}</td><td>{{ $student->user?->username ?? '—' }}</td><td>{{ $student->program === 'bilingual' ? 'Bilingual' : 'Reguler' }}</td><td>{{ $student->classHistories->first()?->schoolClass?->name ?? 'Belum ditempatkan' }}</td><td><span class="pill">{{ $student->enrollment_status === 'active' ? 'Aktif' : ($student->enrollment_status === 'alumni' ? 'Alumni' : ucfirst($student->enrollment_status)) }}</span></td><td>@if(auth()->user()->role === 'guru_bk')
+<tr><td>{{ $student->user?->name ?? '—' }}</td><td>{{ $student->nis }}</td><td>{{ $student->user?->username ?? '—' }}</td><td>{{ $student->program === 'bilingual' ? 'Bilingual' : 'Reguler' }}</td><td>{{ $student->classHistories->first()?->schoolClass?->name ?? 'Belum ditempatkan' }}</td><td><span class="pill">{{ $student->enrollment_status === 'active' ? 'Aktif' : ($student->enrollment_status === 'alumni' ? 'Alumni' : ucfirst($student->enrollment_status)) }}</span></td><td><a href="{{ route('admin.students.edit', $student) }}" style="color:#102855;font-weight:bold">Edit Data</a><div style="height:6px"></div>
+@if(auth()->user()->role === 'guru_bk')
 <a href="{{ route('admin.students.placement', $student) }}" style="color:#102855;font-weight:bold">Tempatkan / Mutasi</a>
 @else
 <a href="{{ route('admin.students.placement', $student) }}" style="color:#697386;font-weight:bold">Lihat Pemetaan</a>
