@@ -53,7 +53,7 @@
 </section>
 <section class="card">
 <h2>Percakapan dengan Murid</h2>
-<p class="hint">Pesan pada bagian ini terlihat oleh murid dan petugas yang ditugaskan. Catatan internal dan alasan eskalasi tidak ditampilkan dalam percakapan.</p>
+<p class="hint">Pesan terlihat oleh murid dan petugas yang ditugaskan. Admin Utama juga dapat memantau seluruh percakapan secara baca-saja. Catatan internal dan alasan eskalasi tetap terpisah.</p>
 @if($complaint->messages->isNotEmpty())
 <div style="display:grid;gap:12px;margin-top:14px">
 @foreach($complaint->messages as $message)
