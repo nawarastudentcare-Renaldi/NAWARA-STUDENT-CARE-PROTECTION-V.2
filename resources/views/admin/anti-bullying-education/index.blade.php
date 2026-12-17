@@ -13,6 +13,11 @@
         .item{border-top:1px solid #e4e6eb;padding:16px 0}.muted{color:var(--muted);font-size:13px}
         button{border:0;background:var(--gold);padding:9px 12px;border-radius:5px;cursor:pointer}
         .reference{background:#fffdf7;border:1px solid #e8e5d9;border-left:5px solid var(--gold);border-radius:8px;padding:18px;margin:18px 0}
+        .field-error{color:#a12b2b;background:#fff4f2;border:1px solid #f0d0ca;padding:10px 12px;border-radius:6px;margin:8px 0}
+        .form-error{color:#a12b2b;font-size:13px;margin:5px 0}
+        footer{max-width:1050px;margin:22px auto 0;padding:20px 12px;text-align:center;color:var(--muted);font-size:12px;border-top:1px solid #e2e5eb}
+        footer strong{color:var(--navy)}
+        @media(max-width:600px){body{padding:12px}.panel,header{padding:17px}button,.btn{min-height:42px}}
     </style>
 </head>
 <body>
@@ -21,7 +26,13 @@
     <p>Kelola deklarasi Sahabat Anti-Bullying, pantau partisipasi murid, dan siapkan materi pendukung.</p>
 </header>
 <main class="panel">
-    @if(session('success'))<p>{{ session('success') }}</p>@endif
+    @if(session('success'))<p role="status">{{ session('success') }}</p>@endif
+    @if($errors->any())
+        <div class="field-error" role="alert">
+            <strong>Periksa kembali data yang dimasukkan:</strong>
+            <ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+        </div>
+    @endif
     <p>
         <a class="btn" href="{{ route($isAdmin ? 'admin.anti-bullying-education.create' : 'guru-bk.anti-bullying-education.create') }}">+ Tambah Materi</a>
         <a href="{{ $isAdmin ? route('admin.dashboard') : route('guru-bk.dashboard') }}">← Dashboard</a>
@@ -94,5 +105,10 @@
     @endforelse
     {{ $lessons->links() }}
 </main>
+<footer>
+    <div><strong>NAWARA · SMP Islam Al Azhar 52 Bengkulu</strong></div>
+    <div>Setiap Anak Berharga, Setiap Suara Bermakna.</div>
+    <div>© {{ date('Y') }} NAWARA. All Rights Reserved. · Developed by M. Renaldi A.S.</div>
+</footer>
 </body>
 </html>
