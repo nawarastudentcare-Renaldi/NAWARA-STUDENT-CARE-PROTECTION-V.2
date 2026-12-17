@@ -468,6 +468,18 @@ class FormalComplaintController extends Controller
                 'complaint.team_progress_updated'
             ));
 
+        $complaint = FormalComplaint::query()->with('assignee')->findOrFail($assignment->formal_complaint_id);
+        $assignee = $complaint->assignee;
+        InAppNotification::send(
+            $assignee,
+            'Pembaruan penanganan kasus',
+            'Tim Anti-Bullying memperbarui perkembangan pada pengaduan yang menjadi tanggung jawab Anda.',
+            $assignee?->role === UserRole::Admin->value
+                ? route('admin.complaints.show', $complaint)
+                : route('guru-bk.complaints.show', $complaint),
+            'complaint.team_progress_updated'
+        );
+
         return back()->with('success', 'Perkembangan Tim Anti-Bullying berhasil disimpan.');
     }
 
