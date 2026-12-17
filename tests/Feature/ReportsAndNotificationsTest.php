@@ -7,6 +7,7 @@ use App\Models\AntiBullyingDeclarationVersion;
 use App\Models\StudentSuspension;
 use App\Models\StudentViolation;
 use App\Models\User;
+use App\Support\NawaraPdfReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
@@ -451,6 +452,26 @@ class ReportsAndNotificationsTest extends TestCase
             ->assertOk()
             ->assertSee(e($payload), false)
             ->assertDontSee($payload, false);
+    }
+
+
+    public function test_nawara_pdf_report_splits_long_content_into_a4_pages_with_consistent_headers_and_footers(): void
+    {
+        $lines = array_map(
+            fn (int $index): string => 'Baris percakapan uji halaman ' . ($index + 1),
+            range(1, 100)
+        );
+
+        $pdf = NawaraPdfReport::render($lines, true);
+
+        $this->assertStringStartsWith('%PDF-1.4', $pdf);
+        $this->assertStringContainsString('/Count 3', $pdf);
+        $this->assertSame(3, substr_count($pdf, 'SMP ISLAM AL AZHAR 52 BENGKULU'));
+        $this->assertStringContainsString('Halaman 1 dari 3', $pdf);
+        $this->assertStringContainsString('Halaman 2 dari 3', $pdf);
+        $this->assertStringContainsString('Halaman 3 dari 3', $pdf);
+        $this->assertStringContainsString('RAHASIA - DOKUMEN INVESTIGASI KASUS', $pdf);
+        $this->assertStringContainsString('Baris percakapan uji halaman 100', $pdf);
     }
 
 
