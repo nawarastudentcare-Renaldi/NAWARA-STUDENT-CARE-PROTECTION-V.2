@@ -90,14 +90,14 @@ class AlumniRetentionTest extends TestCase
             'capacity' => 40,
             'status' => 'active',
         ]);
-        $history = StudentClassHistory::create([
+        $history = StudentClassHistory::forceCreate([
             'student_id' => $student->id,
             'school_class_id' => $class->id,
             'start_date' => '2026-07-01',
             'placement_method' => 'manual',
             'status' => 'completed',
         ]);
-        $violation = StudentViolation::create([
+        $violation = StudentViolation::forceCreate([
             'student_id' => $student->id,
             'recorded_by_user_id' => $staff->id,
             'incident_date' => '2026-08-01',
@@ -106,7 +106,7 @@ class AlumniRetentionTest extends TestCase
             'points' => 5,
             'status' => 'revoked',
         ]);
-        $suspension = StudentSuspension::create([
+        $suspension = StudentSuspension::forceCreate([
             'student_id' => $student->id,
             'created_by_user_id' => $staff->id,
             'starts_on' => '2026-08-02',
