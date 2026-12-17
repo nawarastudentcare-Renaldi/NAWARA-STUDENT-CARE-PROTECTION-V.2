@@ -146,7 +146,7 @@ class ReportController extends Controller
         $lines[] = ''; $lines[] = 'VERIFIKASI DOKUMEN';
         $lines[] = 'Periksa keaslian dokumen melalui tautan verifikasi resmi NAWARA:';
         $lines[] = $verificationUrl;
-        $lines[] = 'Sidik jari dokumen: ' . $reportHash;
+        $lines[] = 'Sidik digital data rekapitulasi (SHA-256): ' . $reportHash;
         return response(\App\Support\NawaraPdfReport::render($lines, false, 'LAPORAN & REKAPITULASI', 'DOKUMEN INTERNAL - REKAPITULASI AGREGAT'), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="nawara-laporan-rekapitulasi-' . $issuedAt->format('Ymd-His') . '.pdf"',
