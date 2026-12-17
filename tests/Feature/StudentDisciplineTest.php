@@ -84,6 +84,32 @@ class StudentDisciplineTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['event' => 'student.violation_revoked', 'actor_user_id' => $counselor->id]);
     }
 
+    public function test_admin_can_monitor_discipline_summary_and_open_student_records(): void
+    {
+        $student = $this->student('murid-pemantauan-admin');
+        $admin = $this->user('admin', 'admin-pemantauan-disiplin');
+
+        StudentViolation::create([
+            'student_id' => $student->student->id,
+            'recorded_by_user_id' => $admin->id,
+            'incident_date' => now()->toDateString(),
+            'category' => 'Ketertiban',
+            'description' => 'Catatan internal untuk memastikan Admin dapat memantau rincian pembinaan.',
+            'points' => 10,
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($admin)->get(route('staff.discipline.index'))
+            ->assertOk()
+            ->assertSee('Nama murid-pemantauan-admin')
+            ->assertSee('10');
+
+        $this->actingAs($admin)->get(route('staff.discipline.show', $student->student))
+            ->assertOk()
+            ->assertSee('Riwayat Pelanggaran')
+            ->assertSee('Catatan internal untuk memastikan Admin dapat memantau rincian pembinaan.');
+    }
+
     public function test_counselor_can_create_suspension_and_student_can_submit_online_task_without_seeing_internal_reason(): void
     {
         $student = $this->student('murid-skors');
