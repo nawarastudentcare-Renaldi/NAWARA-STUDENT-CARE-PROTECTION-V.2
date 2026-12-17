@@ -36,7 +36,7 @@ class AdminStudentManagementTest extends TestCase
         return $user;
     }
 
-    private function makeClass(string $program = 'bilingual', int $capacity = 35, string $nameSuffix = ''): SchoolClass
+    private function makeClass(string $program = 'bilingual', int $capacity = 40, string $nameSuffix = ''): SchoolClass
     {
         $year = AcademicYear::query()->where('name', '2026/2027')->first();
 
@@ -150,7 +150,7 @@ class AdminStudentManagementTest extends TestCase
     {
         $bk = $this->makeUser('guru_bk');
         $oldClass = $this->makeClass('bilingual');
-        $targetClass = $this->makeClass('bilingual', 35, ' Tujuan');
+        $targetClass = $this->makeClass('bilingual', 40, ' Tujuan');
 
         $studentUser = $this->makeUser('student');
         $student = $studentUser->student()->create([
@@ -246,7 +246,7 @@ class AdminStudentManagementTest extends TestCase
     public function test_admin_can_preview_and_confirm_csv_import_with_one_time_credentials(): void
     {
         $admin = $this->makeUser('admin');
-        $this->makeClass('bilingual', 35);
+        $this->makeClass('bilingual', 40);
 
         $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\n"
             . "Murid Impor;NIS-CSV-01;murid_csv01;L;2013-05-10;bilingual;VII B;2026/2027\n";
@@ -285,7 +285,7 @@ class AdminStudentManagementTest extends TestCase
     {
         $admin = $this->makeUser('admin');
         $otherBk = $this->makeUser('guru_bk');
-        $this->makeClass('bilingual', 35);
+        $this->makeClass('bilingual', 40);
 
         $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\n"
             . "Murid Rahasia;NIS-SESSION-01;murid_session01;L;;bilingual;VII B;2026/2027\n";
@@ -311,7 +311,7 @@ class AdminStudentManagementTest extends TestCase
     public function test_import_preview_accepts_the_full_limit_of_500_student_rows(): void
     {
         $admin = $this->makeUser('admin');
-        $this->makeClass('bilingual', 35);
+        $this->makeClass('bilingual', 40);
 
         $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\n";
         for ($index = 1; $index <= 500; $index++) {
@@ -329,7 +329,7 @@ class AdminStudentManagementTest extends TestCase
     public function test_import_preview_rejects_more_than_500_rows(): void
     {
         $admin = $this->makeUser('admin');
-        $this->makeClass('bilingual', 35);
+        $this->makeClass('bilingual', 40);
 
         $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\n";
         for ($index = 1; $index <= 501; $index++) {
@@ -367,7 +367,7 @@ class AdminStudentManagementTest extends TestCase
     public function test_import_preview_rejects_duplicate_nis_inside_file(): void
     {
         $admin = $this->makeUser('admin');
-        $this->makeClass('bilingual', 35);
+        $this->makeClass('bilingual', 40);
 
         $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\n"
             . "Murid Satu;NIS-DUP-01;murid_satu;L;;bilingual;VII B;2026/2027\n"
@@ -387,7 +387,7 @@ class AdminStudentManagementTest extends TestCase
     public function test_import_preview_rejects_impossible_calendar_dates(): void
     {
         $admin = $this->makeUser('admin');
-        $this->makeClass('bilingual', 35);
+        $this->makeClass('bilingual', 40);
 
         $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\n"
             . "Murid Tanggal;NIS-DATE-01;murid_date01;L;2020-02-30;bilingual;VII B;2026/2027\n";
@@ -404,7 +404,7 @@ class AdminStudentManagementTest extends TestCase
     public function test_import_preview_rejects_nonempty_columns_beyond_the_template(): void
     {
         $admin = $this->makeUser('admin');
-        $this->makeClass('bilingual', 35);
+        $this->makeClass('bilingual', 40);
 
         $csv = "nama;nis;username;jenis_kelamin;tanggal_lahir;program;kelas;tahun_ajaran\n"
             . "Murid Ekstra;NIS-EXTRA-01;murid_extra01;L;;bilingual;VII B;2026/2027;DATA-TAK-DIKENAL\n";
