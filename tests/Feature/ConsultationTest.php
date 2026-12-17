@@ -306,4 +306,39 @@ class ConsultationTest extends TestCase
         $this->assertSame(1, $audit->new_values['total_records']);
     }
 
+
+    public function test_admin_can_respond_as_substitute_only_when_assigned_counselor_is_unavailable(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-substitute-consultation');
+        $consultation = ConsultationRequest::create([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'topic' => 'Permohonan pengganti',
+            'details' => 'Murid membutuhkan tanggapan saat Guru BK tidak tersedia.',
+            'status' => 'pending',
+        ]);
+        $admin = $this->user('admin', 'admin-substitute-consultation');
+
+        $this->actingAs($admin)->post(route('admin.consultations.substitute-respond', $consultation), [
+            'decision' => 'accepted',
+            'response_note' => 'Admin bertugas sebagai petugas pengganti.',
+        ])->assertStatus(409);
+
+        $counselor->staffProfile->forceFill(['employment_status' => 'inactive'])->save();
+
+        $this->actingAs($admin)->post(route('admin.consultations.substitute-respond', $consultation), [
+            'decision' => 'accepted',
+            'response_note' => 'Admin bertugas sebagai petugas pengganti.',
+        ])->assertRedirect();
+
+        $this->assertSame('accepted', $consultation->fresh()->status);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $admin->id,
+            'event' => 'consultation.admin_substitute_responded',
+            'subject_type' => ConsultationRequest::class,
+            'subject_id' => $consultation->id,
+        ]);
+    }
+
 }
