@@ -9,6 +9,7 @@ use App\Models\ConsultationRequest;
 use App\Models\FormalComplaint;
 use App\Models\FormalComplaintTeamAssignment;
 use App\Models\StoryConversation;
+use App\Models\StaffProfile;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -196,6 +197,13 @@ class StaffAccountController extends Controller
         abort_unless($this->isManagedStaff($user), 404);
 
         $newStatus = DB::transaction(function () use ($request, $user): string {
+            // Lock the staff profile before the user row. Student intake flows
+            // use the same order so a new assignment cannot race deactivation.
+            StaffProfile::query()
+                ->where('user_id', $user->id)
+                ->lockForUpdate()
+                ->first();
+
             $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
             abort_unless($this->isManagedStaff($lockedUser), 404);
 
