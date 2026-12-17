@@ -45,6 +45,27 @@ class RoleDashboardAndProfileTest extends TestCase
         }
     }
 
+
+    public function test_admin_dashboard_displays_pending_student_registration_count(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-pending-count');
+        User::forceCreate([
+            'name' => 'Murid Menunggu',
+            'username' => 'murid-menunggu-count',
+            'email' => 'murid-menunggu-count@example.test',
+            'role' => 'student',
+            'status' => 'pending',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Pendaftaran Murid Menunggu: 1')
+            ->assertSee('Pendaftaran Menunggu (1)');
+    }
+
     public function test_user_can_only_see_their_own_profile_information(): void
     {
         $user = $this->makeUser('student', 'murid-profile');
