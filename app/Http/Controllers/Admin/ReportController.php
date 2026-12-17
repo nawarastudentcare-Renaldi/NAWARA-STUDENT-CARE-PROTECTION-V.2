@@ -43,8 +43,10 @@ class ReportController extends Controller
         $apply($stories);
         $storyStatuses = (clone $stories)->select('status', DB::raw('COUNT(*) as total'))->groupBy('status')->pluck('total', 'status')->all();
 
-        $quiz = AntiBullyingQuizAttempt::query();
-        $apply($quiz);
+        // Quiz attempts are reported by completion time, which is the meaningful event date.
+        $quiz = AntiBullyingQuizAttempt::query()
+            ->when($filters['date_from'] ?? null, fn ($q, $date) => $q->whereDate('completed_at', '>=', $date))
+            ->when($filters['date_to'] ?? null, fn ($q, $date) => $q->whereDate('completed_at', '<=', $date));
 
         $violations = StudentViolation::query()->where('status', 'active')
             ->when($filters['date_from'] ?? null, fn ($q, $date) => $q->whereDate('incident_date', '>=', $date))
