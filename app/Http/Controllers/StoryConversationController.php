@@ -260,7 +260,13 @@ class StoryConversationController extends Controller
             abort_unless($actor->role === 'admin' && $actor->status === 'approved', 403);
 
             $setting = StoryIdentitySetting::query()->whereKey(1)->lockForUpdate()->first();
-            $codeHash = (string) ($setting?->code_hash ?: config('story_identity.code_hash', ''));
+            abort_unless(
+                $setting
+                && $setting->authorized_admin_user_id === $actor->id,
+                403,
+                'Hanya Admin yang ditunjuk yang dapat membuka identitas anonim.'
+            );
+            $codeHash = (string) $setting->code_hash;
 
             if ($codeHash === '' || ! Hash::check($data['secret_code'], $codeHash)) {
                 return null;
