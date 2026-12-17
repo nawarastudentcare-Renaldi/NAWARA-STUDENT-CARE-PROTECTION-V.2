@@ -87,6 +87,8 @@ class AntiBullyingEducationController extends Controller
 
         try {
             $lesson->fill($data);
+            // Every content edit returns the lesson to draft for review before republication.
+            $lesson->status = 'draft';
             if ($newImagePath) $lesson->image_path = $newImagePath;
             $lesson->updated_by_user_id = $request->user()->id;
             $lesson->save();
