@@ -54,4 +54,9 @@ class FormalComplaint extends Model
     {
         return $this->hasMany(FormalComplaintTeamAssignment::class);
     }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(FormalComplaintMessage::class)->orderBy('created_at');
+    }
 }
