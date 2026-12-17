@@ -729,4 +729,30 @@ class AntiBullyingEducationTest extends TestCase
     }
 
 
+
+    public function test_student_account_deletion_cannot_erase_accepted_declaration_history(): void
+    {
+        $student = $this->user('student', 'murid-riwayat-deklarasi-terlindungi');
+        $student->student()->create([
+            'nis' => 'NIS-RIWAYAT-DEKLARASI',
+            'gender' => 'L',
+            'program' => 'regular',
+            'enrollment_status' => 'active',
+        ]);
+
+        $this->actingAs($student)->post(route('student.anti-bullying-education.declaration.accept'), [
+            'commitment' => '1',
+        ])->assertRedirect();
+
+        try {
+            \\Illuminate\\Support\\Facades\\DB::table('users')->where('id', $student->id)->delete();
+            $this->fail('Akun dengan riwayat deklarasi tidak boleh menghapus catatan komitmennya.');
+        } catch (\\Illuminate\\Database\\QueryException $exception) {
+            $this->assertDatabaseHas('anti_bullying_declarations', [
+                'user_id' => $student->id,
+                'declaration_version' => '2026.1',
+            ]);
+        }
+    }
+
 }
