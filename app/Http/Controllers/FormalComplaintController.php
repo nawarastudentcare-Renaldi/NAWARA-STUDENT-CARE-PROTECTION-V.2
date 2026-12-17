@@ -472,8 +472,15 @@ class FormalComplaintController extends Controller
 
         if (in_array($user->role, [UserRole::Admin->value, UserRole::GuruBK->value], true)) {
             $this->authorizeCaseHandler($request);
+
             if ($user->role === UserRole::GuruBK->value) {
                 abort_unless($complaint->assigned_to_user_id === $user->id, 403);
+            } else {
+                $isSuperAdmin = (int) StoryIdentitySetting::query()->value('authorized_admin_user_id') === (int) $user->id;
+                abort_unless(
+                    $isSuperAdmin || $complaint->assigned_to_user_id === $user->id,
+                    403
+                );
             }
         } elseif ($user->role === UserRole::Principal->value) {
             abort_unless($complaint->status === 'escalated', 403);
