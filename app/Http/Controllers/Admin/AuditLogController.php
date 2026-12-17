@@ -43,7 +43,7 @@ class AuditLogController extends Controller
                 'total_records' => $logs->total(),
             ],
             'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
             'created_at' => now(),
         ]);
 
