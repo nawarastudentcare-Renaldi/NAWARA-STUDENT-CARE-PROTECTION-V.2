@@ -544,27 +544,63 @@ class FormalComplaintController extends Controller
 
     public function downloadCaseArchive(Request $request, FormalComplaint $complaint)
     {
-        $this->authorizeCaseHandler($request);
+        $actorId = $request->user()->id;
 
-        $actor = $request->user();
-        if ($actor->role === UserRole::GuruBK->value) {
-            abort_unless($complaint->assigned_to_user_id === $actor->id, 403);
-        } elseif ($actor->role === UserRole::Admin->value) {
-            $isSuperAdmin = (int) StoryIdentitySetting::query()->value('authorized_admin_user_id') === (int) $actor->id;
-            abort_unless(
-                $isSuperAdmin || $complaint->assigned_to_user_id === $actor->id,
-                403
-            );
-        }
+        $archive = DB::transaction(function () use ($request, $complaint, $actorId) {
+            $actor = User::query()->lockForUpdate()->findOrFail($actorId);
+            abort_unless($actor->status === 'approved', 403);
 
-        $this->audit($request, $complaint, 'complaint.archive_download_requested', null, [
-            'reference_number' => $complaint->reference_number,
-            'actor_role' => $request->user()->role,
-        ]);
+            if ($actor->role === UserRole::GuruBK->value) {
+                $profile = StaffProfile::query()
+                    ->where('user_id', $actor->id)
+                    ->lockForUpdate()
+                    ->first();
+                abort_unless($profile?->employment_status === 'active', 403);
+            } elseif ($actor->role !== UserRole::Admin->value) {
+                abort(403);
+            }
 
-        $filename = 'NAWARA-' . $complaint->reference_number . '.csv';
+            $setting = StoryIdentitySetting::query()->lockForUpdate()->first();
+            $lockedComplaint = FormalComplaint::query()
+                ->lockForUpdate()
+                ->findOrFail($complaint->id);
 
-        return response()->streamDownload(function () use ($complaint) {
+            if ($actor->role === UserRole::GuruBK->value) {
+                abort_unless($lockedComplaint->assigned_to_user_id === $actor->id, 403);
+            } else {
+                $isSuperAdmin = $setting
+                    && (int) $setting->authorized_admin_user_id === (int) $actor->id;
+                abort_unless(
+                    $isSuperAdmin || $lockedComplaint->assigned_to_user_id === $actor->id,
+                    403
+                );
+            }
+
+            $this->audit($request, $lockedComplaint, 'complaint.archive_download_requested', null, [
+                'reference_number' => $lockedComplaint->reference_number,
+                'actor_role' => $actor->role,
+            ]);
+
+            return [
+                'reference_number' => $lockedComplaint->reference_number,
+                'values' => [
+                    $lockedComplaint->reference_number,
+                    $lockedComplaint->category,
+                    $lockedComplaint->title,
+                    $lockedComplaint->description,
+                    $lockedComplaint->status,
+                    $lockedComplaint->public_summary,
+                    $lockedComplaint->internal_notes,
+                    $lockedComplaint->escalation_note,
+                    $lockedComplaint->created_at?->toDateTimeString(),
+                    $lockedComplaint->resolved_at?->toDateTimeString(),
+                ],
+            ];
+        });
+
+        $filename = 'NAWARA-' . $archive['reference_number'] . '.csv';
+
+        return response()->streamDownload(function () use ($archive) {
             $output = fopen('php://output', 'w');
             fwrite($output, "\xEF\xBB\xBF");
             $safeCell = static function ($value): string {
@@ -574,18 +610,7 @@ class FormalComplaintController extends Controller
             };
 
             fputcsv($output, ['Nomor Pengaduan', 'Kategori', 'Judul', 'Deskripsi', 'Status', 'Ringkasan untuk Murid', 'Catatan Internal', 'Catatan Eskalasi', 'Dibuat', 'Diselesaikan'], ';');
-            fputcsv($output, array_map($safeCell, [
-                $complaint->reference_number,
-                $complaint->category,
-                $complaint->title,
-                $complaint->description,
-                $complaint->status,
-                $complaint->public_summary,
-                $complaint->internal_notes,
-                $complaint->escalation_note,
-                $complaint->created_at?->toDateTimeString(),
-                $complaint->resolved_at?->toDateTimeString(),
-            ]), ';');
+            fputcsv($output, array_map($safeCell, $archive['values']), ';');
             fclose($output);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
