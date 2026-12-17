@@ -114,11 +114,21 @@ class AntiBullyingEducationController extends Controller
     public function toggleStatus(Request $request, AntiBullyingLesson $lesson): RedirectResponse
     {
         $this->authorizeEditor($request);
-        $old = $lesson->status;
-        $lesson->status = $old === 'published' ? 'draft' : 'published';
-        $lesson->updated_by_user_id = $request->user()->id;
-        $lesson->save();
-        $this->audit($request, $lesson, 'anti_bullying.lesson_status_changed', ['status' => $old], ['status' => $lesson->status]);
+        DB::transaction(function () use ($request, $lesson): void {
+            $lockedLesson = AntiBullyingLesson::query()->lockForUpdate()->findOrFail($lesson->id);
+            $old = $lockedLesson->status;
+
+            if (! in_array($old, ['draft', 'published'], true)) {
+                abort(409, 'Status materi tidak valid untuk diubah.');
+            }
+
+            $lockedLesson->status = $old === 'published' ? 'draft' : 'published';
+            $lockedLesson->updated_by_user_id = $request->user()->id;
+            $lockedLesson->save();
+
+            $this->audit($request, $lockedLesson, 'anti_bullying.lesson_status_changed',
+                ['status' => $old], ['status' => $lockedLesson->status]);
+        });
         return redirect()->route($request->user()->role === 'admin' ? 'admin.anti-bullying-education.index' : 'guru-bk.anti-bullying-education.index')->with('success', 'Status publikasi materi diperbarui.');
     }
 
