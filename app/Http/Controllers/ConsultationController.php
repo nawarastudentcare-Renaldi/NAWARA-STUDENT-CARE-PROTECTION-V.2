@@ -192,7 +192,7 @@ class ConsultationController extends Controller
             abort_unless($locked->counselor_staff_profile_id === $actor->staffProfile->id, 403);
             abort_unless($locked->status === 'pending', 409, 'Permohonan ini sudah ditanggapi.');
 
-            $old = ['status' => $locked->status, 'response_note' => $locked->response_note];
+            $oldStatus = $locked->status;
             $locked->update([
                 'status' => $data['decision'],
                 'response_note' => $data['response_note'],
@@ -204,8 +204,11 @@ class ConsultationController extends Controller
                 'event' => 'consultation.responded',
                 'subject_type' => ConsultationRequest::class,
                 'subject_id' => $locked->id,
-                'old_values' => $old,
-                'new_values' => ['status' => $locked->status, 'response_note' => $locked->response_note],
+                'old_values' => ['status' => $oldStatus],
+                'new_values' => [
+                    'status' => $locked->status,
+                    'response_note_changed' => true,
+                ],
                 'ip_address' => $request->ip(),
                 'user_agent' => $request->userAgent(),
                 'created_at' => now(),
