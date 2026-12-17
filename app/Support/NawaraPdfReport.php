@@ -68,7 +68,17 @@ class NawaraPdfReport
 
             $y = 704;
             foreach ($chunk as $line) {
-                $commands[] = self::text($line, 38, $y, 8.5, '0.12 0.17 0.25');
+                if (preg_match('/^(INVESTIGASI PERCAKAPAN #|Percakapan #)/u', $line)) {
+                    $commands[] = "q 0.06 0.15 0.31 rg 38 " . ($y - 3) . " 519 14 re f Q";
+                    $commands[] = self::text($line, 45, $y + 1, 8, '1 1 1');
+                } elseif (preg_match('/^[-=]{8,}$/', $line)) {
+                    $commands[] = "q 0.85 0.70 0.27 rg 38 " . ($y + 5) . " 519 1 re f Q";
+                } elseif (str_starts_with($line, 'CATATAN PRIVASI:') || str_starts_with($line, 'Berisi identitas murid')) {
+                    $commands[] = "q 0.91 0.87 0.74 rg 38 " . ($y - 4) . " 519 16 re f Q";
+                    $commands[] = self::text($line, 43, $y + 1, 7.5, '0.06 0.15 0.31');
+                } else {
+                    $commands[] = self::text($line, 38, $y, 8.5, '0.12 0.17 0.25');
+                }
                 $y -= 15;
             }
             $commands[] = 'q 0.85 0.70 0.27 rg 38 57 519 1.5 re f Q';
