@@ -19,7 +19,7 @@ class AdminStudentManagementTest extends TestCase
 
     private function makeUser(string $role): User
     {
-        return User::forceCreate([
+        $user = User::forceCreate([
             'name' => 'Pengguna Uji',
             'username' => 'uji-' . $role,
             'email' => $role . '@example.test',
@@ -28,6 +28,12 @@ class AdminStudentManagementTest extends TestCase
             'password' => 'Password12345',
             'must_change_password' => false,
         ]);
+
+        if ($role === 'guru_bk') {
+            $user->staffProfile()->create(['employment_status' => 'active']);
+        }
+
+        return $user;
     }
 
     private function makeClass(string $program = 'bilingual', int $capacity = 40, string $nameSuffix = ''): SchoolClass
@@ -84,6 +90,23 @@ class AdminStudentManagementTest extends TestCase
         $this->assertSame($admin->id, $audit->actor_user_id);
         $this->assertArrayNotHasKey('password', $audit->new_values);
         $this->assertArrayNotHasKey('initial_password', $audit->new_values);
+    }
+
+    public function test_guru_bk_without_active_staff_profile_cannot_access_student_management_or_import_credentials(): void
+    {
+        $inactive = $this->makeUser('guru_bk');
+        $inactive->staffProfile()->update(['employment_status' => 'inactive']);
+
+        $this->actingAs($inactive)->get(route('admin.students.index'))->assertForbidden();
+        $this->get(route('admin.students.create'))->assertForbidden();
+        $this->get(route('admin.students.import'))->assertForbidden();
+        $this->get(route('admin.students.import.credentials'))->assertForbidden();
+
+        $missing = $this->makeUser('guru_bk');
+        $missing->staffProfile()->delete();
+
+        $this->actingAs($missing)->get(route('admin.students.index'))->assertForbidden();
+        $this->get(route('admin.students.import'))->assertForbidden();
     }
 
     public function test_guru_bk_can_access_student_list_and_create_student_accounts(): void
