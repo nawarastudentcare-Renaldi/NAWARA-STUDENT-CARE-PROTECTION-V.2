@@ -204,7 +204,10 @@ class StoryConversationController extends Controller
             'created_at' => now(),
         ]);
 
-        return view('admin.stories.anonymous-index', compact('conversations'));
+        $designatedAdminId = StoryIdentitySetting::query()->whereKey(1)->value('authorized_admin_user_id');
+        $isDesignatedAdmin = (int) $designatedAdminId === (int) $request->user()->id;
+
+        return view('admin.stories.anonymous-index', compact('conversations', 'isDesignatedAdmin'));
     }
 
     public function adminShow(Request $request, StoryConversation $conversation): View
