@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class AntiBullyingEducationController extends Controller
@@ -144,12 +145,21 @@ class AntiBullyingEducationController extends Controller
             ->latest('start_date')
             ->first()?->schoolClass?->name;
 
-        $declaration = AntiBullyingDeclaration::query()
-            ->where('user_id', $request->user()->id)
-            ->where('declaration_version', self::DECLARATION_VERSION)
-            ->first();
+        DB::transaction(function () use ($request, $className): void {
+            $request->user()->newQuery()
+                ->whereKey($request->user()->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if (!$declaration) {
+            $declaration = AntiBullyingDeclaration::query()
+                ->where('user_id', $request->user()->id)
+                ->where('declaration_version', self::DECLARATION_VERSION)
+                ->first();
+
+            if ($declaration) {
+                return;
+            }
+
             $declaration = AntiBullyingDeclaration::create([
                 'user_id' => $request->user()->id,
                 'declaration_version' => self::DECLARATION_VERSION,
@@ -167,7 +177,7 @@ class AntiBullyingEducationController extends Controller
                 'class_name' => $className,
                 'accepted_at' => $declaration->accepted_at->toIso8601String(),
             ]);
-        }
+        });
 
         return redirect()->route('student.anti-bullying-education.index')
             ->with('success', 'Terima kasih. Komitmen Sahabat Anti-Bullying NAWARA telah tercatat.');
