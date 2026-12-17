@@ -560,4 +560,42 @@ class StoryConversationTest extends TestCase
         $this->assertDatabaseCount('story_identity_settings', 0);
     }
 
+
+    public function test_rotated_database_code_is_the_code_used_to_reveal_anonymous_identity(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-identity-rotated-code');
+        $admin = $this->user('admin', 'admin-identity-rotated-code');
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+
+        config()->set('story_identity.code_hash', '');
+        StoryIdentitySetting::query()->forceCreate([
+            'id' => 1,
+            'code_hash' => Hash::make('KodeBaru-HasilRotasi-2026'),
+            'changed_by_user_id' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.stories.identity.reveal', $conversation), [
+            'reason' => 'Pemeriksaan keselamatan murid yang memerlukan identitas.',
+            'secret_code' => 'KodeLama-SudahTidakBerlaku-2026',
+        ])->assertSessionHasErrors('secret_code');
+
+        $this->assertDatabaseCount('story_identity_access_logs', 0);
+
+        $this->actingAs($admin)->post(route('admin.stories.identity.reveal', $conversation), [
+            'reason' => 'Pemeriksaan keselamatan murid yang memerlukan identitas.',
+            'secret_code' => 'KodeBaru-HasilRotasi-2026',
+        ])->assertOk()->assertSee($student->name);
+
+        $this->assertDatabaseHas('story_identity_access_logs', [
+            'story_conversation_id' => $conversation->id,
+            'accessed_by_user_id' => $admin->id,
+        ]);
+    }
+
 }
