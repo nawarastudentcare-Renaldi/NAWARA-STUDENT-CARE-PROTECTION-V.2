@@ -21,7 +21,7 @@ class AdminStudentManagementTest extends TestCase
     {
         $user = User::forceCreate([
             'name' => 'Pengguna Uji',
-            'username' => 'uji-' . $role,
+            'username' => 'uji-' . $role . '-' . (User::count() + 1),
             'email' => $role . '-' . (User::count() + 1) . '@example.test',
             'role' => $role,
             'status' => 'approved',
