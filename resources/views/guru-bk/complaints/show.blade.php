@@ -51,6 +51,33 @@
 </div>
 </div>
 </section>
+<section class="card">
+<h2>Percakapan dengan Murid</h2>
+<p class="hint">Pesan pada bagian ini terlihat oleh murid dan petugas yang ditugaskan. Catatan internal dan alasan eskalasi tidak ditampilkan dalam percakapan.</p>
+@if($complaint->messages->isNotEmpty())
+<div style="display:grid;gap:12px;margin-top:14px">
+@foreach($complaint->messages as $message)
+<div style="max-width:85%;padding:13px 15px;border-radius:10px;border:1px solid var(--line);background:{{ $message->sender_user_id === auth()->id() ? '#edf3f8' : '#fbf5e8' }};margin-left:{{ $message->sender_user_id === auth()->id() ? 'auto' : '0' }}">
+<strong style="font-size:12px;color:var(--navy)">{{ $message->sender_user_id === auth()->id() ? 'Anda' : 'Murid' }}</strong>
+<div class="value" style="white-space:pre-wrap;margin-top:5px">{{ $message->message }}</div>
+<small style="display:block;color:var(--muted);font-size:11px;margin-top:7px">{{ $message->created_at?->format('d/m/Y H:i') }}</small>
+</div>
+@endforeach
+</div>
+@else
+<p class="empty">Belum ada pesan dalam percakapan.</p>
+@endif
+@if(!($isAdminReadOnly ?? false) && in_array($complaint->status, ['in_review', 'waiting_student'], true))
+<form method="POST" action="{{ auth()->user()->role === 'admin' ? route('admin.complaints.reply',$complaint) : route('guru-bk.complaints.reply',$complaint) }}" style="margin-top:18px">
+@csrf
+<label for="handler_message">Kirim pesan kepada murid</label>
+<textarea id="handler_message" name="message" rows="4" minlength="2" maxlength="5000" required placeholder="Tuliskan pertanyaan, arahan, atau tanggapan yang dapat dibaca murid.">{{ old('message') }}</textarea>
+<div class="actions"><button type="submit">Kirim Pesan</button></div>
+</form>
+@elseif(in_array($complaint->status, ['escalated', 'resolved'], true))
+<p class="notice">Percakapan telah ditutup untuk pengiriman pesan karena pengaduan sudah {{ $complaint->status === 'escalated' ? 'dieskalasikan' : 'diselesaikan' }}.</p>
+@endif
+</section>
 @if(!($isAdminReadOnly ?? false))
 @if($complaint->status !== 'escalated' && $complaint->status !== 'resolved')
 <section class="card">
