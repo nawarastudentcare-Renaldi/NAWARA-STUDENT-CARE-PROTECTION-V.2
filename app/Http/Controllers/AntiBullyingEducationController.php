@@ -83,21 +83,25 @@ class AntiBullyingEducationController extends Controller
     {
         $this->authorizeEditor($request);
         $data = $this->validated($request);
-        $oldImagePath = $lesson->image_path;
         $newImagePath = $request->file('image')?->store('anti-bullying-lessons', 'public');
-        $old = $lesson->only(['title', 'category', 'target_grade', 'status']);
-        $contentChanged = array_key_exists('content', $data) && $data['content'] !== $lesson->content;
+        $oldImagePath = null;
 
         try {
-            DB::transaction(function () use ($request, $lesson, $data, $newImagePath, $old, $contentChanged): void {
-                $lesson->fill($data);
+            DB::transaction(function () use ($request, $lesson, $data, $newImagePath, &$oldImagePath): void {
+                $lockedLesson = AntiBullyingLesson::query()->lockForUpdate()->findOrFail($lesson->id);
+                $oldImagePath = $lockedLesson->image_path;
+                $old = $lockedLesson->only(['title', 'category', 'target_grade', 'status']);
+                $contentChanged = array_key_exists('content', $data)
+                    && $data['content'] !== $lockedLesson->content;
+
+                $lockedLesson->fill($data);
                 // Every content edit returns the lesson to draft for review before republication.
-                $lesson->status = 'draft';
-                if ($newImagePath) $lesson->image_path = $newImagePath;
-                $lesson->updated_by_user_id = $request->user()->id;
-                $lesson->save();
-                $this->audit($request, $lesson, 'anti_bullying.lesson_updated', $old,
-                    $lesson->only(['title', 'category', 'target_grade', 'status']) + [
+                $lockedLesson->status = 'draft';
+                if ($newImagePath) $lockedLesson->image_path = $newImagePath;
+                $lockedLesson->updated_by_user_id = $request->user()->id;
+                $lockedLesson->save();
+                $this->audit($request, $lockedLesson, 'anti_bullying.lesson_updated', $old,
+                    $lockedLesson->only(['title', 'category', 'target_grade', 'status']) + [
                         'content_changed' => $contentChanged,
                         'image_changed' => $newImagePath !== null,
                     ]);
