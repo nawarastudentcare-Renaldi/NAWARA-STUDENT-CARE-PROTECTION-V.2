@@ -47,7 +47,7 @@ class StudentSelfRegistrationTest extends TestCase
             'subject_id' => $user->id,
         ]);
 
-        $this->post('/login', [
+        $this->from('/login')->post('/login', [
             'username' => 'murid_daftar',
             'password' => 'Password12345',
         ])->assertRedirect('/login');
