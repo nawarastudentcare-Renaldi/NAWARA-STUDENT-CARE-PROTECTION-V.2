@@ -249,6 +249,46 @@ class FormalComplaintTest extends TestCase
         ]);
     }
 
+    public function test_deactivated_anti_bullying_account_cannot_update_active_case_assignment(): void
+    {
+        $student = $this->student('murid-akun-tim-dinonaktifkan');
+        $counselor = $this->staff('guru_bk', 'bk-akun-tim-dinonaktifkan');
+        $member = $this->staff('anti_bullying', 'tim-akun-dinonaktifkan');
+        $complaint = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $counselor->id,
+            'reference_number' => 'NWR-TEST-TEAM-ACCOUNT-INACTIVE',
+            'category' => 'lainnya',
+            'title' => 'Penugasan akun nonaktif',
+            'description' => 'Akun yang dinonaktifkan tidak boleh memperbarui perkembangan kasus.',
+            'status' => 'escalated',
+            'escalated_at' => now(),
+            'escalation_note' => 'Kasus membutuhkan tindak lanjut.',
+        ]);
+        $assignment = $complaint->teamAssignments()->create([
+            'staff_profile_id' => $member->staffProfile->id,
+            'assigned_by_user_id' => $this->user('principal', 'kepsek-akun-tim-nonaktif')->id,
+            'assigned_at' => now(),
+        ]);
+        $member->forceFill(['status' => 'inactive'])->save();
+
+        $this->actingAs($member)->patch(route('anti-bullying.complaints.update', $assignment), [
+            'status' => 'in_progress',
+            'progress_note' => 'Akun yang sudah nonaktif mencoba memperbarui kasus.',
+        ])->assertUnauthorized();
+
+        $this->assertDatabaseHas('formal_complaint_team_assignments', [
+            'id' => $assignment->id,
+            'status' => 'pending',
+            'progress_note' => null,
+            'ended_at' => null,
+        ]);
+        $this->assertDatabaseMissing('audit_logs', [
+            'event' => 'complaint.anti_bullying_progress_updated',
+            'subject_id' => $complaint->id,
+        ]);
+    }
+
     public function test_anti_bullying_member_sees_only_cases_assigned_to_them(): void
     {
         $student = $this->student();
