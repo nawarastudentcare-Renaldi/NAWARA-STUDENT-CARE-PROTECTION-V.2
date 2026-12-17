@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -137,6 +138,34 @@ class AdminStaffAccountTest extends TestCase
         $this->assertSame(2, AuditLog::where('event', 'staff_account.status_changed')->count());
     }
 
+
+    public function test_deactivating_staff_revokes_existing_database_sessions_and_records_that_action(): void
+    {
+        $admin = $this->makeUser('admin');
+        $staff = $this->makeUser('guru_bk');
+
+        DB::table('sessions')->insert([
+            'id' => 'staff-session-to-revoke',
+            'user_id' => $staff->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'Feature test',
+            'payload' => base64_encode('session-payload'),
+            'last_activity' => now()->timestamp,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.staff-accounts.status', $staff))
+            ->assertRedirect(route('admin.staff-accounts.index'));
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'staff-session-to-revoke']);
+
+        $audit = AuditLog::where('event', 'staff_account.status_changed')->firstOrFail();
+        $this->assertSame(['status' => 'approved'], $audit->old_values);
+        $this->assertSame([
+            'status' => 'inactive',
+            'sessions_revoked' => true,
+        ], $audit->new_values);
+    }
 
     public function test_staff_account_endpoints_cannot_modify_admin_or_student_accounts(): void
     {
