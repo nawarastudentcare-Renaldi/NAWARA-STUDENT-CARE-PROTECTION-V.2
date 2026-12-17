@@ -129,52 +129,58 @@ class StaffAccountController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $user, $validated): void {
+            // Serialize profile edits with account status changes and personnel
+            // management so audit values are read from locked, current rows.
+            $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
+            abort_unless($this->isManagedStaff($lockedUser), 404);
+
+            $profile = $lockedUser->staffProfile()->firstOrCreate(
+                ['user_id' => $lockedUser->id]
+            );
+            $profile = $profile->newQuery()->lockForUpdate()->findOrFail($profile->id);
+
             $oldValues = [
-                'name' => $user->name,
-                'username' => $user->username,
-                'email' => $user->email,
-                'employee_number' => $user->staffProfile?->employee_number,
-                'phone' => $user->staffProfile?->phone,
-                'gender' => $user->staffProfile?->gender,
-                'join_date' => $user->staffProfile?->join_date?->toDateString(),
+                'name' => $lockedUser->name,
+                'username' => $lockedUser->username,
+                'email' => $lockedUser->email,
+                'employee_number' => $profile->employee_number,
+                'phone' => $profile->phone,
+                'gender' => $profile->gender,
+                'join_date' => $profile->join_date?->toDateString(),
             ];
 
-            $user->fill([
+            $lockedUser->fill([
                 'name' => $validated['name'],
                 'username' => $validated['username'],
                 'email' => $validated['email'] ?? null,
             ]);
-            $user->save();
+            $lockedUser->save();
 
-            $user->staffProfile()->updateOrCreate(
-                ['user_id' => $user->id],
-                [
-                    'employee_number' => $validated['employee_number'] ?? null,
-                    'phone' => $validated['phone'] ?? null,
-                    'gender' => $validated['gender'] ?? null,
-                    'join_date' => $validated['join_date'] ?? null,
-                ]
-            );
+            $profile->update([
+                'employee_number' => $validated['employee_number'] ?? null,
+                'phone' => $validated['phone'] ?? null,
+                'gender' => $validated['gender'] ?? null,
+                'join_date' => $validated['join_date'] ?? null,
+            ]);
 
             AuditLog::create([
                 'actor_user_id' => $request->user()->id,
                 'event' => 'staff_account.updated',
                 'subject_type' => User::class,
-                'subject_id' => $user->id,
+                'subject_id' => $lockedUser->id,
                 'old_values' => $oldValues,
                 'new_values' => [
-                    'name' => $user->name,
-                    'username' => $user->username,
-                    'email' => $user->email,
-                    'employee_number' => $validated['employee_number'] ?? null,
-                    'phone' => $validated['phone'] ?? null,
-                    'gender' => $validated['gender'] ?? null,
-                    'join_date' => $validated['join_date'] ?? null,
+                    'name' => $lockedUser->name,
+                    'username' => $lockedUser->username,
+                    'email' => $lockedUser->email,
+                    'employee_number' => $profile->employee_number,
+                    'phone' => $profile->phone,
+                    'gender' => $profile->gender,
+                    'join_date' => $profile->join_date?->toDateString(),
                 ],
                 'ip_address' => $request->ip(),
-                'user_agent' => substr((string) $request->userAgent(), 0, 2000),
-            ]);
-        });
+                'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            ]);;
 
         return redirect()->route('admin.staff-accounts.index')
             ->with('success', 'Data petugas berhasil diperbarui.');
