@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\ConsultationRequest;
 use App\Models\FormalComplaint;
+use App\Models\FormalComplaintTeamAssignment;
 use App\Models\StoryConversation;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -222,10 +223,18 @@ class StaffAccountController extends Controller
                     ->whereNull('closed_at')
                     ->exists();
 
+                $hasActiveTeamAssignments = $lockedUser->role === UserRole::AntiBullying->value
+                    && $staffProfileId
+                    && FormalComplaintTeamAssignment::query()
+                        ->where('staff_profile_id', $staffProfileId)
+                        ->whereNull('ended_at')
+                        ->whereHas('complaint', fn ($query) => $query->where('status', 'escalated'))
+                        ->exists();
+
                 abort_unless(
-                    ! ($hasOpenComplaints || $hasPendingConsultations || $hasOpenStories),
+                    ! ($hasOpenComplaints || $hasPendingConsultations || $hasOpenStories || $hasActiveTeamAssignments),
                     422,
-                    'Akun Guru BK belum dapat dinonaktifkan karena masih memiliki pengaduan, konsultasi, atau Ruang Cerita yang aktif. Selesaikan atau eskalasikan seluruh penanganan melalui alur resmi terlebih dahulu.'
+                    'Akun petugas belum dapat dinonaktifkan karena masih memiliki penanganan aktif. Selesaikan atau tutup seluruh penugasan melalui alur resmi terlebih dahulu.'
                 );
             }
 
