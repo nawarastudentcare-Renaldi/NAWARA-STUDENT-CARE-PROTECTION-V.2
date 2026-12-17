@@ -206,4 +206,32 @@ class ReportsAndNotificationsTest extends TestCase
     }
 
 
+    public function test_reports_require_an_active_approved_counselor_profile_and_reject_other_staff_roles(): void
+    {
+        $inactiveCounselor = $this->account('guru_bk', 'bk-report-inactive');
+        $inactiveCounselor->staffProfile()->create(['employment_status' => 'inactive']);
+
+        $pendingCounselor = $this->account('guru_bk', 'bk-report-pending');
+        $pendingCounselor->status = 'pending';
+        $pendingCounselor->save();
+        $pendingCounselor->staffProfile()->create(['employment_status' => 'active']);
+
+        $principal = $this->account('principal', 'principal-report-denied');
+        $antiBullying = $this->account('anti_bullying', 'team-report-denied');
+
+        foreach ([$inactiveCounselor, $pendingCounselor, $principal, $antiBullying] as $user) {
+            $this->actingAs($user)->get(route('admin.reports.index'))->assertForbidden();
+            $this->actingAs($user)->get(route('admin.reports.print'))->assertForbidden();
+            $this->actingAs($user)->get(route('admin.reports.export'))->assertForbidden();
+        }
+
+        $activeCounselor = $this->account('guru_bk', 'bk-report-active-profile');
+        $activeCounselor->staffProfile()->create(['employment_status' => 'active']);
+
+        $this->actingAs($activeCounselor)->get(route('admin.reports.index'))->assertOk();
+        $this->actingAs($activeCounselor)->get(route('admin.reports.print'))->assertOk();
+        $this->actingAs($activeCounselor)->get(route('admin.reports.export'))->assertOk();
+    }
+
+
 }
