@@ -92,6 +92,63 @@ class PersonnelManagementTest extends TestCase
         $this->assertSame('leave', $audit->new_values['employment_status']);
     }
 
+    public function test_staff_profile_cannot_be_deactivated_while_counselor_has_open_case_work(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-profile-open-work');
+        $counselor = $this->makeUser('guru_bk', 'bk-profile-open-work');
+        $profile = $counselor->staffProfile()->create(['employment_status' => 'active']);
+
+        $studentUser = $this->makeUser('student', 'murid-profile-open-work');
+        $studentUser->student()->create([
+            'nis' => 'NIS-PROFILE-OPEN-WORK',
+            'gender' => 'P',
+            'program' => 'bilingual',
+            'enrollment_status' => 'active',
+        ]);
+
+        $complaint = FormalComplaint::create([
+            'student_id' => $studentUser->student->id,
+            'assigned_to_user_id' => $counselor->id,
+            'reference_number' => 'NWR-PROFILE-OPEN-001',
+            'category' => 'lainnya',
+            'title' => 'Kasus aktif',
+            'description' => 'Kasus ini masih menunggu penanganan Guru BK yang ditugaskan.',
+            'status' => 'submitted',
+            'assigned_at' => now(),
+        ]);
+
+        $consultation = ConsultationRequest::create([
+            'student_id' => $studentUser->student->id,
+            'counselor_staff_profile_id' => $profile->id,
+            'topic' => 'Konsultasi',
+            'details' => 'Permohonan konsultasi yang belum ditanggapi.',
+            'status' => 'pending',
+        ]);
+
+        $story = StoryConversation::forceCreate([
+            'student_id' => $studentUser->student->id,
+            'counselor_staff_profile_id' => $profile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.personnel.profile.update', $counselor), [
+                'employment_status' => 'leave',
+            ])
+            ->assertStatus(422)
+            ->assertSee('masih ada penugasan atau penanganan aktif');
+
+        $this->assertSame('active', $profile->fresh()->employment_status);
+        $this->assertSame($counselor->id, $complaint->fresh()->assigned_to_user_id);
+        $this->assertSame('pending', $consultation->fresh()->status);
+        $this->assertNull($story->fresh()->closed_at);
+        $this->assertDatabaseMissing('audit_logs', [
+            'event' => 'staff_profile.updated',
+            'subject_id' => $profile->id,
+        ]);
+    }
+
     public function test_staff_status_can_change_after_all_assignments_are_ended(): void
     {
         $admin = $this->makeUser('admin', 'admin-status-after-end');
