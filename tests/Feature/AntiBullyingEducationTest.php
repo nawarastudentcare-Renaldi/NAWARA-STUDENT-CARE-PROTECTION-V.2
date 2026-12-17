@@ -198,6 +198,35 @@ class AntiBullyingEducationTest extends TestCase
         $this->assertDatabaseCount('anti_bullying_declarations', 0);
     }
 
+    public function test_declaration_results_preserve_participation_of_inactive_students_and_class_snapshot(): void
+    {
+        $student = $this->user('student', 'murid-deklarasi-nonaktif');
+        $student->student()->create([
+            'nis' => 'NIS-DEKLARASI-NONAKTIF',
+            'gender' => 'L',
+            'program' => 'regular',
+            'enrollment_status' => 'active',
+        ]);
+
+        AntiBullyingDeclaration::create([
+            'user_id' => $student->id,
+            'declaration_version' => '2026.1',
+            'declaration_text' => 'Saya berkomitmen menjaga lingkungan sekolah aman.',
+            'class_name' => 'VII-A',
+            'accepted_at' => now(),
+        ]);
+
+        $student->update(['status' => 'inactive']);
+        $admin = $this->user('admin', 'admin-rekap-deklarasi-nonaktif');
+
+        $this->actingAs($admin)
+            ->get(route('admin.anti-bullying-education.declaration-results', ['version' => '2026.1']))
+            ->assertOk()
+            ->assertSee('Nama murid-deklarasi-nonaktif')
+            ->assertSee('VII-A')
+            ->assertSee('1');
+    }
+
     public function test_guru_bk_cannot_access_admin_declaration_results(): void
     {
         $bk = $this->user('guru_bk', 'bk-deklarasi-forbidden');
