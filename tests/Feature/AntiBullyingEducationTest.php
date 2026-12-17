@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AntiBullyingLesson;
-use App\Models\AntiBullyingQuizAttempt;
+use App\Models\AntiBullyingDeclaration;
 use App\Models\AcademicYear;
 use App\Models\SchoolClass;
 use App\Models\User;
@@ -85,48 +85,46 @@ class AntiBullyingEducationTest extends TestCase
         $this->actingAs($student)->get(route('student.anti-bullying-education.index'))
             ->assertOk()
             ->assertSee('Belajar Menjadi Saksi')
-            ->assertSee('Belajar dari Kasus Perundungan di Malang')
-            ->assertSee('Pertanyaan refleksi')
-            ->assertSee('CNN Indonesia')
+            ->assertSee('SAHABAT ANTI-BULLYING NAWARA')
+            ->assertSee('Saya Berkomitmen')
+            ->assertDontSee('Kuis Pemahaman Anti-Bullying')
             ->assertDontSee('Materi Draf Rahasia');
     }
 
-    public function test_student_quiz_is_scored_on_server_and_saved_for_admin_monitoring(): void
+    public function test_student_can_accept_declaration_once_and_admin_can_monitor_it(): void
     {
-        $student = $this->user('student', 'murid-kuis-test');
+        $student = $this->user('student', 'murid-deklarasi-test');
         $student->student()->create([
-            'nis' => 'NIS-KUIS-TEST',
+            'nis' => 'NIS-DEKLARASI-TEST',
             'gender' => 'L',
             'program' => 'bilingual',
             'enrollment_status' => 'active',
         ]);
 
-        $this->actingAs($student)->get(route('student.anti-bullying-education.quiz'))
-            ->assertOk()
-            ->assertSee('Kuis Pemahaman Anti-Bullying');
+        $this->actingAs($student)->post(route('student.anti-bullying-education.declaration.accept'), [
+            'commitment' => '1',
+        ])->assertRedirect(route('student.anti-bullying-education.index'));
 
-        $this->actingAs($student)->post(route('student.anti-bullying-education.quiz.submit'), [
-            'answers' => [1 => 2, 2 => 1, 3 => 2, 4 => 2, 5 => 0],
-        ])->assertRedirect(route('student.anti-bullying-education.quiz'));
-
-        $this->assertDatabaseHas('anti_bullying_quiz_attempts', [
-            'user_id' => $student->id,
-            'score' => 5,
-            'total_questions' => 5,
-        ]);
+        $this->assertDatabaseCount('anti_bullying_declarations', 1);
         $this->assertDatabaseHas('audit_logs', [
             'actor_user_id' => $student->id,
-            'event' => 'anti_bullying.quiz_completed',
+            'event' => 'anti_bullying.declaration_accepted',
         ]);
 
-        $admin = $this->user('admin', 'admin-kuis-monitor');
-        $this->actingAs($admin)->get(route('admin.anti-bullying-education.quiz-results'))
+        $this->post(route('student.anti-bullying-education.declaration.accept'), [
+            'commitment' => '1',
+        ])->assertRedirect();
+
+        $this->assertDatabaseCount('anti_bullying_declarations', 1);
+
+        $admin = $this->user('admin', 'admin-deklarasi-monitor');
+        $this->actingAs($admin)->get(route('admin.anti-bullying-education.declaration-results'))
             ->assertOk()
-            ->assertSee('Nama murid-kuis-test')
-            ->assertSee('5/5');
+            ->assertSee('Nama murid-deklarasi-test')
+            ->assertSee('2026.1');
     }
 
-    public function test_inactive_student_cannot_access_education_or_submit_quiz(): void
+    public function test_inactive_student_cannot_access_education_or_accept_declaration(): void
     {
         $student = $this->user('student', 'murid-alumni-edukasi');
         $student->student()->create([
@@ -137,34 +135,32 @@ class AntiBullyingEducationTest extends TestCase
         ]);
 
         $this->actingAs($student)->get(route('student.anti-bullying-education.index'))->assertForbidden();
-        $this->get(route('student.anti-bullying-education.quiz'))->assertForbidden();
-        $this->post(route('student.anti-bullying-education.quiz.submit'), [
-            'answers' => [1 => 2, 2 => 1, 3 => 2, 4 => 2, 5 => 0],
+        $this->post(route('student.anti-bullying-education.declaration.accept'), [
+            'commitment' => '1',
         ])->assertForbidden();
 
-        $this->assertDatabaseCount('anti_bullying_quiz_attempts', 0);
+        $this->assertDatabaseCount('anti_bullying_declarations', 0);
     }
 
-    public function test_incomplete_quiz_submission_is_rejected(): void
+    public function test_declaration_requires_explicit_student_confirmation(): void
     {
-        $student = $this->user('student', 'murid-kuis-invalid');
+        $student = $this->user('student', 'murid-deklarasi-invalid');
         $student->student()->create([
-            'nis' => 'NIS-KUIS-INVALID',
+            'nis' => 'NIS-DEKLARASI-INVALID',
             'gender' => 'P',
             'program' => 'regular',
             'enrollment_status' => 'active',
         ]);
 
-        $this->actingAs($student)->post(route('student.anti-bullying-education.quiz.submit'), [
-            'answers' => [1 => 2, 2 => 1],
-        ])->assertSessionHasErrors();
-        $this->assertDatabaseCount('anti_bullying_quiz_attempts', 0);
+        $this->actingAs($student)->post(route('student.anti-bullying-education.declaration.accept'), [])
+            ->assertSessionHasErrors('commitment');
+        $this->assertDatabaseCount('anti_bullying_declarations', 0);
     }
 
-    public function test_guru_bk_cannot_open_admin_quiz_results(): void
+    public function test_guru_bk_cannot_access_admin_declaration_results(): void
     {
-        $bk = $this->user('guru_bk', 'bk-kuis-forbidden');
-        $this->actingAs($bk)->get(route('admin.anti-bullying-education.quiz-results'))
+        $bk = $this->user('guru_bk', 'bk-deklarasi-forbidden');
+        $this->actingAs($bk)->get(route('admin.anti-bullying-education.declaration-results'))
             ->assertForbidden();
     }
 
@@ -176,7 +172,7 @@ class AntiBullyingEducationTest extends TestCase
         $this->actingAs($bk)->get(route('guru-bk.anti-bullying-education.index'))
             ->assertOk()
             ->assertSee('Tambah Materi')
-            ->assertSee('Lihat Hasil Kuis Murid');
+            ->assertSee('Lihat Rekap Deklarasi');
 
         $this->get(route('guru-bk.anti-bullying-education.create'))->assertOk();
 
@@ -204,7 +200,7 @@ class AntiBullyingEducationTest extends TestCase
             ->assertRedirect();
         $this->assertSame('published', $lesson->fresh()->status);
 
-        $this->get(route('guru-bk.anti-bullying-education.quiz-results'))->assertOk();
+        $this->get(route('guru-bk.anti-bullying-education.declaration-results'))->assertOk();
         $this->assertDatabaseHas('audit_logs', [
             'actor_user_id' => $bk->id,
             'event' => 'anti_bullying.lesson_status_changed',
@@ -243,46 +239,13 @@ class AntiBullyingEducationTest extends TestCase
                 'content' => 'Materi ini tidak boleh diubah oleh Guru BK yang tidak aktif.',
             ])->assertForbidden();
             $this->patch(route('guru-bk.anti-bullying-education.status', $lesson))->assertForbidden();
-            $this->get(route('guru-bk.anti-bullying-education.quiz-results'))->assertForbidden();
+            $this->get(route('guru-bk.anti-bullying-education.declaration-results'))->assertForbidden();
         }
 
         $this->assertDatabaseMissing('anti_bullying_lessons', ['title' => 'Materi Tidak Sah']);
         $this->assertSame('Materi Uji Akses', $lesson->fresh()->title);
         $this->assertSame('draft', $lesson->fresh()->status);
     }
-
-    public function test_assessment_average_uses_latest_attempt_per_student(): void
-    {
-        $student = $this->user('student', 'murid-latest-score');
-        $student->student()->create([
-            'nis' => 'NIS-LATEST-SCORE',
-            'gender' => 'L',
-            'program' => 'regular',
-            'enrollment_status' => 'active',
-        ]);
-
-        AntiBullyingQuizAttempt::create([
-            'user_id' => $student->id,
-            'score' => 1,
-            'total_questions' => 5,
-            'answers' => [],
-            'completed_at' => now()->subMinute(),
-        ]);
-        AntiBullyingQuizAttempt::create([
-            'user_id' => $student->id,
-            'score' => 5,
-            'total_questions' => 5,
-            'answers' => [],
-            'completed_at' => now(),
-        ]);
-
-        $admin = $this->user('admin', 'admin-latest-score');
-        $this->actingAs($admin)->get(route('admin.anti-bullying-education.quiz-results'))
-            ->assertOk()
-            ->assertSee('100.0%')
-            ->assertSee('Belum ditempatkan');
-    }
-
 
     public function test_admin_can_upload_a_small_static_poster_but_video_is_rejected(): void
     {
