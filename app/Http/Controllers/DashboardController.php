@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -25,7 +26,12 @@ class DashboardController extends Controller
 
     public function admin(): View
     {
-        return view('dashboards.admin');
+        $pendingRegistrationCount = User::query()
+            ->where('role', UserRole::Student->value)
+            ->where('status', 'pending')
+            ->count();
+
+        return view('dashboards.admin', compact('pendingRegistrationCount'));
     }
 
     public function guruBK(): View
