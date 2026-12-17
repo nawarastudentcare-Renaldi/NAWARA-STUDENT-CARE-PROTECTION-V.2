@@ -425,4 +425,33 @@ class ReportsAndNotificationsTest extends TestCase
         $this->assertContains($response->getStatusCode(), [401, 403]);
     }
 
+
+    public function test_notification_title_and_message_are_rendered_as_escaped_text(): void
+    {
+        $user = $this->account('student', 'student-notification-xss');
+        $id = (string) Str::uuid();
+        $payload = '<script>alert("nawara")</script>';
+
+        DB::table('notifications')->insert([
+            'id' => $id,
+            'type' => 'nawara.system',
+            'notifiable_type' => User::class,
+            'notifiable_id' => $user->id,
+            'data' => json_encode([
+                'title' => $payload,
+                'message' => $payload,
+                'url' => '/notifikasi',
+            ]),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee(e($payload), false)
+            ->assertDontSee($payload, false);
+    }
+
+
 }
