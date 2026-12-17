@@ -92,6 +92,36 @@ class PersonnelManagementTest extends TestCase
         $this->assertSame('leave', $audit->new_values['employment_status']);
     }
 
+    public function test_staff_status_can_change_after_all_assignments_are_ended(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-status-after-end');
+        $staff = $this->makeUser('guru_bk', 'bk-status-after-end');
+        $profile = $staff->staffProfile()->create(['employment_status' => 'active']);
+        $position = StaffPosition::create([
+            'name' => 'Koordinator Selesai',
+            'code' => 'koordinator_selesai',
+            'is_active' => true,
+        ]);
+        $assignment = StaffAssignment::create([
+            'staff_profile_id' => $profile->id,
+            'staff_position_id' => $position->id,
+            'assigned_by_user_id' => $admin->id,
+            'start_date' => '2026-01-01',
+            'end_date' => '2026-12-16',
+        ]);
+
+        $this->actingAs($admin)->patch(route('admin.personnel.profile.update', $staff), [
+            'employment_status' => 'leave',
+        ])->assertRedirect();
+
+        $this->assertSame('leave', $profile->fresh()->employment_status);
+        $this->assertSame('2026-12-16', $assignment->fresh()->end_date->toDateString());
+
+        $audit = AuditLog::where('event', 'staff_profile.updated')->firstOrFail();
+        $this->assertSame('active', $audit->old_values['employment_status']);
+        $this->assertSame('leave', $audit->new_values['employment_status']);
+    }
+
     public function test_staff_status_cannot_become_inactive_while_active_assignments_remain(): void
     {
         $admin = $this->makeUser('admin', 'admin-status-assignment');
