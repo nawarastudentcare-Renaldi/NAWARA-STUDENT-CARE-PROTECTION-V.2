@@ -955,9 +955,24 @@ class StoryConversationTest extends TestCase
             'changed_by_user_id' => $adminUtama->id,
         ]);
 
+        // Mengetahui URL tidak memberi Admin sekolah hak mengunduh laporan apa pun.
         $this->actingAs($schoolAdmin)
             ->get(route('admin.stories.anonymous.investigation-download'))
             ->assertForbidden();
+
+        $this->actingAs($schoolAdmin)
+            ->get(route('admin.stories.anonymous.download'))
+            ->assertForbidden();
+
+        // Percobaan yang ditolak tidak boleh tercatat sebagai ekspor berhasil.
+        $this->assertDatabaseMissing('audit_logs', [
+            'actor_user_id' => $schoolAdmin->id,
+            'event' => 'story.anonymous_investigation_exported',
+        ]);
+        $this->assertDatabaseMissing('audit_logs', [
+            'actor_user_id' => $schoolAdmin->id,
+            'event' => 'story.anonymous_data_exported',
+        ]);
     }
 
 
