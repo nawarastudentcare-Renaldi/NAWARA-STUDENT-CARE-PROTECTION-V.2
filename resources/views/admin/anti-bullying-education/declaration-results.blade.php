@@ -15,6 +15,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px;border-t
 <header><h1>Rekap Deklarasi Anti-Bullying</h1><p>NAWARA · SMP Islam Al Azhar 52 Bengkulu</p></header>
 <main>
 <section class="panel"><div class="muted">Murid yang telah menyatakan komitmen · Versi {{ $summary['version'] }}</div><div class="stat">{{ $summary['total'] }}</div><p class="muted">Daftar ini hanya untuk pemantauan internal oleh Admin dan Guru BK yang berwenang. Tidak digunakan untuk membuat peringkat atau mempermalukan murid.</p><a class="btn" href="{{ route(auth()->user()->role === 'admin' ? 'admin.anti-bullying-education.index' : 'guru-bk.anti-bullying-education.index') }}">← Kembali</a></section>
+<section class="panel"><h2>Partisipasi per Kelas</h2><div class="table-wrap"><table><thead><tr><th>Kelas</th><th>Jumlah Murid</th></tr></thead><tbody>
+@forelse($byClass as $class)<tr><td>{{ $class->class_name }}</td><td>{{ $class->total }}</td></tr>@empty<tr><td colspan="2">Belum ada data partisipasi.</td></tr>@endforelse
+</tbody></table></div></section>
 <section class="panel"><h2>Riwayat Komitmen</h2><div class="table-wrap"><table><thead><tr><th>Nama Murid</th><th>Kelas saat deklarasi</th><th>Versi</th><th>Waktu Persetujuan</th></tr></thead><tbody>
 @forelse($declarations as $item)<tr><td>{{ $item->user->name }}</td><td>{{ $item->class_name ?? 'Belum ditempatkan' }}</td><td>{{ $item->declaration_version }}</td><td>{{ $item->accepted_at->format('d/m/Y H:i') }}</td></tr>
 @empty<tr><td colspan="4">Belum ada murid yang menyatakan komitmen.</td></tr>@endforelse
