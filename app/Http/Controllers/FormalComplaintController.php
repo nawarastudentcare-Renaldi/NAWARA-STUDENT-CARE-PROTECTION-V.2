@@ -218,15 +218,30 @@ class FormalComplaintController extends Controller
                 $locked->only(['status', 'public_summary', 'internal_notes', 'resolved_at', 'retention_expires_at', 'retention_reminder_sent_at']));
         });
 
-        $isResolved = $data['status'] === 'resolved';
+        $notification = match ($data['status']) {
+            'waiting_student' => [
+                'title' => 'Tanggapan Anda diperlukan',
+                'message' => 'Petugas membutuhkan informasi tambahan untuk melanjutkan pengaduan Anda. Silakan buka Riwayat Pengaduan Saya dan periksa perkembangan pengaduan ' . $complaint->reference_number . '.',
+                'type' => 'complaint.waiting_student',
+            ],
+            'resolved' => [
+                'title' => 'Pengaduan telah diselesaikan',
+                'message' => 'Petugas sekolah telah menyelesaikan penanganan pengaduan ' . $complaint->reference_number . '. Silakan buka Riwayat Pengaduan Saya untuk membaca ringkasan hasil tindak lanjut.',
+                'type' => 'complaint.resolved',
+            ],
+            default => [
+                'title' => 'Pembaruan pengaduan',
+                'message' => 'Perkembangan pengaduan ' . $complaint->reference_number . ' telah diperbarui. Silakan buka Riwayat Pengaduan Saya untuk melihat informasi terbaru.',
+                'type' => 'complaint.updated',
+            ],
+        };
+
         InAppNotification::send(
             $complaint->student?->user,
-            $isResolved ? 'Pengaduan telah diselesaikan' : 'Pembaruan pengaduan',
-            $isResolved
-                ? 'Petugas sekolah telah menyelesaikan penanganan pengaduan Anda. Silakan buka Riwayat Pengaduan Saya untuk membaca ringkasan hasil tindak lanjut.'
-                : 'Status atau ringkasan tindak lanjut pengaduan Anda telah diperbarui. Silakan buka Riwayat Pengaduan Saya untuk melihat perkembangannya.',
+            $notification['title'],
+            $notification['message'],
             route('student.complaints.index'),
-            $isResolved ? 'complaint.resolved' : 'complaint.updated'
+            $notification['type']
         );
 
         return back()->with('success', 'Perkembangan pengaduan berhasil disimpan.');
