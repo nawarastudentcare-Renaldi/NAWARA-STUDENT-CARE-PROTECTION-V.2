@@ -348,7 +348,9 @@ class StoryConversationController extends Controller
             404
         );
 
-        $conversation->load('messages.sender');
+        // The counselor view labels messages using sender_user_id and the
+        // conversation's anonymity setting; sender account records are unnecessary.
+        $conversation->load('messages');
         if (! $conversation->is_anonymous) {
             $conversation->load('student.user');
         }
