@@ -10,7 +10,9 @@ use App\Models\StoryIdentitySetting;
 use App\Models\StoryIdentityDisclosureRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class StoryConversationTest extends TestCase
@@ -942,6 +944,69 @@ class StoryConversationTest extends TestCase
             'actor_user_id' => $admin->id,
             'event' => 'story.anonymous_investigation_exported',
         ]);
+    }
+
+    public function test_disclosure_request_submission_and_review_are_audited_and_cannot_be_reprocessed(): void
+    {
+        Storage::fake('local');
+        $adminUtama = $this->user('admin', 'admin-alur-utama');
+        $schoolAdmin = $this->user('admin', 'admin-alur-sekolah');
+        StoryIdentitySetting::query()->forceCreate([
+            'id' => 1,
+            'code_hash' => Hash::make('KodeAlur-UjiAman-2026'),
+            'authorized_admin_user_id' => $adminUtama->id,
+            'changed_by_user_id' => $adminUtama->id,
+        ]);
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_user_id' => $this->student()->id,
+            'counselor_user_id' => $this->counselor()->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+
+        $submission = $this->actingAs($schoolAdmin)->post(
+            route('admin.stories.identity-requests.store', $conversation),
+            [
+                'reason' => 'Permohonan resmi untuk pemeriksaan dugaan kekerasan.',
+                'document' => UploadedFile::fake()->createWithContent('berita-acara.pdf', '%PDF-1.4 dokumen resmi uji'),
+            ]
+        );
+        $submission->assertRedirect(route('admin.stories.show', $conversation));
+
+        $identityRequest = StoryIdentityDisclosureRequest::query()->firstOrFail();
+        $this->assertSame('pending', $identityRequest->status);
+        Storage::disk('local')->assertExists($identityRequest->document_path);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $schoolAdmin->id,
+            'event' => 'story.identity_disclosure_requested',
+            'subject_id' => $identityRequest->id,
+        ]);
+
+        $reviewUrl = route('admin.stories.identity-requests.review', $identityRequest);
+        $this->actingAs($adminUtama)->patch($reviewUrl, [
+            'decision' => 'approved',
+            'review_note' => 'Dokumen dan alasan permohonan telah diperiksa.',
+        ])->assertRedirect(route('admin.stories.identity-requests.show', $identityRequest));
+
+        $identityRequest->refresh();
+        $this->assertSame('approved', $identityRequest->status);
+        $this->assertSame($adminUtama->id, $identityRequest->reviewed_by_user_id);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $adminUtama->id,
+            'event' => 'story.identity_disclosure_request_decided',
+            'subject_id' => $identityRequest->id,
+        ]);
+
+        $this->actingAs($adminUtama)->patch($reviewUrl, [
+            'decision' => 'rejected',
+            'review_note' => 'Percobaan mengubah keputusan yang sudah final.',
+        ])->assertStatus(409);
+
+        $this->assertSame('approved', $identityRequest->fresh()->status);
+        $this->assertSame(1, AuditLog::query()
+            ->where('event', 'story.identity_disclosure_request_decided')
+            ->where('subject_id', $identityRequest->id)
+            ->count());
     }
 
     public function test_only_designated_admin_can_download_request_document_and_access_is_audited(): void
