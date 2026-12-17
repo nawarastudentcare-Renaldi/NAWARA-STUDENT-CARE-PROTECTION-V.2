@@ -47,8 +47,7 @@ th{font-weight:700;background:#f5f6f8;color:#222}
 <div class="metric"><span>Pengaduan formal</span><strong>{{ $summary['complaint_total'] }}</strong></div>
 <div class="metric"><span>Konsultasi BK</span><strong>{{ $summary['consultation_total'] }}</strong></div>
 <div class="metric"><span>Ruang Cerita</span><strong>{{ $summary['story_total'] }}</strong></div>
-<div class="metric"><span>Percobaan kuis edukasi</span><strong>{{ $summary['quiz_attempts'] }}</strong></div>
-<div class="metric"><span>Rata-rata skor kuis</span><strong>{{ $summary['quiz_average'] }}</strong></div>
+<div class="metric"><span>Murid yang menyatakan Deklarasi Anti-Bullying</span><strong>{{ $summary['declaration_participants'] }}</strong></div>
 <div class="metric"><span>Skorsing berlangsung</span><strong>{{ $summary['active_suspensions'] }}</strong></div>
 <div class="metric"><span>Catatan pelanggaran aktif</span><strong>{{ $summary['violation_records'] }}</strong></div>
 <div class="metric"><span>Total poin pelanggaran aktif</span><strong>{{ $summary['active_violation_points'] }}</strong></div>
