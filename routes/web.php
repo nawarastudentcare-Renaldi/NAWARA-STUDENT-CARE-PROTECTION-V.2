@@ -96,6 +96,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/admin/audit-logs', [AuditLogController::class, 'index'])->name('admin.audit-logs.index');
         Route::get('/admin/pengaturan/kode-identitas-anonim', [StoryIdentitySettingController::class, 'edit'])->name('admin.story-identity-settings.edit');
         Route::put('/admin/pengaturan/kode-identitas-anonim', [StoryIdentitySettingController::class, 'update'])->name('admin.story-identity-settings.update');
+        Route::post('/admin/pengaturan/kode-identitas-anonim/alihkan', [StoryIdentitySettingController::class, 'transfer'])->name('admin.story-identity-settings.transfer');
         Route::get('/admin/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'adminIndex'])->name('admin.anti-bullying-education.index');
         Route::get('/admin/edukasi-anti-bullying/hasil-deklarasi', [AntiBullyingEducationController::class, 'declarationResults'])->name('admin.anti-bullying-education.declaration-results');
         Route::post('/admin/edukasi-anti-bullying/deklarasi/versi', [AntiBullyingEducationController::class, 'storeDeclarationDraft'])->name('admin.anti-bullying-education.declaration-version.store');
