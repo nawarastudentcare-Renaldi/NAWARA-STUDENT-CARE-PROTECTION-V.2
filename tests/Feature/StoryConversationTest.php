@@ -598,4 +598,37 @@ class StoryConversationTest extends TestCase
         ]);
     }
 
+    public function test_anonymous_identity_reveal_is_rate_limited_after_five_failed_attempts(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-identity-rate-limit');
+        $admin = $this->user('admin', 'admin-identity-rate-limit');
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+        config()->set('story_identity.code_hash', Hash::make('KodeRahasia-Benar-2026'));
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->actingAs($admin)->post(route('admin.stories.identity.reveal', $conversation), [
+                'reason' => 'Pemeriksaan keselamatan murid yang memerlukan identitas.',
+                'secret_code' => 'KodeRahasia-Salah-2026',
+            ])->assertSessionHasErrors('secret_code');
+        }
+
+        $this->actingAs($admin)->post(route('admin.stories.identity.reveal', $conversation), [
+            'reason' => 'Pemeriksaan keselamatan murid yang memerlukan identitas.',
+            'secret_code' => 'KodeRahasia-Benar-2026',
+        ])->assertTooManyRequests();
+
+        $this->assertDatabaseCount('story_identity_access_logs', 0);
+        $this->assertSame(5, AuditLog::query()
+            ->where('actor_user_id', $admin->id)
+            ->where('event', 'story.identity_reveal_failed')
+            ->where('subject_id', $conversation->id)
+            ->count());
+    }
+
 }
