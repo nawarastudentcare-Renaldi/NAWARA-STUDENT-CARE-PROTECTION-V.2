@@ -341,4 +341,30 @@ class ConsultationTest extends TestCase
         ]);
     }
 
+
+    public function test_consultation_request_audit_does_not_store_private_topic_or_details(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-consultation-request-audit');
+        $privateTopic = 'TOPIK-RAHASIA-UNIK-NAWARA';
+        $privateDetails = 'DETAIL-RAHASIA-UNIK-NAWARA';
+
+        $this->actingAs($student)->post(route('student.consultations.store'), [
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'topic' => $privateTopic,
+            'details' => $privateDetails,
+        ])->assertRedirect(route('student.consultations.index'));
+
+        $audit = \App\Models\AuditLog::query()
+            ->where('actor_user_id', $student->id)
+            ->where('event', 'consultation.requested')
+            ->firstOrFail();
+
+        $metadata = json_encode([$audit->old_values, $audit->new_values]);
+        $this->assertStringNotContainsString($privateTopic, $metadata);
+        $this->assertStringNotContainsString($privateDetails, $metadata);
+        $this->assertTrue($audit->new_values['topic_recorded']);
+        $this->assertSame('pending', $audit->new_values['status']);
+    }
+
 }
