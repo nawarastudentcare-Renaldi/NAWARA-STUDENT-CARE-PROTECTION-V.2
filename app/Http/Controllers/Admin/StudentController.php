@@ -19,6 +19,7 @@ class StudentController extends Controller
 {
     public function index(Request $request): View
     {
+        $this->authorizeAccess($request);
         $status = $request->validate(['status' => ['nullable', 'in:all,active,alumni,archived']])['status'] ?? 'active';
         $students = Student::query()
             ->when($status !== 'all', fn ($query) => $query->where('enrollment_status', $status))
@@ -33,6 +34,7 @@ class StudentController extends Controller
 
     public function markAsAlumni(Request $request, Student $student): RedirectResponse
     {
+        $this->authorizeAccess($request);
         abort_unless($request->user()->role === 'guru_bk', 403);
         DB::transaction(function () use ($request, $student): void {
             $student = Student::query()->with('user')->lockForUpdate()->findOrFail($student->id);
@@ -93,8 +95,9 @@ class StudentController extends Controller
             ->with('success', 'Status alumni disimpan. Akun murid dinonaktifkan, riwayat kelas dipertahankan, dan masa retensi satu tahun dimulai.');
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
+        $this->authorizeAccess($request);
         $classes = SchoolClass::query()
             ->with('academicYear')
             ->where('status', 'active')
@@ -112,6 +115,7 @@ class StudentController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $this->authorizeAccess($request);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:users,username'],
@@ -188,8 +192,9 @@ class StudentController extends Controller
             ->with('success', 'Data murid dan akun berhasil dibuat. Akun aktif dan wajib mengganti kata sandi saat login pertama.');
     }
 
-    public function placementForm(Student $student): View
+    public function placementForm(Request $request, Student $student): View
     {
+        $this->authorizeAccess($request);
         abort_unless($student->enrollment_status === 'active', 404);
         $student->load(['user', 'classHistories' => fn ($query) => $query->where('status', 'active')->with('schoolClass')]);
         $currentHistory = $student->classHistories->first();
@@ -207,6 +212,7 @@ class StudentController extends Controller
 
     public function storePlacement(Request $request, Student $student): RedirectResponse
     {
+        $this->authorizeAccess($request);
         abort_unless($request->user()->role === 'guru_bk', 403);
         $validated = $request->validate([
             'school_class_id' => ['required', 'integer', 'exists:school_classes,id'],
@@ -270,6 +276,7 @@ class StudentController extends Controller
 
     public function updatePlacementReason(Request $request, Student $student, \App\Models\StudentClassHistory $history): RedirectResponse
     {
+        $this->authorizeAccess($request);
         abort_unless($request->user()->role === 'guru_bk', 403);
         $validated = $request->validate(['reason' => ['nullable', 'string', 'max:1000']]);
         abort_unless((int) $history->student_id === (int) $student->id && $history->status === 'active', 404);
@@ -291,13 +298,15 @@ class StudentController extends Controller
         return redirect()->route('admin.students.placement', $student)->with('success', 'Catatan internal penempatan berhasil diperbarui.');
     }
 
-    public function importForm(): View
+    public function importForm(Request $request): View
     {
+        $this->authorizeAccess($request);
         return view('admin.students.import');
     }
 
-    public function downloadTemplate(): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function downloadTemplate(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
     {
+        $this->authorizeAccess($request);
         $headers = ['nama', 'nis', 'username', 'jenis_kelamin', 'tanggal_lahir', 'program', 'kelas', 'tahun_ajaran'];
         $sample = ['Ahmad Contoh', '2026001', 'ahmad_2026', 'L', '2013-05-10', 'bilingual', 'VII Bilingual 1', '2026/2027'];
 
@@ -312,6 +321,7 @@ class StudentController extends Controller
 
     public function previewImport(Request $request): View|RedirectResponse
     {
+        $this->authorizeAccess($request);
         $request->validate([
             'file' => ['required', 'file', 'mimes:xlsx,csv,txt', 'max:5120'],
         ]);
@@ -400,6 +410,7 @@ class StudentController extends Controller
 
     public function confirmImport(Request $request): RedirectResponse
     {
+        $this->authorizeAccess($request);
         $preview = $request->session()->get('student_import_preview');
         if (!is_array($preview) || count($preview) === 0) {
             return redirect()->route('admin.students.import')->withErrors(['file' => 'Pratinjau impor tidak ditemukan. Silakan unggah ulang.']);
@@ -507,6 +518,7 @@ class StudentController extends Controller
 
     public function credentials(Request $request): View
     {
+        $this->authorizeAccess($request);
         $credentials = $request->session()->pull('student_import_credentials', []);
         abort_if(empty($credentials), 404);
         $credentials = array_map(function (array $item): array {
@@ -515,6 +527,22 @@ class StudentController extends Controller
         }, $credentials);
 
         return view('admin.students.import-credentials', compact('credentials'));
+    }
+
+    private function authorizeAccess(Request $request): void
+    {
+        $user = $request->user();
+
+        abort_unless($user && in_array($user->role, ['admin', 'guru_bk'], true), 403);
+
+        if ($user->role === 'guru_bk') {
+            abort_unless(
+                $user->status === 'approved'
+                    && $user->staffProfile?->employment_status === 'active',
+                403,
+                'Akses hanya tersedia bagi Guru BK dengan profil kepegawaian aktif.'
+            );
+        }
     }
 
     private function readImportFile(string $path, string $extension): array
