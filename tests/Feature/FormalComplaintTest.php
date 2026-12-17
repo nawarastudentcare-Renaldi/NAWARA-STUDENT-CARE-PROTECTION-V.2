@@ -679,7 +679,7 @@ class FormalComplaintTest extends TestCase
         $this->actingAs($admin)->get(route('admin.complaints.monitoring'))
             ->assertOk()
             ->assertSee('NWR-ADMIN-MONITOR')
-            ->assertSee('Pemantauan saja')
+            ->assertSee('Lihat detail dan unduh arsip/bukti (mode pemantauan)')
             ->assertSee('Perkembangan Tim Anti-Bullying')
             ->assertSee('Pendampingan awal telah dilakukan');
 
