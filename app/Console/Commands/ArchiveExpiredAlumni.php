@@ -39,7 +39,9 @@ class ArchiveExpiredAlumni extends Command
 
                         // Never archive the student record while a linked account is missing:
                         // otherwise there is no account to deactivate and the orphan may remain usable.
-                        $linkedUser = $locked->user;
+                        $linkedUser = User::query()
+                            ->lockForUpdate()
+                            ->find($locked->user_id);
                         if (! $linkedUser) {
                             $this->warn("Student {$locked->id} skipped: linked user account not found.");
                             return;
