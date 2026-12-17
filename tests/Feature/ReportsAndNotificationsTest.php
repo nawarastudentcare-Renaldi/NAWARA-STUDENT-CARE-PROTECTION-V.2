@@ -236,6 +236,32 @@ class ReportsAndNotificationsTest extends TestCase
     }
 
 
+    public function test_mark_all_read_only_updates_notifications_owned_by_the_authenticated_user(): void
+    {
+        $first = $this->account('student', 'student-read-all-first');
+        $second = $this->account('student', 'student-read-all-second');
+        $firstId = (string) Str::uuid();
+        $secondId = (string) Str::uuid();
+
+        foreach ([[$firstId, $first], [$secondId, $second]] as [$id, $user]) {
+            DB::table('notifications')->insert([
+                'id' => $id,
+                'type' => 'nawara.system',
+                'notifiable_type' => User::class,
+                'notifiable_id' => $user->id,
+                'data' => json_encode(['title' => 'Privat', 'message' => 'Pesan', 'url' => '/notifikasi']),
+                'read_at' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $this->actingAs($first)->post(route('notifications.read-all'))->assertRedirect();
+
+        $this->assertDatabaseHas('notifications', ['id' => $firstId, 'read_at' => now()->toDateTimeString()]);
+        $this->assertDatabaseHas('notifications', ['id' => $secondId, 'read_at' => null]);
+    }
+
     public function test_inactive_account_cannot_open_or_change_notifications(): void
     {
         $user = $this->account('student', 'student-notification-inactive');
