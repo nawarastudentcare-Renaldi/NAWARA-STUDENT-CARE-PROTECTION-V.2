@@ -131,6 +131,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/admin/pengaduan/{complaint}/arsip', [FormalComplaintController::class, 'downloadCaseArchive'])->whereNumber('complaint')->name('admin.complaints.archive');
         Route::get('/admin/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorShow'])->whereNumber('complaint')->name('admin.complaints.show');
         Route::patch('/admin/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorUpdate'])->whereNumber('complaint')->name('admin.complaints.update');
+        Route::post('/admin/pengaduan/{complaint}/pesan', [FormalComplaintController::class, 'counselorReply'])->whereNumber('complaint')->middleware('throttle:10,1')->name('admin.complaints.reply');
         Route::post('/admin/pengaduan/{complaint}/eskalasi', [FormalComplaintController::class, 'counselorEscalate'])->whereNumber('complaint')->name('admin.complaints.escalate');
         Route::get('/admin/ruang-cerita/anonim', [StoryConversationController::class, 'adminAnonymousIndex'])->name('admin.stories.anonymous.index');
         Route::get('/admin/ruang-cerita/anonim/unduh', [StoryConversationController::class, 'downloadAnonymousData'])->middleware('throttle:5,1')->name('admin.stories.anonymous.download');
@@ -200,6 +201,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/guru-bk/pengaduan/{complaint}/arsip', [FormalComplaintController::class, 'downloadCaseArchive'])->whereNumber('complaint')->name('guru-bk.complaints.archive');
         Route::get('/guru-bk/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorShow'])->whereNumber('complaint')->name('guru-bk.complaints.show');
         Route::patch('/guru-bk/pengaduan/{complaint}', [FormalComplaintController::class, 'counselorUpdate'])->whereNumber('complaint')->name('guru-bk.complaints.update');
+        Route::post('/guru-bk/pengaduan/{complaint}/pesan', [FormalComplaintController::class, 'counselorReply'])->whereNumber('complaint')->middleware('throttle:10,1')->name('guru-bk.complaints.reply');
         Route::post('/guru-bk/pengaduan/{complaint}/eskalasi', [FormalComplaintController::class, 'counselorEscalate'])->whereNumber('complaint')->name('guru-bk.complaints.escalate');
         Route::get('/guru-bk/konsultasi', [ConsultationController::class, 'counselorIndex'])->name('guru-bk.consultations.index');
         Route::post('/guru-bk/konsultasi/{consultation}/tanggapan', [ConsultationController::class, 'counselorRespond'])->whereNumber('consultation')->name('guru-bk.consultations.respond');
