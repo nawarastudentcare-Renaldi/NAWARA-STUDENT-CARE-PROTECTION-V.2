@@ -131,6 +131,13 @@ class ConsultationTest extends TestCase
             ->assertOk()
             ->assertSee('Pemantauan Konsultasi BK')
             ->assertSee('Pemantauan admin');
+
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $admin->id,
+            'event' => 'consultation.admin_monitoring_viewed',
+            'subject_type' => ConsultationRequest::class,
+            'subject_id' => null,
+        ]);
     }
 
     public function test_unapproved_or_inactive_counselor_cannot_open_or_respond_to_consultations(): void
