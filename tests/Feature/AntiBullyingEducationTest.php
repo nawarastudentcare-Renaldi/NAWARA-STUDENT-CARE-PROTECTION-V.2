@@ -54,7 +54,7 @@ class AntiBullyingEducationTest extends TestCase
         ]);
     }
 
-    public function test_student_can_read_published_education_and_child_safe_malang_case_summary_but_not_drafts(): void
+    public function test_student_can_read_published_education_and_declaration_but_not_drafts(): void
     {
         $student = $this->user('student', 'murid-edukasi-test');
         $student->student()->create([
@@ -164,7 +164,7 @@ class AntiBullyingEducationTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_guru_bk_can_manage_anti_bullying_lessons_and_view_quiz_results(): void
+    public function test_guru_bk_can_manage_anti_bullying_lessons_and_view_declaration_results(): void
     {
         $bk = $this->user('guru_bk', 'bk-edukasi-manager');
         $bk->staffProfile()->create(['gender' => 'L', 'employment_status' => 'active']);
@@ -207,7 +207,7 @@ class AntiBullyingEducationTest extends TestCase
             'subject_id' => $lesson->id,
         ]);
     }
-    public function test_guru_bk_without_active_staff_profile_cannot_manage_education_or_view_quiz_results(): void
+    public function test_guru_bk_without_active_staff_profile_cannot_manage_education_or_view_declaration_results(): void
     {
         $bkWithoutProfile = $this->user('guru_bk', 'bk-edukasi-no-profile');
         $bkInactive = $this->user('guru_bk', 'bk-edukasi-inactive');
