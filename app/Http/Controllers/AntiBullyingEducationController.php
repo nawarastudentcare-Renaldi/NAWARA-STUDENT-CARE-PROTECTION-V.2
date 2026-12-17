@@ -83,7 +83,8 @@ class AntiBullyingEducationController extends Controller
         $data = $this->validated($request);
         $oldImagePath = $lesson->image_path;
         $newImagePath = $request->file('image')?->store('anti-bullying-lessons', 'public');
-        $old = $lesson->only(['title', 'category', 'target_grade', 'content', 'status', 'image_path']);
+        $old = $lesson->only(['title', 'category', 'target_grade', 'status']);
+        $contentChanged = array_key_exists('content', $data) && $data['content'] !== $lesson->content;
 
         try {
             $lesson->fill($data);
@@ -93,7 +94,10 @@ class AntiBullyingEducationController extends Controller
             $lesson->updated_by_user_id = $request->user()->id;
             $lesson->save();
             $this->audit($request, $lesson, 'anti_bullying.lesson_updated', $old,
-                $lesson->only(['title', 'category', 'target_grade', 'content', 'status', 'image_path']));
+                $lesson->only(['title', 'category', 'target_grade', 'status']) + [
+                    'content_changed' => $contentChanged,
+                    'image_changed' => $newImagePath !== null,
+                ]);
         } catch (\Throwable $exception) {
             if ($newImagePath) Storage::disk('public')->delete($newImagePath);
             throw $exception;
@@ -339,7 +343,7 @@ class AntiBullyingEducationController extends Controller
             'category' => ['required', 'in:'.implode(',', array_keys(self::CATEGORIES))],
             'target_grade' => ['required', 'in:all,VII,VIII,IX'],
             'content' => ['required', 'string', 'min:30', 'max:30000'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:1536'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'dimensions:max_width=4000,max_height=4000', 'max:1536'],
         ]);
     }
 
