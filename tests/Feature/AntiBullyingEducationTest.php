@@ -117,6 +117,13 @@ class AntiBullyingEducationTest extends TestCase
         ])->assertRedirect();
 
         $this->assertDatabaseCount('anti_bullying_declarations', 1);
+        $this->assertSame(
+            1,
+            \App\Models\AuditLog::query()
+                ->where('actor_user_id', $student->id)
+                ->where('event', 'anti_bullying.declaration_accepted')
+                ->count()
+        );
 
         $admin = $this->user('admin', 'admin-deklarasi-monitor');
         $this->actingAs($admin)->get(route('admin.anti-bullying-education.declaration-results'))
