@@ -883,4 +883,66 @@ class StoryConversationTest extends TestCase
 
 
 
+    public function test_designated_admin_can_download_anonymous_and_confidential_investigation_exports(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-export-investigation');
+        $admin = $this->user('admin', 'admin-export-investigation');
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+        StoryMessage::query()->forceCreate([
+            'story_conversation_id' => $conversation->id,
+            'sender_user_id' => $student->id,
+            'message' => 'Pesan uji investigasi rahasia.',
+        ]);
+        StoryIdentitySetting::query()->forceCreate([
+            'id' => 1,
+            'code_hash' => Hash::make('KodeExport-UjiAman-2026'),
+            'authorized_admin_user_id' => $admin->id,
+            'changed_by_user_id' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.stories.anonymous.download'))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8')
+            ->assertStreamedContentContains('Identitas murid dan ID akun tidak disertakan.');
+
+        $this->actingAs($admin)->get(route('admin.stories.anonymous.investigation-download'))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8')
+            ->assertStreamedContentContains($student->name)
+            ->assertStreamedContentContains('NIS-CERITA-01')
+            ->assertStreamedContentContains('Pesan uji investigasi rahasia.');
+
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $admin->id,
+            'event' => 'story.anonymous_data_exported',
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $admin->id,
+            'event' => 'story.anonymous_investigation_exported',
+        ]);
+    }
+
+    public function test_school_admin_cannot_download_confidential_anonymous_investigation_export(): void
+    {
+        $adminUtama = $this->user('admin', 'admin-export-main');
+        $schoolAdmin = $this->user('admin', 'admin-export-school');
+        StoryIdentitySetting::query()->forceCreate([
+            'id' => 1,
+            'code_hash' => Hash::make('KodeExport-UjiAman-2026'),
+            'authorized_admin_user_id' => $adminUtama->id,
+            'changed_by_user_id' => $adminUtama->id,
+        ]);
+
+        $this->actingAs($schoolAdmin)
+            ->get(route('admin.stories.anonymous.investigation-download'))
+            ->assertForbidden();
+    }
+
+
 }
