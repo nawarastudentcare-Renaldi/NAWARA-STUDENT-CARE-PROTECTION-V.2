@@ -1195,7 +1195,7 @@ class StoryConversationTest extends TestCase
 
     public function test_shared_pdf_renderer_uses_navy_gold_and_ivory_visual_system(): void
     {
-        $pdf = \\App\\Support\\NawaraPdfReport::render(['Isi laporan umum.']);
+        $pdf = \App\Support\NawaraPdfReport::render(['Isi laporan umum.']);
 
         $this->assertStringStartsWith('%PDF-1.4', $pdf);
         $this->assertStringContainsString('0.97 0.96 0.92 rg', $pdf); // Ivory page background.
