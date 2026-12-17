@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Student;
 use App\Models\User;
+use App\Support\InAppNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -48,6 +49,14 @@ class StudentRegistrationApprovalController extends Controller
                 'ip_address' => $request->ip(),
                 'user_agent' => substr((string) $request->userAgent(), 0, 2000),
             ]);
+
+            InAppNotification::send(
+                $user,
+                'Pendaftaran Disetujui',
+                'Akun NAWARA Anda telah disetujui. Silakan masuk menggunakan username atau NIS dan kata sandi Anda.',
+                '/login',
+                'student.self_registration_approved'
+            );
         });
 
         return redirect()->route('admin.students.pending-registrations')
@@ -76,6 +85,14 @@ class StudentRegistrationApprovalController extends Controller
                 'ip_address' => $request->ip(),
                 'user_agent' => substr((string) $request->userAgent(), 0, 2000),
             ]);
+
+            InAppNotification::send(
+                $user,
+                'Pendaftaran Belum Disetujui',
+                'Pendaftaran akun NAWARA Anda belum disetujui oleh petugas sekolah. Silakan menghubungi pihak sekolah untuk informasi lebih lanjut.',
+                '/login',
+                'student.self_registration_rejected'
+            );
         });
 
         return redirect()->route('admin.students.pending-registrations')
