@@ -718,7 +718,7 @@ class StoryConversationTest extends TestCase
 
         $this->actingAs($admin)->post(route('admin.stories.substitute-reply', $conversation), [
             'message' => 'Tidak berwenang.',
-        ])->assertForbidden();
+        ])->assertUnauthorized();
         $this->assertDatabaseCount('story_messages', 0);
     }
 
