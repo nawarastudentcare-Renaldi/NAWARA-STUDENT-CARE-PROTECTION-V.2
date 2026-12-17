@@ -413,33 +413,74 @@ class AntiBullyingEducationTest extends TestCase
 
     public function test_published_and_archived_declaration_content_cannot_be_changed_or_deleted(): void
     {
+        $admin = $this->user('admin', 'admin-deklarasi-immutable');
         $published = AntiBullyingDeclarationVersion::where('version', '2026.1')->firstOrFail();
 
         try {
             $published->update(['title' => 'Judul yang Diubah']);
             $this->fail('Versi terbit seharusnya tidak dapat diubah.');
-        } catch (\LogicException $exception) {
+        } catch (\\LogicException $exception) {
             $this->assertSame('Isi deklarasi yang telah diterbitkan tidak dapat diubah.', $exception->getMessage());
         }
+        $published->refresh();
 
         try {
             $published->delete();
             $this->fail('Versi terbit seharusnya tidak dapat dihapus.');
-        } catch (\LogicException $exception) {
+        } catch (\\LogicException $exception) {
             $this->assertSame('Versi deklarasi yang telah diterbitkan tidak dapat dihapus.', $exception->getMessage());
         }
+        $published->refresh();
 
         try {
             $published->update(['status' => 'draft']);
             $this->fail('Status versi terbit seharusnya tidak dapat dikembalikan menjadi draf.');
-        } catch (\LogicException $exception) {
+        } catch (\\LogicException $exception) {
+            $this->assertSame('Isi deklarasi yang telah diterbitkan tidak dapat diubah.', $exception->getMessage());
+        }
+
+        $draft = AntiBullyingDeclarationVersion::create([
+            'version' => '2027.8',
+            'title' => 'Deklarasi Uji Arsip',
+            'items' => ['Menghargai teman dengan baik.', 'Menolak segala bentuk perundungan.', 'Meminta bantuan orang dewasa tepercaya.'],
+            'status' => 'draft',
+            'created_by_user_id' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.anti-bullying-education.declaration-version.publish', $draft))
+            ->assertRedirect();
+
+        $archived = $published->fresh();
+        $this->assertSame('archived', $archived->status);
+
+        try {
+            $archived->update(['title' => 'Judul Arsip Diubah']);
+            $this->fail('Versi arsip seharusnya tidak dapat diubah.');
+        } catch (\\LogicException $exception) {
+            $this->assertSame('Isi deklarasi yang telah diterbitkan tidak dapat diubah.', $exception->getMessage());
+        }
+        $archived->refresh();
+
+        try {
+            $archived->delete();
+            $this->fail('Versi arsip seharusnya tidak dapat dihapus.');
+        } catch (\\LogicException $exception) {
+            $this->assertSame('Versi deklarasi yang telah diterbitkan tidak dapat dihapus.', $exception->getMessage());
+        }
+        $archived->refresh();
+
+        try {
+            $archived->update(['status' => 'draft']);
+            $this->fail('Status versi arsip seharusnya tidak dapat dikembalikan menjadi draf.');
+        } catch (\\LogicException $exception) {
             $this->assertSame('Isi deklarasi yang telah diterbitkan tidak dapat diubah.', $exception->getMessage());
         }
 
         $this->assertDatabaseHas('anti_bullying_declaration_versions', [
             'version' => '2026.1',
             'title' => 'Deklarasi Sahabat Anti-Bullying NAWARA',
-            'status' => 'published',
+            'status' => 'archived',
         ]);
     }
 
