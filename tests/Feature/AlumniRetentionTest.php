@@ -2,7 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\AcademicYear;
 use App\Models\AuditLog;
+use App\Models\FormalComplaint;
+use App\Models\SchoolClass;
+use App\Models\StudentClassHistory;
+use App\Models\StudentSuspension;
+use App\Models\StudentViolation;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
