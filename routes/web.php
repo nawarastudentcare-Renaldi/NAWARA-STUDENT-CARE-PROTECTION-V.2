@@ -218,6 +218,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/murid/edukasi-anti-bullying/deklarasi', [AntiBullyingEducationController::class, 'acceptDeclaration'])->name('student.anti-bullying-education.declaration.accept');
         Route::get('/murid/pengaduan', [FormalComplaintController::class, 'studentIndex'])->name('student.complaints.index');
         Route::post('/murid/pengaduan', [FormalComplaintController::class, 'studentStore'])->name('student.complaints.store');
+        Route::post('/murid/pengaduan/{complaint}/pesan', [FormalComplaintController::class, 'studentReply'])->whereNumber('complaint')->middleware('throttle:10,1')->name('student.complaints.reply');
         Route::get('/murid/konsultasi', [ConsultationController::class, 'studentIndex'])->name('student.consultations.index');
         Route::post('/murid/konsultasi', [ConsultationController::class, 'studentStore'])->name('student.consultations.store');
         Route::get('/murid/ruang-cerita', [StoryConversationController::class, 'studentIndex'])->name('student.stories.index');
