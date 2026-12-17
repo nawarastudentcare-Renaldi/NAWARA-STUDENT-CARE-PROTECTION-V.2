@@ -260,6 +260,26 @@ class AntiBullyingEducationTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_inactive_guru_bk_cannot_manage_anti_bullying_materials(): void
+    {
+        $bk = $this->user('guru_bk', 'bk-inactive-education');
+        $bk->staffProfile()->create(['gender' => 'L', 'employment_status' => 'inactive']);
+
+        $this->actingAs($bk)->get(route('guru-bk.anti-bullying-education.index'))
+            ->assertForbidden();
+
+        $this->post(route('guru-bk.anti-bullying-education.store'), [
+            'title' => 'Materi dari petugas nonaktif',
+            'category' => 'pencegahan',
+            'target_grade' => 'all',
+            'content' => 'Materi ini tidak boleh dibuat oleh akun Guru BK dengan status kepegawaian nonaktif.',
+        ])->assertForbidden();
+
+        $this->assertDatabaseMissing('anti_bullying_lessons', [
+            'title' => 'Materi dari petugas nonaktif',
+        ]);
+    }
+
     public function test_guru_bk_can_manage_anti_bullying_lessons_and_view_declaration_results(): void
     {
         $bk = $this->user('guru_bk', 'bk-edukasi-manager');
