@@ -57,10 +57,35 @@ class PersonnelController extends Controller
                     ->whereNull('end_date')
                     ->exists();
 
+                $hasOpenComplaints = $lockedUser->role === 'guru_bk'
+                    && FormalComplaint::query()
+                        ->where('assigned_to_user_id', $lockedUser->id)
+                        ->whereIn('status', ['submitted', 'in_review', 'waiting_student'])
+                        ->exists();
+
+                $hasPendingConsultations = $lockedUser->role === 'guru_bk'
+                    && ConsultationRequest::query()
+                        ->where('counselor_staff_profile_id', $profile->id)
+                        ->where('status', 'pending')
+                        ->exists();
+
+                $hasOpenStories = $lockedUser->role === 'guru_bk'
+                    && StoryConversation::query()
+                        ->where('counselor_staff_profile_id', $profile->id)
+                        ->whereNull('closed_at')
+                        ->exists();
+
+                $hasActiveTeamAssignments = $lockedUser->role === 'anti_bullying'
+                    && FormalComplaintTeamAssignment::query()
+                        ->where('staff_profile_id', $profile->id)
+                        ->whereNull('ended_at')
+                        ->whereHas('complaint', fn ($query) => $query->where('status', 'escalated'))
+                        ->exists();
+
                 abort_unless(
-                    ! $hasActiveAssignments,
+                    ! ($hasActiveAssignments || $hasOpenComplaints || $hasPendingConsultations || $hasOpenStories || $hasActiveTeamAssignments),
                     422,
-                    'Akhiri seluruh penugasan aktif sebelum mengubah status kepegawaian menjadi nonaktif, cuti, atau pensiun.'
+                    'Status kepegawaian belum dapat diubah karena masih ada penugasan atau penanganan aktif. Selesaikan seluruhnya melalui alur resmi terlebih dahulu.'
                 );
             }
 
