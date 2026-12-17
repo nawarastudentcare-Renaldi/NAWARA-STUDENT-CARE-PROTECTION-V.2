@@ -246,7 +246,7 @@ class StudentDisciplineTest extends TestCase
 
         $this->actingAs($pendingStudent)
             ->get(route('student.suspension-tasks.index'))
-            ->assertForbidden();
+            ->assertUnauthorized();
 
         $this->actingAs($inactiveStudent)
             ->get(route('student.suspension-tasks.index'))
