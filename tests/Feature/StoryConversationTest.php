@@ -673,6 +673,29 @@ class StoryConversationTest extends TestCase
         $this->assertArrayNotHasKey('message', $audit->new_values);
     }
 
+    public function test_admin_cannot_close_story_while_assigned_counselor_is_active(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-substitute-close-active');
+        $admin = $this->user('admin', 'admin-substitute-close-active');
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => false,
+            'status' => 'waiting_response',
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.stories.substitute-close', $conversation), [
+            'closing_note' => 'Tidak boleh ditutup oleh pengganti saat BK aktif.',
+        ])->assertForbidden();
+
+        $this->assertNull($conversation->fresh()->closed_at);
+        $this->assertDatabaseMissing('audit_logs', [
+            'event' => 'story.admin_substitute_closed',
+            'subject_id' => $conversation->id,
+        ]);
+    }
+
     public function test_admin_substitute_close_is_audited_and_closed_story_cannot_be_replied_to(): void
     {
         $student = $this->student();
