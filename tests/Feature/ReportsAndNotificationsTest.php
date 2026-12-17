@@ -286,12 +286,11 @@ class ReportsAndNotificationsTest extends TestCase
         $pdf = $this->actingAs($admin)->get(route('admin.reports.print'));
         $pdf->assertOk()
             ->assertHeader('content-type', 'application/pdf')
-            ;
+            ->assertHeader('x-content-type-options', 'nosniff');
         $cacheControl = $pdf->headers->get('cache-control');
         foreach (['private', 'no-store', 'no-cache', 'must-revalidate'] as $directive) {
             $this->assertStringContainsString($directive, $cacheControl);
         }
-            ->assertHeader('x-content-type-options', 'nosniff');
         $this->assertStringStartsWith('%PDF-1.4', $pdf->getContent());
         foreach (['LAPORAN & REKAPITULASI', 'SMP ISLAM AL AZHAR 52 BENGKULU', 'All Rights Reserved.', 'Developed by M. Renaldi A.S.', 'VERIFIKASI DOKUMEN', 'NAWARA - INTERNAL'] as $expected) {
             $this->assertStringContainsString($expected, $pdf->getContent());
