@@ -67,9 +67,25 @@ class ReportController extends Controller
         ];
     }
 
+    private function authorizeReportAccess(Request $request): void
+    {
+        $user = $request->user();
+        abort_unless($user && $user->status === 'approved', 403);
+
+        if ($user->role === 'admin') {
+            return;
+        }
+
+        abort_unless(
+            $user->role === 'guru_bk'
+                && $user->staffProfile()->where('employment_status', 'active')->exists(),
+            403
+        );
+    }
+
     public function index(Request $request): View
     {
-        abort_unless(in_array($request->user()->role, ['admin', 'guru_bk'], true) && $request->user()->status === 'approved', 403);
+        $this->authorizeReportAccess($request);
         $filters = $this->filters($request);
         $summary = $this->summary($filters);
 
@@ -79,7 +95,7 @@ class ReportController extends Controller
 
     public function print(Request $request): View
     {
-        abort_unless(in_array($request->user()->role, ['admin', 'guru_bk'], true) && $request->user()->status === 'approved', 403);
+        $this->authorizeReportAccess($request);
         $filters = $this->filters($request);
         $summary = $this->summary($filters);
 
@@ -88,7 +104,7 @@ class ReportController extends Controller
 
     public function export(Request $request): StreamedResponse
     {
-        abort_unless(in_array($request->user()->role, ['admin', 'guru_bk'], true) && $request->user()->status === 'approved', 403);
+        $this->authorizeReportAccess($request);
         $filters = $this->filters($request);
         $summary = $this->summary($filters);
 
