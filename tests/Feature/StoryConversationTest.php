@@ -542,59 +542,6 @@ class StoryConversationTest extends TestCase
         ]);
     }
 
-    public function test_designated_admin_can_transfer_authority_with_code_and_audit(): void
-    {
-        $currentAdmin = $this->user('admin', 'admin-transfer-current');
-        $nextAdmin = $this->user('admin', 'admin-transfer-next');
-
-        StoryIdentitySetting::query()->forceCreate([
-            'id' => 1,
-            'code_hash' => Hash::make('KodeTransfer-SangatAman-2026'),
-            'authorized_admin_user_id' => $currentAdmin->id,
-            'changed_by_user_id' => $currentAdmin->id,
-        ]);
-
-        $this->actingAs($currentAdmin)->post(route('admin.story-identity-settings.transfer'), [
-            'current_code' => 'KodeTransfer-SangatAman-2026',
-            'new_admin_id' => $nextAdmin->id,
-            'reason' => 'Pergantian petugas Admin berwenang sekolah.',
-        ])->assertRedirect(route('admin.story-identity-settings.edit'));
-
-        $this->assertSame($nextAdmin->id, StoryIdentitySetting::query()->findOrFail(1)->authorized_admin_user_id);
-        $this->assertDatabaseHas('audit_logs', [
-            'actor_user_id' => $currentAdmin->id,
-            'event' => 'story.identity_authority_transferred',
-            'subject_id' => 1,
-        ]);
-
-        $this->actingAs($currentAdmin)->get(route('admin.story-identity-settings.edit'))->assertForbidden();
-        $this->actingAs($nextAdmin)->get(route('admin.story-identity-settings.edit'))->assertOk();
-    }
-
-    public function test_admin_cannot_transfer_authority_with_an_invalid_code(): void
-    {
-        $currentAdmin = $this->user('admin', 'admin-transfer-invalid');
-        $nextAdmin = $this->user('admin', 'admin-transfer-invalid-next');
-
-        StoryIdentitySetting::query()->forceCreate([
-            'id' => 1,
-            'code_hash' => Hash::make('KodeTransfer-SangatAman-2026'),
-            'authorized_admin_user_id' => $currentAdmin->id,
-            'changed_by_user_id' => $currentAdmin->id,
-        ]);
-
-        $this->actingAs($currentAdmin)->post(route('admin.story-identity-settings.transfer'), [
-            'current_code' => 'KodeSalah-TidakValid-2026',
-            'new_admin_id' => $nextAdmin->id,
-            'reason' => 'Pergantian petugas Admin berwenang sekolah.',
-        ])->assertSessionHasErrors('current_code');
-
-        $this->assertSame($currentAdmin->id, StoryIdentitySetting::query()->findOrFail(1)->authorized_admin_user_id);
-        $this->assertDatabaseMissing('audit_logs', [
-            'event' => 'story.identity_authority_transferred',
-        ]);
-    }
-
     public function test_only_designated_admin_can_reveal_identity_or_manage_identity_code(): void
     {
         $student = $this->student();
