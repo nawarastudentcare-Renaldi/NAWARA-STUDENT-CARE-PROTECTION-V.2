@@ -182,6 +182,7 @@ class ReportsAndNotificationsTest extends TestCase
             ->assertSee('Hak cipta dilindungi.');
 
         $bk = $this->account('guru_bk', 'bk-print-report');
+        $bk->staffProfile()->create(['employment_status' => 'active']);
 
         $this->actingAs($bk)
             ->get(route('admin.reports.index', ['date_from' => '2026-01-01', 'date_to' => '2026-12-31']))
@@ -220,9 +221,10 @@ class ReportsAndNotificationsTest extends TestCase
         $antiBullying = $this->account('anti_bullying', 'team-report-denied');
 
         foreach ([$inactiveCounselor, $pendingCounselor, $principal, $antiBullying] as $user) {
-            $this->actingAs($user)->get(route('admin.reports.index'))->assertForbidden();
-            $this->actingAs($user)->get(route('admin.reports.print'))->assertForbidden();
-            $this->actingAs($user)->get(route('admin.reports.export'))->assertForbidden();
+            $expectedStatus = $user->status === 'approved' ? 403 : 401;
+            $this->actingAs($user)->get(route('admin.reports.index'))->assertStatus($expectedStatus);
+            $this->actingAs($user)->get(route('admin.reports.print'))->assertStatus($expectedStatus);
+            $this->actingAs($user)->get(route('admin.reports.export'))->assertStatus($expectedStatus);
         }
 
         $activeCounselor = $this->account('guru_bk', 'bk-report-active-profile');
