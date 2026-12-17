@@ -22,7 +22,7 @@ class LoginController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $credentials['status'] = 'approved';
+        $loginIdentifier = $credentials['username'];\n        $matchedUsername = User::query()\n            ->where('username', $loginIdentifier)\n            ->orWhereHas('student', fn ($query) => $query->where('nis', $loginIdentifier))\n            ->value('username');\n\n        $credentials['username'] = $matchedUsername ?? $loginIdentifier;\n        $credentials['status'] = 'approved';
 
         if (! Auth::attempt($credentials)) {
             return back()
