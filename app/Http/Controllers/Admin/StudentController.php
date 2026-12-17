@@ -336,8 +336,15 @@ class StudentController extends Controller
             return back()->withErrors(['file' => 'Berkas belum memiliki baris data murid.']);
         }
 
+        if (count($rows) > 500) {
+            return back()->withErrors(['file' => 'Impor dibatasi maksimal 500 baris murid per proses. Pisahkan file menjadi beberapa bagian.']);
+        }
+
         $headers = array_map(fn ($value) => strtolower(trim((string) $value)), array_shift($rows));
         $required = ['nama', 'nis', 'username', 'jenis_kelamin', 'tanggal_lahir', 'program', 'kelas', 'tahun_ajaran'];
+        if (count($headers) !== count(array_unique($headers))) {
+            return back()->withErrors(['file' => 'Nama kolom tidak boleh berulang. Gunakan template NAWARA.']);
+        }
         if (array_diff($required, $headers)) {
             return back()->withErrors(['file' => 'Kolom wajib tidak lengkap. Unduh dan gunakan template NAWARA.']);
         }
@@ -592,10 +599,25 @@ class StudentController extends Controller
         $zip = new \ZipArchive();
         if ($zip->open($path) !== true) throw new \RuntimeException('Invalid XLSX file.');
 
+        // Reject archives with excessive expansion or entry counts before parsing XML.
+        if ($zip->numFiles > 30) {
+            $zip->close();
+            throw new \\RuntimeException('XLSX archive contains too many entries.');
+        }
+        $expandedBytes = 0;
+        for ($index = 0; $index < $zip->numFiles; $index++) {
+            $stat = $zip->statIndex($index);
+            $expandedBytes += (int) ($stat['size'] ?? 0);
+            if ($expandedBytes > 10 * 1024 * 1024) {
+                $zip->close();
+                throw new \\RuntimeException('XLSX archive expands beyond the allowed size.');
+            }
+        }
+
         $sharedStrings = [];
         $sharedXml = $zip->getFromName('xl/sharedStrings.xml');
         if ($sharedXml !== false) {
-            $xml = simplexml_load_string($sharedXml);
+            $xml = simplexml_load_string($sharedXml, \\SimpleXMLElement::class, LIBXML_NONET | LIBXML_COMPACT);
             $mainNs = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
             foreach ($xml->children($mainNs)->si as $item) {
                 $text = '';
@@ -608,7 +630,7 @@ class StudentController extends Controller
         $zip->close();
         if ($sheetXml === false) throw new \RuntimeException('Worksheet not found.');
 
-        $xml = simplexml_load_string($sheetXml);
+        $xml = simplexml_load_string($sheetXml, \\SimpleXMLElement::class, LIBXML_NONET | LIBXML_COMPACT);
         if (!$xml) throw new \RuntimeException('Invalid worksheet XML.');
 
         $rows = [];
