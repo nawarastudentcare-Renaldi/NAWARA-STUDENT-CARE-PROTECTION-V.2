@@ -122,12 +122,31 @@ class PersonnelController extends Controller
 
     public function endAssignment(Request $request, StaffAssignment $assignment): RedirectResponse
     {
-        abort_if($assignment->end_date !== null, 422, 'Penugasan ini sudah berakhir.');
-        $data = $request->validate(['end_date' => ['required', 'date', 'after_or_equal:'.$assignment->start_date->toDateString()]]);
-        DB::transaction(function () use ($request, $assignment, $data): void {
-            $before = ['end_date' => null];
-            $assignment->update(['end_date' => $data['end_date']]);
-            $this->audit($request, 'staff_assignment.ended', $assignment, $before, ['end_date' => $assignment->end_date->toDateString()]);
+        DB::transaction(function () use ($request, $assignment): void {
+            // Re-read and lock the assignment so two concurrent requests cannot
+            // both end the same active assignment using stale route-model data.
+            $lockedAssignment = StaffAssignment::query()
+                ->lockForUpdate()
+                ->findOrFail($assignment->id);
+
+            abort_if($lockedAssignment->end_date !== null, 422, 'Penugasan ini sudah berakhir.');
+
+            $data = $request->validate([
+                'end_date' => [
+                    'required',
+                    'date',
+                    'after_or_equal:'.$lockedAssignment->start_date->toDateString(),
+                ],
+            ]);
+
+            $lockedAssignment->update(['end_date' => $data['end_date']]);
+            $this->audit(
+                $request,
+                'staff_assignment.ended',
+                $lockedAssignment,
+                ['end_date' => null],
+                ['end_date' => $lockedAssignment->end_date->toDateString()],
+            );
         });
 
         return back()->with('success', 'Penugasan diakhiri. Riwayat tetap tersimpan.');
