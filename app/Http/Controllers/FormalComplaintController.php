@@ -159,6 +159,12 @@ class FormalComplaintController extends Controller
             abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
         }
 
+        $this->audit($request, $complaint, 'complaint.detail_viewed', null, [
+            'reference_number' => $complaint->reference_number,
+            'actor_role' => $request->user()->role,
+            'read_only_monitoring' => $isAdminReadOnly,
+        ]);
+
         return view('guru-bk.complaints.show', [
             'complaint' => $complaint->load('student.user', 'teamAssignments.staffProfile.user'),
             'isAdminReadOnly' => $isAdminReadOnly,
@@ -353,12 +359,28 @@ class FormalComplaintController extends Controller
     {
         abort_unless($request->user()->role === UserRole::Admin->value && $request->user()->status === 'approved', 403);
 
-        return view('admin.complaints.monitoring', [
-            'complaints' => FormalComplaint::query()
-                ->with(['student.user', 'assignee', 'teamAssignments.staffProfile.user'])
-                ->latest()
-                ->paginate(20),
+        $complaints = FormalComplaint::query()
+            ->with(['student.user', 'assignee', 'teamAssignments.staffProfile.user'])
+            ->latest()
+            ->paginate(20);
+
+        AuditLog::create([
+            'actor_user_id' => $request->user()->id,
+            'event' => 'complaint.admin_monitoring_viewed',
+            'subject_type' => FormalComplaint::class,
+            'subject_id' => null,
+            'old_values' => null,
+            'new_values' => [
+                'page' => $complaints->currentPage(),
+                'per_page' => $complaints->perPage(),
+                'total_records' => $complaints->total(),
+            ],
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            'created_at' => now(),
         ]);
+
+        return view('admin.complaints.monitoring', compact('complaints'));
     }
 
     private function authorizeCaseHandler(Request $request): void
