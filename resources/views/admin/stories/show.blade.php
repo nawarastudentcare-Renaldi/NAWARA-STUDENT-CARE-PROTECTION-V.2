@@ -28,7 +28,7 @@ small,.muted{color:#697386}a{color:#102855}
 </form>
 @endif
 <section class="notice"><strong>Pemantauan Admin</strong><p>Admin dapat membaca isi percakapan untuk pemantauan dan memastikan tindak lanjut. Identitas murid anonim tetap tersembunyi pada halaman ini dan hanya dapat dibuka melalui prosedur khusus dengan alasan serta pencatatan audit.</p></section>
-@if($conversation->counselor && ($conversation->counselor->employment_status !== 'active' || $conversation->counselor->user?->status !== 'approved') && ! $conversation->closed_at)
+@if($conversation->counselor && ($conversation->counselor->employment_status !== 'active' || $conversation->counselor->user?->role !== 'guru_bk' || $conversation->counselor->user?->status !== 'approved') && ! $conversation->closed_at)
 <section class="notice">
     <h2>Penanganan oleh Admin Pengganti</h2>
     <p>Guru BK yang ditugaskan sedang tidak aktif. Admin dapat membantu menangani percakapan ini. Tindakan akan dicatat sebagai tindakan Admin pengganti.</p>
@@ -52,6 +52,6 @@ small,.muted{color:#697386}a{color:#102855}
 @empty
 <p class="muted">Belum ada pesan.</p>
 @endforelse
-<p class="muted">Halaman ini bersifat pemantauan Admin. Balasan dan penutupan tetap dilakukan Guru BK yang ditugaskan.</p>
+<p class="muted">Setiap tindakan Admin sebagai petugas pengganti hanya tersedia saat Guru BK yang ditugaskan tidak aktif dan selalu dicatat dalam audit.</p>
 <p><a href="{{ route('admin.stories.anonymous.index') }}">← Kembali ke daftar Ruang Cerita</a></p>
 </main></body></html>
