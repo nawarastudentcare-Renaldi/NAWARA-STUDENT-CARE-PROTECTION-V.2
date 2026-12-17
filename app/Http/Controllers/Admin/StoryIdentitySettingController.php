@@ -19,6 +19,12 @@ class StoryIdentitySettingController extends Controller
         abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
 
         $setting = StoryIdentitySetting::query()->find(1);
+        abort_if(
+            $setting?->authorized_admin_user_id !== null
+            && $setting->authorized_admin_user_id !== $request->user()->id,
+            403,
+            'Pengaturan kode identitas hanya dapat dikelola Admin yang ditunjuk.'
+        );
         $configured = (bool) ($setting?->code_hash ?: config('story_identity.code_hash'));
 
         AuditLog::create([
@@ -47,6 +53,13 @@ class StoryIdentitySettingController extends Controller
 
         DB::transaction(function () use ($request, $data) {
             $locked = StoryIdentitySetting::query()->whereKey(1)->lockForUpdate()->first();
+            abort_if(
+                $locked?->authorized_admin_user_id !== null
+                && $locked->authorized_admin_user_id !== $request->user()->id,
+                403,
+                'Pengaturan kode identitas hanya dapat dikelola Admin yang ditunjuk.'
+            );
+
             $currentHash = (string) ($locked?->code_hash ?: config('story_identity.code_hash', ''));
 
             if ($currentHash !== '' && (
@@ -65,6 +78,7 @@ class StoryIdentitySettingController extends Controller
             }
 
             $locked->setAttribute('code_hash', Hash::make($data['new_code']));
+            $locked->setAttribute('authorized_admin_user_id', $request->user()->id);
             $locked->setAttribute('changed_by_user_id', $request->user()->id);
             $locked->save();
 
