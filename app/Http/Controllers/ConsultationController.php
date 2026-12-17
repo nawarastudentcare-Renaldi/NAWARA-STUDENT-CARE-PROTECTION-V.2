@@ -242,4 +242,75 @@ class ConsultationController extends Controller
 
         return back()->with('success', 'Tanggapan konsultasi berhasil disimpan.');
     }
+
+    public function adminSubstituteRespond(Request $request, ConsultationRequest $consultation): RedirectResponse
+    {
+        abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
+
+        $data = $request->validate([
+            'decision' => ['required', 'in:accepted,rejected'],
+            'response_note' => ['required', 'string', 'min:5', 'max:2000'],
+        ]);
+
+        DB::transaction(function () use ($request, $consultation, $data) {
+            $admin = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($admin->role === 'admin' && $admin->status === 'approved', 403);
+
+            $assignedProfile = StaffProfile::query()->findOrFail($consultation->counselor_staff_profile_id);
+            $assignedUser = User::query()->lockForUpdate()->findOrFail($assignedProfile->user_id);
+            $lockedProfile = StaffProfile::query()
+                ->whereKey($assignedProfile->id)
+                ->where('user_id', $assignedUser->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_if(
+                $assignedUser->role === 'guru_bk'
+                    && $assignedUser->status === 'approved'
+                    && $lockedProfile->employment_status === 'active',
+                409,
+                'Guru BK yang ditugaskan masih aktif. Admin hanya dapat bertindak sebagai pengganti saat Guru BK tidak tersedia.'
+            );
+
+            $locked = ConsultationRequest::query()->lockForUpdate()->findOrFail($consultation->id);
+            abort_unless($locked->counselor_staff_profile_id === $lockedProfile->id, 409);
+            abort_unless($locked->status === 'pending', 409, 'Permohonan ini sudah ditanggapi.');
+
+            $oldStatus = $locked->status;
+            $locked->update([
+                'status' => $data['decision'],
+                'response_note' => $data['response_note'],
+                'responded_at' => now(),
+            ]);
+
+            AuditLog::create([
+                'actor_user_id' => $admin->id,
+                'event' => 'consultation.admin_substitute_responded',
+                'subject_type' => ConsultationRequest::class,
+                'subject_id' => $locked->id,
+                'old_values' => ['status' => $oldStatus],
+                'new_values' => [
+                    'status' => $locked->status,
+                    'response_note_changed' => true,
+                    'acting_as_substitute' => true,
+                    'assigned_counselor_user_id' => $assignedUser->id,
+                ],
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+                'created_at' => now(),
+            ]);
+        });
+
+        $consultation->loadMissing('student.user');
+        InAppNotification::send(
+            $consultation->student?->user,
+            'Tanggapan konsultasi tersedia',
+            'Petugas sekolah telah memberikan tanggapan atas permohonan konsultasi Anda.',
+            route('student.consultations.index'),
+            'consultation.responded'
+        );
+
+        return back()->with('success', 'Tanggapan konsultasi sebagai petugas pengganti berhasil disimpan.');
+    }
+
 }
