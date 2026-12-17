@@ -589,4 +589,38 @@ class AntiBullyingEducationTest extends TestCase
         $this->assertDatabaseMissing('anti_bullying_declaration_versions', ['version' => 'versi-baru']);
     }
 
+
+    public function test_editing_published_lesson_returns_it_to_draft_until_reviewed_again(): void
+    {
+        $admin = $this->user('admin', 'admin-edit-published-lesson');
+        $lesson = AntiBullyingLesson::create([
+            'title' => 'Materi Terbit Sebelum Revisi',
+            'category' => 'dasar',
+            'target_grade' => 'all',
+            'content' => 'Materi yang sudah diterbitkan dan akan diperbarui setelah peninjauan.',
+            'status' => 'published',
+            'created_by_user_id' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)->put(route('admin.anti-bullying-education.update', $lesson), [
+            'title' => 'Materi Revisi Menunggu Pemeriksaan',
+            'category' => 'pencegahan',
+            'target_grade' => 'VII',
+            'content' => 'Materi revisi harus diperiksa kembali sebelum dapat dibaca oleh murid.',
+        ])->assertRedirect(route('admin.anti-bullying-education.index'));
+
+        $lesson->refresh();
+        $this->assertSame('draft', $lesson->status);
+        $this->assertSame('Materi Revisi Menunggu Pemeriksaan', $lesson->title);
+
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $admin->id,
+            'event' => 'anti_bullying.lesson_updated',
+            'subject_id' => $lesson->id,
+            'old_values->status' => 'published',
+            'new_values->status' => 'draft',
+        ]);
+    }
+
+
 }
