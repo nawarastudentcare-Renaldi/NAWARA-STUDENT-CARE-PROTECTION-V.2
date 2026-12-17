@@ -17,6 +17,11 @@ a{color:#102855}
 <header><h1>Pengaturan Kode Rahasia Admin</h1><p>Pengamanan pembukaan identitas murid anonim pada Ruang Cerita NAWARA.</p></header>
 <section class="panel">
 @if(session('success'))<p class="success">{{ session('success') }}</p>@endif
+@if($authorizedAdmin)
+<p class="notice"><strong>Admin berwenang:</strong> {{ $authorizedAdmin->name }} ({{ $authorizedAdmin->username }}). Hanya akun ini yang dapat membuka identitas anonim dan mengelola kode rahasia.</p>
+@else
+<p class="notice">Admin yang menyelesaikan pengaturan awal akan ditetapkan sebagai Admin berwenang untuk pembukaan identitas anonim.</p>
+@endif
 @if($configured)
 <p class="notice">Kode rahasia sudah aktif. Untuk menggantinya, masukkan kode saat ini lalu buat kode baru.</p>
 @else
