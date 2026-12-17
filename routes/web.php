@@ -118,6 +118,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/admin/ruang-cerita/anonim', [StoryConversationController::class, 'adminAnonymousIndex'])->name('admin.stories.anonymous.index');
         Route::get('/admin/ruang-cerita/{conversation}', [StoryConversationController::class, 'adminShow'])->whereNumber('conversation')->name('admin.stories.show');
         Route::post('/admin/ruang-cerita/{conversation}/identitas', [StoryConversationController::class, 'revealAnonymousIdentity'])->whereNumber('conversation')->name('admin.stories.identity.reveal');
+        Route::post('/admin/ruang-cerita/{conversation}/pesan-pengganti', [StoryConversationController::class, 'adminSubstituteReply'])->whereNumber('conversation')->name('admin.stories.substitute-reply');
+        Route::post('/admin/ruang-cerita/{conversation}/tutup-pengganti', [StoryConversationController::class, 'adminSubstituteClose'])->whereNumber('conversation')->name('admin.stories.substitute-close');
         Route::get('/admin/personnel', [PersonnelController::class, 'index'])
             ->name('admin.personnel.index');
         Route::patch('/admin/personnel/{user}/profile', [PersonnelController::class, 'updateProfile'])
