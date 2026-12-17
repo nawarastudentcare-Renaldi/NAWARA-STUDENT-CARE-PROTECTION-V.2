@@ -244,6 +244,10 @@ class FormalComplaintTest extends TestCase
         $admin = $this->user('admin', 'admin-cannot-assign-team');
         $this->actingAs($admin)->post(route('principal.complaints.team.assign', $complaint), $payload)->assertForbidden();
 
+        // Students and Anti-Bullying members cannot appoint or replace their own team.
+        $this->actingAs($student)->post(route('principal.complaints.team.assign', $complaint), $payload)->assertForbidden();
+        $this->actingAs($teamMember)->post(route('principal.complaints.team.assign', $complaint), $payload)->assertForbidden();
+
         $principal = $this->user('principal', 'kepsek-formal');
         $this->actingAs($principal)->post(route('principal.complaints.team.assign', $complaint), $payload)->assertRedirect();
 
