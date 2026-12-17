@@ -61,11 +61,18 @@ class AdminAuditLogTest extends TestCase
             ->assertDontSee('staff_profile.updated');
     }
 
-    public function test_non_admin_cannot_open_audit_history(): void
+    public function test_non_admin_and_unapproved_admin_cannot_open_audit_history(): void
     {
         $counselor = $this->user('guru_bk', 'bk-audit-forbidden');
 
         $this->actingAs($counselor)
+            ->get(route('admin.audit-logs.index'))
+            ->assertForbidden();
+
+        $pendingAdmin = $this->user('admin', 'admin-audit-pending');
+        $pendingAdmin->forceFill(['status' => 'pending'])->save();
+
+        $this->actingAs($pendingAdmin)
             ->get(route('admin.audit-logs.index'))
             ->assertForbidden();
     }
