@@ -40,8 +40,14 @@ class ProcessFormalComplaintRetention extends Command
                         }
 
                         $userId = $locked->assigned_to_user_id;
-                        if ($userId) {
-                            DB::table('notifications')->insert([
+
+                        // Keep the reminder eligible for a later run if the case has no
+                        // assigned handler yet; never mark an undelivered reminder as sent.
+                        if (!$userId) {
+                            return;
+                        }
+
+                        DB::table('notifications')->insert([
                                 'id' => (string) Str::uuid(),
                                 'type' => 'formal_complaint_retention_reminder',
                                 'notifiable_type' => \App\Models\User::class,
@@ -55,8 +61,7 @@ class ProcessFormalComplaintRetention extends Command
                                 ], JSON_THROW_ON_ERROR),
                                 'created_at' => now(),
                                 'updated_at' => now(),
-                            ]);
-                        }
+                        ]);
 
                         $locked->forceFill(['retention_reminder_sent_at' => now()])->save();
                     });
