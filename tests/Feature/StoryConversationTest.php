@@ -641,4 +641,86 @@ class StoryConversationTest extends TestCase
             ->count());
     }
 
+    public function test_admin_substitute_reply_requires_inactive_assigned_counselor_and_is_audited(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-substitute-reply');
+        $admin = $this->user('admin', 'admin-substitute-reply');
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.stories.substitute-reply', $conversation), [
+            'message' => 'Admin membantu sementara sebagai petugas pengganti.',
+        ])->assertForbidden();
+
+        $counselor->staffProfile->update(['employment_status' => 'inactive']);
+        $this->actingAs($admin)->post(route('admin.stories.substitute-reply', $conversation), [
+            'message' => 'Admin membantu sementara sebagai petugas pengganti.',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('story_messages', [
+            'story_conversation_id' => $conversation->id,
+            'sender_user_id' => $admin->id,
+            'message' => 'Admin membantu sementara sebagai petugas pengganti.',
+        ]);
+        $audit = AuditLog::query()->where('event', 'story.admin_substitute_replied')->firstOrFail();
+        $this->assertSame($admin->id, $audit->actor_user_id);
+        $this->assertTrue($audit->new_values['acting_as_substitute']);
+        $this->assertArrayNotHasKey('message', $audit->new_values);
+    }
+
+    public function test_admin_substitute_close_is_audited_and_closed_story_cannot_be_replied_to(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-substitute-close');
+        $admin = $this->user('admin', 'admin-substitute-close');
+        $counselor->staffProfile->update(['employment_status' => 'inactive']);
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.stories.substitute-close', $conversation), [
+            'closing_note' => 'Catatan internal penutupan pengganti.',
+        ])->assertRedirect();
+
+        $audit = AuditLog::query()->where('event', 'story.admin_substitute_closed')->firstOrFail();
+        $this->assertSame($admin->id, $audit->actor_user_id);
+        $this->assertTrue($audit->new_values['acting_as_substitute']);
+        $this->assertTrue($audit->new_values['closing_note_recorded']);
+        $this->assertArrayNotHasKey('closing_note', $audit->new_values);
+        $this->assertStringNotContainsString('Catatan internal penutupan pengganti.', json_encode($audit->getAttributes()));
+
+        $this->actingAs($admin)->post(route('admin.stories.substitute-reply', $conversation), [
+            'message' => 'Tidak boleh setelah ditutup.',
+        ])->assertForbidden();
+    }
+
+    public function test_unapproved_admin_cannot_use_story_substitute_actions(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-substitute-unapproved');
+        $admin = $this->user('admin', 'admin-substitute-unapproved');
+        $admin->forceFill(['status' => 'pending'])->save();
+        $counselor->staffProfile->update(['employment_status' => 'inactive']);
+        $conversation = StoryConversation::query()->forceCreate([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => true,
+            'status' => 'waiting_response',
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.stories.substitute-reply', $conversation), [
+            'message' => 'Tidak berwenang.',
+        ])->assertForbidden();
+        $this->assertDatabaseCount('story_messages', 0);
+    }
+
+
 }
