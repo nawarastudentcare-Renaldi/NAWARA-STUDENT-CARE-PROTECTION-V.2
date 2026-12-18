@@ -506,7 +506,7 @@ class StudentDisciplineTest extends TestCase
             'NIS-MURIDMERAHPDF',
             'Total poin pelanggaran terverifikasi: 50',
             'SENTINEL_RINCIAN_PELANGGARAN_RAHASIA_NAWARA_7319',
-            'Pemanggilan orang tua untuk membahas pembinaan dan perlindungan murid.',
+            'SENTINEL_TUJUAN_PEMANGGILAN_RAHASIA_NAWARA_8426',
             'Orang tua hadir dan menyepakati pendampingan bersama sekolah.',
             'Guru BK melakukan pemantauan dan komunikasi lanjutan dalam dua minggu.',
             'SCAN UNTUK VERIFIKASI',
