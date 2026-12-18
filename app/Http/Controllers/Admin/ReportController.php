@@ -324,6 +324,8 @@ class ReportController extends Controller
             'VERIFIKASI DOKUMEN',
             'Pindai QR Code untuk membuka halaman verifikasi resmi NAWARA.',
             $verificationUrl,
+            'Hash SHA-256 data laporan: ' . $report->report_hash,
+            'Hash ini memverifikasi snapshot data laporan, bukan byte PDF setelah diunduh.',
         ]);
 
         $pdf = \App\Support\NawaraPdfReport::render(
