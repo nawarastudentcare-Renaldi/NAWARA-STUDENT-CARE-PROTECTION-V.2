@@ -172,16 +172,49 @@ class NawaraPdfReport
         $assets = [];
 
         foreach ([
-            'nawara' => 'public/images/brand/nawara-logo.jpg',
-            'school' => 'public/images/brand/school-logo.jpg',
-        ] as $key => $relativePath) {
-            $path = base_path($relativePath);
+            'nawara' => [
+                'png' => 'public/images/brand/nawara-logo.png',
+                'jpg' => 'public/images/brand/nawara-logo.jpg',
+            ],
+            'school' => [
+                'png' => 'public/images/brand/school-logo.png',
+                'jpg' => 'public/images/brand/school-logo.jpg',
+            ],
+        ] as $key => $formats) {
+            // Prefer the approved transparent PNG brand assets. The legacy JPEG
+            // copies remain a safe fallback on servers without PHP GD support.
+            $pngPath = base_path($formats['png']);
+            $jpegPath = base_path($formats['jpg']);
+            $data = null;
 
-            if (! is_file($path)) {
-                continue;
+            if (is_file($pngPath) && function_exists('imagecreatefrompng')) {
+                $source = @imagecreatefrompng($pngPath);
+
+                if ($source !== false) {
+                    $width = imagesx($source);
+                    $height = imagesy($source);
+                    $canvas = imagecreatetruecolor($width, $height);
+                    $background = imagecolorallocate($canvas, 255, 255, 255);
+                    imagefill($canvas, 0, 0, $background);
+                    imagealphablending($canvas, true);
+                    imagecopy($canvas, $source, 0, 0, 0, 0, $width, $height);
+                    ob_start();
+                    imagejpeg($canvas, null, 92);
+                    $converted = ob_get_clean();
+                    imagedestroy($source);
+                    imagedestroy($canvas);
+
+                    if (is_string($converted) && $converted !== '') {
+                        $data = $converted;
+                    }
+                }
             }
 
-            $data = file_get_contents($path);
+            if ($data === null && is_file($jpegPath)) {
+                $loaded = file_get_contents($jpegPath);
+                $data = is_string($loaded) ? $loaded : null;
+            }
+
             if (! is_string($data)) {
                 continue;
             }
