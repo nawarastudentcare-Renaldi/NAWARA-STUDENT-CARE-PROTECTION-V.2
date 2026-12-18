@@ -348,23 +348,44 @@ class StudentController extends Controller
     public function updatePlacementReason(Request $request, Student $student, \App\Models\StudentClassHistory $history): RedirectResponse
     {
         $this->authorizeAccess($request);
-        abort_unless($request->user()->role === 'guru_bk', 403);
+        abort_unless($request->user()->role === UserRole::GuruBK->value, 403);
         $validated = $request->validate(['reason' => ['nullable', 'string', 'max:1000']]);
-        abort_unless((int) $history->student_id === (int) $student->id && $history->status === 'active', 404);
 
-        $before = $history->reason;
-        $history->update(['reason' => $validated['reason'] ?? null]);
+        DB::transaction(function () use ($request, $student, $history, $validated): void {
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->role === UserRole::GuruBK->value && $actor->status === 'approved', 403);
 
-        AuditLog::create([
-            'actor_user_id' => $request->user()->id,
-            'event' => 'student.class_reason_updated',
-            'subject_type' => Student::class,
-            'subject_id' => $student->id,
-            'old_values' => ['history_id' => $history->id, 'reason' => $before],
-            'new_values' => ['history_id' => $history->id, 'reason' => $history->reason],
-            'ip_address' => $request->ip(),
-            'user_agent' => substr((string) $request->userAgent(), 0, 2000),
-        ]);
+            $profile = \App\Models\StaffProfile::query()
+                ->where('user_id', $actor->id)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($profile?->employment_status === 'active', 403);
+
+            $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
+            $lockedHistory = \App\Models\StudentClassHistory::query()
+                ->lockForUpdate()
+                ->findOrFail($history->id);
+            abort_unless(
+                (int) $lockedHistory->student_id === (int) $lockedStudent->id
+                && $lockedHistory->status === 'active'
+                && $lockedStudent->enrollment_status === 'active',
+                404
+            );
+
+            $before = $lockedHistory->reason;
+            $lockedHistory->update(['reason' => $validated['reason'] ?? null]);
+
+            AuditLog::create([
+                'actor_user_id' => $actor->id,
+                'event' => 'student.class_reason_updated',
+                'subject_type' => Student::class,
+                'subject_id' => $lockedStudent->id,
+                'old_values' => ['history_id' => $lockedHistory->id, 'reason' => $before],
+                'new_values' => ['history_id' => $lockedHistory->id, 'reason' => $lockedHistory->reason],
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 2000),
+            ]);
+        });
 
         return redirect()->route('admin.students.placement', $student)->with('success', 'Catatan internal penempatan berhasil diperbarui.');
     }
