@@ -427,10 +427,15 @@ class FormalComplaintController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $complaint, $data) {
-            $actor = User::query()->with('staffProfile')->lockForUpdate()->findOrFail($request->user()->id);
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
             abort_unless($actor->status === 'approved', 403);
+
             if ($actor->role === UserRole::GuruBK->value) {
-                abort_unless($actor->staffProfile?->employment_status === 'active', 403);
+                $profile = StaffProfile::query()
+                    ->where('user_id', $actor->id)
+                    ->lockForUpdate()
+                    ->first();
+                abort_unless($profile?->employment_status === 'active', 403);
             } else {
                 abort_unless($actor->role === UserRole::Admin->value, 403);
             }
