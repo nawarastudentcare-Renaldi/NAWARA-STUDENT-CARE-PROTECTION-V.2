@@ -6,8 +6,10 @@ use App\Models\OfficialReport;
 use App\Models\StudentParentSummons;
 use App\Models\StudentSuspension;
 use App\Models\StudentViolation;
+use App\Models\StoryIdentitySetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class StudentDisciplineTest extends TestCase
@@ -84,6 +86,53 @@ class StudentDisciplineTest extends TestCase
 
         $this->assertSame(20, (int) $studentModel->violations()->where('status', 'active')->sum('points'));
         $this->assertDatabaseHas('audit_logs', ['event' => 'student.violation_revoked', 'actor_user_id' => $counselor->id]);
+    }
+
+    public function test_admin_utama_can_monitor_discipline_read_only_and_download_red_pdf(): void
+    {
+        $student = $this->student('murid-admin-utama-discipline');
+        $counselor = $this->counselor('bk-admin-utama-discipline');
+        $designatedAdmin = $this->user('admin', 'admin-utama-discipline');
+
+        StoryIdentitySetting::query()->forceCreate([
+            'id' => 1,
+            'code_hash' => Hash::make('KodeRahasia-NAWARA-2026'),
+            'authorized_admin_user_id' => $designatedAdmin->id,
+            'changed_by_user_id' => $designatedAdmin->id,
+        ]);
+
+        StudentViolation::create([
+            'student_id' => $student->student->id,
+            'recorded_by_user_id' => $counselor->id,
+            'incident_date' => now()->toDateString(),
+            'category' => 'Perundungan',
+            'description' => 'Catatan internal untuk pemantauan Admin Utama.',
+            'points' => 50,
+            'status' => 'verified',
+            'verified_by_user_id' => $counselor->id,
+            'verified_at' => now(),
+        ]);
+
+        $this->actingAs($designatedAdmin)
+            ->get(route('staff.discipline.index'))
+            ->assertOk()
+            ->assertSee('pemantauan baca-saja');
+
+        $this->actingAs($designatedAdmin)
+            ->get(route('staff.discipline.show', $student->student))
+            ->assertOk()
+            ->assertSee('Mode Admin Utama')
+            ->assertSee('Catatan internal untuk pemantauan Admin Utama.')
+            ->assertDontSee('Simpan untuk Verifikasi');
+
+        $this->actingAs($designatedAdmin)
+            ->post(route('staff.discipline.violations.store', $student->student), [])
+            ->assertForbidden();
+
+        $pdf = $this->actingAs($designatedAdmin)
+            ->get(route('staff.discipline.red-report', $student->student));
+
+        $pdf->assertOk()->assertHeader('content-type', 'application/pdf');
     }
 
     public function test_admin_can_access_discipline_details_only_as_bk_substitute_when_no_active_counselor_exists(): void
