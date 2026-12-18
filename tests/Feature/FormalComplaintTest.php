@@ -109,6 +109,34 @@ class FormalComplaintTest extends TestCase
                 'message' => 'Admin Utama tidak boleh membalas atas nama petugas.',
             ])
             ->assertForbidden();
+
+        $this->actingAs($designatedAdmin)
+            ->patch(route('admin.complaints.update', $ownedByDesignated), [
+                'status' => 'resolved',
+                'public_summary' => 'Admin Utama tidak boleh menetapkan penyelesaian kasus.',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($designatedAdmin)
+            ->post(route('admin.complaints.escalate', $ownedByDesignated), [
+                'escalation_note' => 'Admin Utama tidak boleh mengambil keputusan eskalasi kasus ini.',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('formal_complaints', [
+            'id' => $ownedByDesignated->id,
+            'status' => 'in_review',
+        ]);
+        $this->assertDatabaseMissing('audit_logs', [
+            'subject_type' => FormalComplaint::class,
+            'subject_id' => $ownedByDesignated->id,
+            'event' => 'complaint.updated',
+        ]);
+        $this->assertDatabaseMissing('audit_logs', [
+            'subject_type' => FormalComplaint::class,
+            'subject_id' => $ownedByDesignated->id,
+            'event' => 'complaint.escalated',
+        ]);
     }
 
     public function test_automatic_substitute_assignment_excludes_designated_admin_utama(): void
