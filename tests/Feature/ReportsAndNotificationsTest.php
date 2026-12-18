@@ -246,7 +246,9 @@ class ReportsAndNotificationsTest extends TestCase
             'category' => 'Kedisiplinan',
             'description' => 'Pelanggaran untuk menguji filter berdasarkan tanggal kejadian.',
             'points' => 7,
-            'status' => 'active',
+            'status' => 'verified',
+            'verified_by_user_id' => $counselor->id,
+            'verified_at' => now(),
         ]);
         StudentViolation::create([
             'student_id' => $student->id,
@@ -255,14 +257,16 @@ class ReportsAndNotificationsTest extends TestCase
             'category' => 'Ketertiban',
             'description' => 'Pelanggaran di luar periode laporan yang dipilih.',
             'points' => 4,
-            'status' => 'active',
+            'status' => 'verified',
+            'verified_by_user_id' => $counselor->id,
+            'verified_at' => now(),
         ]);
 
         $this->actingAs($counselor)
             ->get(route('admin.reports.index', ['date_from' => '2026-01-01', 'date_to' => '2026-01-31']))
             ->assertOk()
-            ->assertSee('Catatan pelanggaran aktif')
-            ->assertSee('Total poin aktif 7');
+            ->assertSee('Pelanggaran terverifikasi')
+            ->assertSee('Total poin terverifikasi 7');
     }
 
     public function test_notification_inbox_only_shows_the_authenticated_users_notifications(): void
