@@ -101,6 +101,11 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             ->name('admin.students.import.credentials');
     });
 
+    Route::middleware('role:guru_bk,principal')->group(function () {
+        Route::post('/laporan-resmi/{officialReport}/setujui', [\\App\\Http\\Controllers\\ReportApprovalController::class, 'approve'])
+            ->whereNumber('officialReport')->middleware('throttle:10,1')->name('reports.approvals.store');
+    });
+
     Route::middleware('role:admin,guru_bk')->group(function () {
         Route::get('/admin/laporan', [ReportController::class, 'index'])->name('admin.reports.index');
         Route::get('/admin/laporan/cetak', [ReportController::class, 'print'])->name('admin.reports.print');
