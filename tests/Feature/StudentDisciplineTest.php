@@ -497,6 +497,7 @@ class StudentDisciplineTest extends TestCase
             'Orang tua hadir dan menyepakati pendampingan bersama sekolah.',
             'Guru BK melakukan pemantauan dan komunikasi lanjutan dalam dua minggu.',
             'SCAN UNTUK VERIFIKASI',
+            'Hash SHA-256 data laporan: ' . OfficialReport::query()->where('summary->report_type', 'student_discipline')->value('report_hash'),
             '/Subtype /Image',
             '/LogoNawara',
             '/LogoSchool',
