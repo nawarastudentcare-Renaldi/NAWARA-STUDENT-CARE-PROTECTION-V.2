@@ -289,9 +289,12 @@ class ConsultationController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            // A consultation may only be substituted for its originally assigned
+            // Guru BK; a changed account role indicates inconsistent assignment data.
+            abort_unless($assignedUser->role === 'guru_bk', 409, 'Penugasan Guru BK tidak valid.');
+
             abort_if(
-                $assignedUser->role === 'guru_bk'
-                    && $assignedUser->status === 'approved'
+                $assignedUser->status === 'approved'
                     && $lockedProfile->employment_status === 'active',
                 409,
                 'Guru BK yang ditugaskan masih aktif. Admin hanya dapat bertindak sebagai pengganti saat Guru BK tidak tersedia.'
