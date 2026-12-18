@@ -1,6 +1,6 @@
 # NAWARA V2 — Blueprint & Security Audit
 
-Audit snapshot: branch `feature/fondasi-akun-otorisasi`, CI workflow run #1060 (commit `f235cae9b15eb9b37f39823be5bdd69c05bde054`) completed successfully. This document records the intended operational rules and the main implementation/test references; it is not a claim of external legal certification or production deployment.
+Audit snapshot: branch `feature/fondasi-akun-otorisasi`, CI workflow run #1063 (commit `dc61f4b8836d2072231caaff266eae7cf909c710`) completed successfully with 259 tests passed and 1,741 assertions. This document records the intended operational rules and the main implementation/test references; it is not a claim of external legal certification or production deployment.
 
 ## Roles, authorization, and privacy
 
@@ -33,8 +33,8 @@ Audit snapshot: branch `feature/fondasi-akun-otorisasi`, CI workflow run #1060 (
 - Official PDF displays digital approval status, signer names/roles and timestamps, and QR verification URL; no handwritten signature or uploaded signature image is used.
 - QR points to public verification metadata only. Verification page does not expose student identity, complaint text, story content, evidence, or internal notes.
 - Important limitation: current SHA-256 fingerprint is computed from the report snapshot/metadata, not from the downloaded PDF bytes. Verification checks the stored report record and approvals; it does not prove the downloaded PDF's byte-level integrity and is not a certified electronic signature (TTE).
-- Renderer uses NAWARA and school logo assets when present, navy/gold/ivory layout, and QR code. See `NawaraPdfReport`, `NawaraQrCode`, `ReportController`, `ReportApprovalController`, `OfficialReport`, `ReportApproval`, `ReportsAndNotificationsTest`, `ReportApprovalTest`.
+- Renderer prefers the official NAWARA and school PNG logo assets, with JPEG fallback for hosts without GD, and uses navy/gold/ivory layout plus QR code. See `NawaraPdfReport`, `NawaraQrCode`, `ReportController`, `ReportApprovalController`, `OfficialReport`, `ReportApproval`, `ReportsAndNotificationsTest`, `ReportApprovalTest`.
 
 ## Current test gate
 
-GitHub Actions test workflow #1060 on commit `f235cae9b15eb9b37f39823be5bdd69c05bde054` completed with **success**. Re-run CI after any further code or documentation changes. No merge to `main` or deployment is performed by this audit.
+GitHub Actions test workflow #1063 on commit `dc61f4b8836d2072231caaff266eae7cf909c710` completed with **success**: 259 tests passed (1,741 assertions; 2 deprecated tests). Re-run CI after any further code or documentation changes. No merge to `main` or deployment is performed by this audit.
