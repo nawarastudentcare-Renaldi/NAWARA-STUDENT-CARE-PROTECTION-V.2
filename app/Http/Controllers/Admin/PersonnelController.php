@@ -47,6 +47,7 @@ class PersonnelController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $user, $data): void {
+            $this->lockAdminActor($request);
             // Serialize profile changes for the same staff account and lock the
             // profile row before reading old values for the audit trail.
             $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
@@ -129,6 +130,7 @@ class PersonnelController extends Controller
             'description' => ['nullable', 'string', 'max:2000'],
         ]);
         DB::transaction(function () use ($request, $data): void {
+            $this->lockAdminActor($request);
             $position = StaffPosition::create($data);
             $this->audit($request, 'staff_position.created', $position, [], $data + ['is_active' => true]);
         });
@@ -139,6 +141,7 @@ class PersonnelController extends Controller
     public function deactivatePosition(Request $request, StaffPosition $position): RedirectResponse
     {
         DB::transaction(function () use ($request, $position): void {
+            $this->lockAdminActor($request);
             $lockedPosition = StaffPosition::query()
                 ->lockForUpdate()
                 ->findOrFail($position->id);
@@ -180,6 +183,7 @@ class PersonnelController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $data): void {
+            $this->lockAdminActor($request);
             $user = User::query()->lockForUpdate()->findOrFail($data['user_id']);
             abort_unless(in_array($user->role, self::STAFF_ROLES, true) && $user->status === 'approved', 422, 'Pilih akun petugas aktif.');
             $position = StaffPosition::query()
@@ -225,6 +229,7 @@ class PersonnelController extends Controller
     public function endAssignment(Request $request, StaffAssignment $assignment): RedirectResponse
     {
         DB::transaction(function () use ($request, $assignment): void {
+            $this->lockAdminActor($request);
             // Resolve the parent first, then lock User -> StaffProfile ->
             // Assignment, matching the lock order used by personnel updates.
             $assignmentReference = StaffAssignment::query()->findOrFail($assignment->id);
@@ -258,6 +263,19 @@ class PersonnelController extends Controller
         });
 
         return back()->with('success', 'Penugasan diakhiri. Riwayat tetap tersimpan.');
+    }
+
+    private function lockAdminActor(Request $request): User
+    {
+        $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+
+        abort_unless(
+            $actor->role === 'admin' && $actor->status === 'approved',
+            403,
+            'Aksi ini hanya dapat dilakukan oleh Admin Sekolah dengan akun aktif.'
+        );
+
+        return $actor;
     }
 
     private function audit(Request $request, string $event, $subject, array $old, array $new): void
