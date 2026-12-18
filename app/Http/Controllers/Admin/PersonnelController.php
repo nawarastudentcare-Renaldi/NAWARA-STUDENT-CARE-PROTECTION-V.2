@@ -61,7 +61,10 @@ class PersonnelController extends Controller
             if ($data['employment_status'] !== 'active') {
                 $hasActiveAssignments = $profile->assignments()
                     ->whereNull('end_date')
-                    ->exists();
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->isNotEmpty();
 
                 // Lock active counseling work before allowing employment deactivation.
                 // This serializes the checks with concurrent complaint/consultation/story updates.
