@@ -636,7 +636,9 @@ class FormalComplaintController extends Controller
                 $isSuperAdmin = $setting
                     && (int) $setting->authorized_admin_user_id === (int) $actor->id;
                 abort_unless(
-                    $isSuperAdmin || $lockedComplaint->assigned_to_user_id === $actor->id,
+                    $isSuperAdmin
+                    || $lockedComplaint->assigned_to_user_id === $actor->id
+                    || $lockedComplaint->status === 'resolved',
                     403
                 );
             }
