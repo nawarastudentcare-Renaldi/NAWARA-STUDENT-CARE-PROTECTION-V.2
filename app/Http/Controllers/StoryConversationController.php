@@ -341,13 +341,6 @@ class StoryConversationController extends Controller
     {
         abort_unless($request->user()->status === 'approved', 401);
         abort_unless($request->user()->role === 'admin', 403);
-        $authorizedAdminId = StoryIdentitySetting::query()->whereKey(1)->value('authorized_admin_user_id');
-        abort_unless(
-            $authorizedAdminId !== null && (int) $authorizedAdminId === (int) $request->user()->id,
-            403,
-            'Pemantauan seluruh Ruang Cerita hanya dapat diakses Admin Utama yang ditunjuk.'
-        );
-
         // Message views use sender_user_id for labels; avoid loading sender accounts,
         // which would unnecessarily expose anonymous student identities in memory.
         $conversation->load(['counselor.user', 'messages']);
