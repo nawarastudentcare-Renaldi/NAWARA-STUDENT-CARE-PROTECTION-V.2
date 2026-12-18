@@ -569,11 +569,12 @@ class ReportsAndNotificationsTest extends TestCase
         $pdf = NawaraPdfReport::render($lines, true);
 
         $this->assertStringStartsWith('%PDF-1.4', $pdf);
-        $this->assertStringContainsString('/Count 3', $pdf);
-        $this->assertSame(3, substr_count($pdf, 'SMP ISLAM AL AZHAR 52 BENGKULU'));
-        $this->assertStringContainsString('Halaman 1 dari 3', $pdf);
-        $this->assertStringContainsString('Halaman 2 dari 3', $pdf);
-        $this->assertStringContainsString('Halaman 3 dari 3', $pdf);
+        $this->assertStringContainsString('/Count 4', $pdf);
+        $this->assertSame(4, substr_count($pdf, 'SMP ISLAM AL AZHAR 52 BENGKULU'));
+        $this->assertStringContainsString('Halaman 1 dari 4', $pdf);
+        $this->assertStringContainsString('Halaman 2 dari 4', $pdf);
+        $this->assertStringContainsString('Halaman 3 dari 4', $pdf);
+        $this->assertStringContainsString('Halaman 4 dari 4', $pdf);
         $this->assertStringContainsString('RAHASIA - DOKUMEN INVESTIGASI KASUS', $pdf);
         $this->assertStringContainsString('Baris percakapan uji halaman 100', $pdf);
     }
