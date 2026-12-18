@@ -81,11 +81,26 @@ class PersonnelController extends Controller
                         ->whereNull('closed_at')
                         ->exists();
 
-                $hasActiveTeamAssignments = $lockedUser->role === 'anti_bullying'
-                    && FormalComplaintTeamAssignment::query()
+                $activeTeamAssignments = $lockedUser->role === 'anti_bullying'
+                    ? FormalComplaintTeamAssignment::query()
                         ->where('staff_profile_id', $profile->id)
                         ->whereNull('ended_at')
-                        ->whereHas('complaint', fn ($query) => $query->where('status', 'escalated'))
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get()
+                    : collect();
+
+                $activeTeamComplaintIds = $activeTeamAssignments
+                    ->pluck('formal_complaint_id')
+                    ->unique()
+                    ->values();
+
+                $hasActiveTeamAssignments = $activeTeamComplaintIds->isNotEmpty()
+                    && FormalComplaint::query()
+                        ->whereIn('id', $activeTeamComplaintIds)
+                        ->where('status', 'escalated')
+                        ->orderBy('id')
+                        ->lockForUpdate()
                         ->exists();
 
                 abort_unless(
