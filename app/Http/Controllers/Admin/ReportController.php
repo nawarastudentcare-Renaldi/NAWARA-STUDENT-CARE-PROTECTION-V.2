@@ -100,6 +100,21 @@ class ReportController extends Controller
     }
 
 
+    public function approvalIndex(Request $request): View
+    {
+        $user = $request->user();
+        abort_unless($user && $user->status === 'approved', 401);
+        abort_unless($user->role === 'principal', 403);
+
+        $officialReports = OfficialReport::query()
+            ->whereIn('status', ['awaiting_principal', 'approved'])
+            ->with(['issuer', 'approvals.signer'])
+            ->latest('issued_at')
+            ->paginate(20);
+
+        return view('admin.reports.approvals', compact('officialReports'));
+    }
+
     public function print(Request $request)
     {
         $this->authorizeReportAccess($request);
