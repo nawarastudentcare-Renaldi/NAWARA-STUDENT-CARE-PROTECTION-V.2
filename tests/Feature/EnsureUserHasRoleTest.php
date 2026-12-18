@@ -11,6 +11,25 @@ class EnsureUserHasRoleTest extends TestCase
 {
     use RefreshDatabase;
 
+    private function makeRoleUser(string $role, string $suffix): User
+    {
+        $user = User::forceCreate([
+            'name' => 'Pengguna ' . $suffix,
+            'username' => 'role-' . $role . '-' . $suffix,
+            'email' => 'role-' . $role . '-' . $suffix . '@example.test',
+            'role' => $role,
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+
+        if ($role === 'guru_bk') {
+            $user->staffProfile()->create(['employment_status' => 'active']);
+        }
+
+        return $user;
+    }
+
     private function designateAdminUtama(User $admin): void
     {
         DB::table('story_identity_settings')->insert([
@@ -33,10 +52,7 @@ class EnsureUserHasRoleTest extends TestCase
     public function test_each_role_can_access_its_own_dashboard(): void
     {
         foreach ($this->dashboards as $role => $url) {
-            $user = new User();
-            $user->role = $role;
-            $user->status = 'approved';
-            $user->must_change_password = false;
+            $user = $this->makeRoleUser($role, 'dashboard-' . $role);
 
             $this->actingAs($user)
                 ->get($url)
@@ -47,10 +63,7 @@ class EnsureUserHasRoleTest extends TestCase
     public function test_roles_cannot_access_other_roles_dashboards(): void
     {
         foreach ($this->dashboards as $role => $ownUrl) {
-            $user = new User();
-            $user->role = $role;
-            $user->status = 'approved';
-            $user->must_change_password = false;
+            $user = $this->makeRoleUser($role, 'dashboard-' . $role);
 
             foreach ($this->dashboards as $otherRole => $otherUrl) {
                 if ($role === $otherRole) {
@@ -67,10 +80,7 @@ class EnsureUserHasRoleTest extends TestCase
     public function test_dashboard_redirects_users_according_to_role(): void
     {
         foreach ($this->dashboards as $role => $url) {
-            $user = new User();
-            $user->role = $role;
-            $user->status = 'approved';
-            $user->must_change_password = false;
+            $user = $this->makeRoleUser($role, 'dashboard-' . $role);
 
             $this->actingAs($user)
                 ->get('/dashboard')
