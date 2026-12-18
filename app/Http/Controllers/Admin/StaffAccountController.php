@@ -209,10 +209,22 @@ class StaffAccountController extends Controller
 
             $oldStatus = $lockedUser->status;
             $newStatus = $oldStatus === 'approved' ? 'inactive' : 'approved';
+            abort_unless($staffProfile, 422, 'Profil kepegawaian petugas belum tersedia.');
 
-            // Do not deactivate staff while they still own active case work.
+            if ($newStatus === 'approved') {
+                abort_unless(
+                    $staffProfile->employment_status === 'active',
+                    422,
+                    'Akun tidak dapat diaktifkan karena status kepegawaian belum aktif.'
+                );
+            }
+
+            // Keep account status and active organizational assignments consistent.
             if ($newStatus === 'inactive') {
-                $staffProfileId = $staffProfile?->id;
+                $staffProfileId = $staffProfile->id;
+                $hasActiveAssignments = $staffProfile->assignments()
+                    ->whereNull('end_date')
+                    ->exists();
 
                 $hasOpenComplaints = $lockedUser->role === UserRole::GuruBK->value
                     && FormalComplaint::query()
@@ -243,9 +255,9 @@ class StaffAccountController extends Controller
                         ->exists();
 
                 abort_unless(
-                    ! ($hasOpenComplaints || $hasPendingConsultations || $hasOpenStories || $hasActiveTeamAssignments),
+                    ! ($hasActiveAssignments || $hasOpenComplaints || $hasPendingConsultations || $hasOpenStories || $hasActiveTeamAssignments),
                     422,
-                    'Akun petugas belum dapat dinonaktifkan karena masih memiliki penanganan aktif. Selesaikan atau tutup seluruh penugasan melalui alur resmi terlebih dahulu.'
+                    'Akun petugas belum dapat dinonaktifkan karena masih memiliki penugasan atau penanganan aktif. Akhiri seluruh penugasan melalui alur resmi terlebih dahulu.'
                 );
             }
 
