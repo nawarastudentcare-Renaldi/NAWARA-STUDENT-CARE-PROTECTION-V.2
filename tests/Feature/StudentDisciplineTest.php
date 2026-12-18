@@ -495,7 +495,11 @@ class StudentDisciplineTest extends TestCase
         $pdf = $this->actingAs($counselor)
             ->get(route('staff.discipline.red-report', $studentModel));
 
-        $pdf->assertOk()->assertHeader('content-type', 'application/pdf');
+        $pdf->assertOk()
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertHeader('pragma', 'no-cache')
+            ->assertHeader('x-content-type-options', 'nosniff');
+        $this->assertStringContainsString('private', $pdf->headers->get('cache-control'));
         foreach ([
             'LAPORAN PEMBINAAN MURID - KATEGORI MERAH',
             'Nama murid-merah-pdf',
