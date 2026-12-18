@@ -23,6 +23,7 @@ use App\Http\Controllers\AntiBullyingEducationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/verifikasi/laporan/{hash}', [ReportController::class, 'verify'])->middleware('signed')->where('hash', '[a-f0-9]{64}')->name('reports.verify');
+Route::get('/v/{hash}', [ReportController::class, 'verifyPublic'])->where('hash', '[a-f0-9]{64}')->name('reports.verify.public');
 
 Route::view('/', 'public.landing')->name('home');
 Route::view('/tentang', 'public.about')->name('about');
