@@ -181,6 +181,7 @@ class ReportApprovalTest extends TestCase
         $principal = $this->account('principal', 'principal-final-pdf');
         $principal->update(['name' => 'Kepala Sekolah Penanda Tangan']);
         $report = $this->report($issuer);
+        $report->update(['summary' => ['total' => 1, 'violation_records' => 1, 'verified_violation_points' => 12]]);
 
         $this->actingAs($counselor)
             ->post(route('reports.approvals.store', $report))
@@ -201,11 +202,22 @@ class ReportApprovalTest extends TestCase
             'SCAN UNTUK VERIFIKASI',
             '/v/' . $report->report_hash,
             'Hash SHA-256 data laporan: ' . $report->report_hash,
+            'Pelanggaran terverifikasi pada periode: 1',
+            'Total poin pelanggaran terverifikasi pada periode: 12',
         ] as $expected) {
             $this->assertStringContainsString($expected, $pdf->getContent());
         }
 
         $this->assertStringNotContainsString('( ................................ )', $pdf->getContent());
+
+        if (env('NAWARA_PDF_ARTIFACTS')) {
+            $directory = storage_path('app/ci-pdf-samples');
+            if (! is_dir($directory)) {
+                mkdir($directory, 0775, true);
+            }
+
+            file_put_contents($directory.'/03-rekap-resmi-disetujui.pdf', $pdf->getContent());
+        }
         $this->assertDatabaseHas('audit_logs', [
             'actor_user_id' => $principal->id,
             'event' => 'report.official_pdf_downloaded',
