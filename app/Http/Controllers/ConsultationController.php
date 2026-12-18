@@ -16,8 +16,15 @@ class ConsultationController extends Controller
 {
     public function studentIndex(Request $request): View
     {
-        $student = $request->user()->student;
-        abort_unless($student && $student->enrollment_status === 'active', 403);
+        $actor = $request->user();
+        abort_unless($actor->role === 'student' && $actor->status === 'approved', 403);
+
+        $student = $actor->student;
+        abort_unless(
+            $student && $student->user_id === $actor->id && $student->enrollment_status === 'active',
+            403,
+            'Riwayat konsultasi hanya tersedia bagi murid dengan akun dan pendaftaran aktif.'
+        );
 
         $requests = ConsultationRequest::query()
             ->where('student_id', $student->id)
@@ -176,8 +183,17 @@ class ConsultationController extends Controller
 
     public function counselorIndex(Request $request): View
     {
-        $profile = $request->user()->staffProfile;
-        abort_unless($request->user()->role === 'guru_bk' && $request->user()->status === 'approved' && $profile && $profile->employment_status === 'active', 403);
+        $actor = $request->user();
+        abort_unless($actor->role === 'guru_bk' && $actor->status === 'approved', 403);
+
+        // Resolve the profile from the authenticated account and verify the
+        // persisted employment state rather than relying on a cached relation.
+        $profile = StaffProfile::query()
+            ->where('user_id', $actor->id)
+            ->where('employment_status', 'active')
+            ->first();
+
+        abort_unless($profile, 403, 'Kotak konsultasi hanya tersedia bagi Guru BK dengan profil kepegawaian aktif.');
 
         $requests = ConsultationRequest::query()
             ->where('counselor_staff_profile_id', $profile->id)
