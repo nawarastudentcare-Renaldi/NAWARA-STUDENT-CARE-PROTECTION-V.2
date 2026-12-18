@@ -23,6 +23,14 @@ class EnsurePasswordChanged
 
         if (
             $user
+            && $user->role === 'guru_bk'
+            && $user->staffProfile()->value('employment_status') !== 'active'
+        ) {
+            abort(403, 'Akses Guru BK hanya tersedia selama status kepegawaian aktif.');
+        }
+
+        if (
+            $user
             && $user->must_change_password
             && ! $request->routeIs('password.change', 'password.change.store', 'logout')
         ) {
