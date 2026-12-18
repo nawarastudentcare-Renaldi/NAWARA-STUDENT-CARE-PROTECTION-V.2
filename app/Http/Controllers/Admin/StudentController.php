@@ -282,6 +282,15 @@ class StudentController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $student, $validated): void {
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->role === UserRole::GuruBK->value && $actor->status === 'approved', 403);
+
+            $profile = \App\Models\StaffProfile::query()
+                ->where('user_id', $actor->id)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($profile?->employment_status === 'active', 403);
+
             $student = Student::query()->lockForUpdate()->findOrFail($student->id);
             $target = SchoolClass::query()->lockForUpdate()->findOrFail($validated['school_class_id']);
             $current = $student->classHistories()->where('status', 'active')->lockForUpdate()->first();
