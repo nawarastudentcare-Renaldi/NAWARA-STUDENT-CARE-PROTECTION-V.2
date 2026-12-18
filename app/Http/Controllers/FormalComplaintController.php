@@ -932,8 +932,19 @@ class FormalComplaintController extends Controller
             $locked = FormalComplaint::query()->lockForUpdate()->findOrFail($complaint->id);
             abort_unless($locked->status === 'escalated' && $locked->escalated_at !== null, 403);
 
-            $oldIds = $locked->teamAssignments()->whereNull('ended_at')->pluck('staff_profile_id')->all();
-            $locked->teamAssignments()->whereNull('ended_at')->update(['ended_at' => now(), 'updated_at' => now()]);
+            $activeAssignments = FormalComplaintTeamAssignment::query()
+                ->where('formal_complaint_id', $locked->id)
+                ->whereNull('ended_at')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            $oldIds = $activeAssignments->pluck('staff_profile_id')->all();
+
+            foreach ($activeAssignments as $activeAssignment) {
+                $activeAssignment->forceFill([
+                    'ended_at' => now(),
+                ])->save();
+            }
 
             foreach ($profiles as $profile) {
                 FormalComplaintTeamAssignment::create([
