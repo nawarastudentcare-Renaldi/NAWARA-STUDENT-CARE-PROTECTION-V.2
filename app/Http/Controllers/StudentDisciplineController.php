@@ -31,7 +31,22 @@ class StudentDisciplineController extends Controller
                 403,
                 'Akses hanya tersedia bagi Guru BK dengan profil kepegawaian aktif.'
             );
+
+            return;
         }
+
+        $activeCounselorExists = StaffProfile::query()
+            ->where('employment_status', 'active')
+            ->whereHas('user', fn ($query) => $query
+                ->where('role', 'guru_bk')
+                ->where('status', 'approved'))
+            ->exists();
+
+        abort_unless(
+            ! $activeCounselorExists,
+            403,
+            'Admin hanya dapat menjalankan fungsi Guru BK sebagai pengganti ketika tidak ada Guru BK aktif.'
+        );
     }
 
     private function audit(Request $request, string $event, $subject, array $old = [], array $new = []): void
