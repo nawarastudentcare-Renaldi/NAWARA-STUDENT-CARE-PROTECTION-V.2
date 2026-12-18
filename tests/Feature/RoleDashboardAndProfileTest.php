@@ -127,7 +127,7 @@ class RoleDashboardAndProfileTest extends TestCase
             'must_change_password' => false,
         ]);
 
-        $this->actingAs($user)->get(route('profile.show'))->assertForbidden();
+        $this->actingAs($user)->get(route('profile.show'))->assertUnauthorized();
     }
 
     public function test_admin_and_guru_bk_dashboards_show_report_navigation(): void
