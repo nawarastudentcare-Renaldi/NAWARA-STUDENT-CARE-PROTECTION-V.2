@@ -1092,7 +1092,17 @@ class FormalComplaintTest extends TestCase
         $this->actingAs($other)->get(route('guru-bk.complaints.archive', $complaint))->assertForbidden();
 
         $this->actingAs($admin)->get(route('admin.complaints.show', $complaint))->assertOk();
-        $this->actingAs($admin)->get(route('admin.complaints.archive', $complaint))->assertOk();
+        $archivePdf = $this->actingAs($admin)->get(route('admin.complaints.archive', $complaint));
+        $archivePdf->assertOk()->assertHeader('content-type', 'application/pdf');
+
+        if (env('NAWARA_PDF_ARTIFACTS')) {
+            $directory = storage_path('app/ci-pdf-samples');
+            if (! is_dir($directory)) {
+                mkdir($directory, 0775, true);
+            }
+
+            file_put_contents($directory.'/03-arsip-pengaduan-rahasia.pdf', $archivePdf->getContent());
+        }
 
         $otherAdmin = $this->user('admin', 'admin-not-designated-archive');
         $this->actingAs($otherAdmin)->get(route('admin.complaints.archive', $complaint))->assertForbidden();
