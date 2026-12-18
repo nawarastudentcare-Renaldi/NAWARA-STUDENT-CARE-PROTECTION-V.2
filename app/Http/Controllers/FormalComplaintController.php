@@ -663,7 +663,7 @@ class FormalComplaintController extends Controller
 
             return [
                 'reference_number' => $lockedComplaint->reference_number,
-                'pdf' => \\App\\Support\\NawaraPdfReport::render(
+                'pdf' => \App\Support\NawaraPdfReport::render(
                     $lines,
                     true,
                     'ARSIP PENANGANAN PENGADUAN',
