@@ -1008,6 +1008,15 @@ class StoryConversationTest extends TestCase
             ->assertHeader('x-content-type-options', 'nosniff');
         $investigationContent = $investigationExport->getContent();
         $this->assertStringStartsWith('%PDF-1.4', $investigationContent);
+
+        if (env('NAWARA_PDF_ARTIFACTS')) {
+            $directory = storage_path('app/ci-pdf-samples');
+            if (! is_dir($directory)) {
+                mkdir($directory, 0775, true);
+            }
+
+            file_put_contents($directory.'/04-investigasi-ruang-cerita-rahasia.pdf', $investigationContent);
+        }
         $this->assertStringContainsString('NAWARA', $investigationContent);
         $this->assertStringContainsString('STUDENT CARE & PROTECTION', $investigationContent);
         $this->assertStringContainsString('SMP ISLAM AL AZHAR 52 BENGKULU', $investigationContent);
