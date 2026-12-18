@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AcademicStructureController;
 use App\Http\Controllers\Admin\PersonnelController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\StudentRegistrationApprovalController;
+use App\Http\Controllers\Admin\ViolationCatalogController;
 use App\Http\Controllers\Admin\StoryIdentitySettingController;
 use App\Http\Controllers\Admin\StoryIdentityDisclosureRequestController;
 use App\Http\Controllers\Auth\LoginController;
@@ -125,6 +126,10 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:admin')->group(function () {
+        Route::get('/admin/katalog-pelanggaran', [ViolationCatalogController::class, 'index'])->name('admin.violation-catalog.index');
+        Route::post('/admin/katalog-pelanggaran', [ViolationCatalogController::class, 'store'])->name('admin.violation-catalog.store');
+        Route::patch('/admin/katalog-pelanggaran/{catalog}', [ViolationCatalogController::class, 'update'])->whereNumber('catalog')->name('admin.violation-catalog.update');
+        Route::patch('/admin/katalog-pelanggaran/{catalog}/status', [ViolationCatalogController::class, 'toggle'])->whereNumber('catalog')->name('admin.violation-catalog.toggle');
         Route::get('/admin/pendaftaran-murid', [StudentRegistrationApprovalController::class, 'index'])->name('admin.students.pending-registrations');
         Route::post('/admin/pendaftaran-murid/{student}/setujui', [StudentRegistrationApprovalController::class, 'approve'])->whereNumber('student')->middleware('throttle:20,1')->name('admin.students.registrations.approve');
         Route::post('/admin/pendaftaran-murid/{student}/tolak', [StudentRegistrationApprovalController::class, 'reject'])->whereNumber('student')->middleware('throttle:20,1')->name('admin.students.registrations.reject');
