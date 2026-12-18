@@ -273,6 +273,9 @@ class ReportController extends Controller
             ]);
         }
 
+        // Aggregate official reports are downloadable as final documents only after both required approvals.
+        abort_unless($report->status === 'approved', 403, 'PDF resmi hanya tersedia setelah persetujuan Guru BK dan Kepala Sekolah lengkap.');
+
         $approvalByRole = $report->approvals->keyBy('signer_role');
         $lines = [
             'Nomor dokumen: ' . $report->report_number,
