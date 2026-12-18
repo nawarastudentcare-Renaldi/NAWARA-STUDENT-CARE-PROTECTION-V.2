@@ -8,6 +8,7 @@ use App\Models\FormalComplaint;
 use App\Models\FormalComplaintMessage;
 use App\Models\FormalComplaintTeamAssignment;
 use App\Models\StaffProfile;
+use App\Models\Student;
 use App\Models\StoryIdentitySetting;
 use App\Models\User;
 use App\Support\InAppNotification;
