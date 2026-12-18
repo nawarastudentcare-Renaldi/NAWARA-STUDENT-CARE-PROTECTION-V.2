@@ -217,14 +217,20 @@ class ConsultationController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $consultation, $data) {
-            $actor = User::query()->with('staffProfile')->lockForUpdate()->findOrFail($request->user()->id);
-            abort_unless($actor->role === 'guru_bk'
-                && $actor->status === 'approved'
-                && $actor->staffProfile?->employment_status === 'active'
-                && $consultation->counselor_staff_profile_id === $actor->staffProfile->id, 403);
+            // Lock User before StaffProfile, matching personnel deactivation and
+            // account-management flows so a response cannot race with offboarding.
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->role === 'guru_bk' && $actor->status === 'approved', 403);
+
+            $profile = StaffProfile::query()
+                ->where('user_id', $actor->id)
+                ->where('employment_status', 'active')
+                ->lockForUpdate()
+                ->firstOrFail();
+            abort_unless($consultation->counselor_staff_profile_id === $profile->id, 403);
 
             $locked = ConsultationRequest::query()->lockForUpdate()->findOrFail($consultation->id);
-            abort_unless($locked->counselor_staff_profile_id === $actor->staffProfile->id, 403);
+            abort_unless($locked->counselor_staff_profile_id === $profile->id, 403);
             abort_unless($locked->status === 'pending', 409, 'Permohonan ini sudah ditanggapi.');
 
             $oldStatus = $locked->status;
