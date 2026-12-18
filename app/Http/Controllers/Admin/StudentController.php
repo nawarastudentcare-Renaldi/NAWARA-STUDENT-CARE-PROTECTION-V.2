@@ -337,7 +337,11 @@ class StudentController extends Controller
             abort_unless($profile?->employment_status === 'active', 403);
 
             $student = Student::query()->lockForUpdate()->findOrFail($student->id);
+            $targetYearId = SchoolClass::query()->whereKey($validated['school_class_id'])->value('academic_year_id');
+            abort_unless($targetYearId, 404);
+            $targetYear = \App\Models\AcademicYear::query()->lockForUpdate()->findOrFail($targetYearId);
             $target = SchoolClass::query()->lockForUpdate()->findOrFail($validated['school_class_id']);
+            abort_unless((int) $target->academic_year_id === (int) $targetYear->id, 409);
             $current = $student->classHistories()->where('status', 'active')->lockForUpdate()->first();
 
             if ($student->enrollment_status !== 'active') {
