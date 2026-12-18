@@ -390,6 +390,7 @@ class StudentDisciplineController extends Controller
         $student = $user?->student;
         abort_unless($user && $user->status === 'approved' && $student && $student->enrollment_status === 'active', 403);
         abort_unless($violation->student_id === $student->id && $violation->status === 'pending_verification', 404);
+        abort_unless(blank($violation->student_response), 409, 'Tanggapan untuk laporan ini sudah dikirim.');
 
         $data = $request->validate([
             'student_response' => ['required', 'string', 'min:10', 'max:3000'],
@@ -398,7 +399,9 @@ class StudentDisciplineController extends Controller
         DB::transaction(function () use ($request, $student, $violation, $data) {
             $locked = StudentViolation::query()->lockForUpdate()->findOrFail($violation->id);
             abort_unless(
-                $locked->student_id === $student->id && $locked->status === 'pending_verification',
+                $locked->student_id === $student->id
+                && $locked->status === 'pending_verification'
+                && blank($locked->student_response),
                 409
             );
 
