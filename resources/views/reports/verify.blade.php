@@ -10,10 +10,10 @@
 <body><main class="wrap"><section class="card">
 <div class="brand">NAWARA</div><div class="sub">STUDENT CARE &amp; PROTECTION · SMP ISLAM AL AZHAR 52 BENGKULU</div>
 <div class="status">✓ TANDA TANGAN TAUTAN VALID</div>
-<p>Tanda tangan digital pada tautan ini valid dan tautan diterbitkan oleh sistem NAWARA. Cocokkan nomor laporan serta sidik digital data rekapitulasi di bawah dengan dokumen yang Anda pegang. Validasi ini tidak memeriksa apakah berkas PDF telah diubah setelah diunduh.</p>
+<p>Tanda tangan digital pada tautan ini valid dan tautan diterbitkan oleh sistem NAWARA. Cocokkan nomor laporan serta hash data rekapitulasi di bawah dengan informasi pada dokumen yang Anda pegang. Halaman ini memvalidasi tanda tangan tautan dan menampilkan hash data saat laporan diterbitkan; halaman ini belum memeriksa integritas berkas PDF setelah diunduh.</p>
 <div class="label">Nomor laporan</div><div class="value">{{ $reportNumber }}</div>
 <div class="label">Tanggal penerbitan</div><div class="value">{{ $issuedAt?->format('d-m-Y H:i:s') ?? 'Tidak tersedia' }}</div>
 <div class="label">Periode laporan</div><div class="value">{{ $dateFrom ?: 'Semua tanggal' }} s.d. {{ $dateTo ?: 'Semua tanggal' }}</div>
-<div class="label">Sidik digital data laporan (SHA-256)</div><div class="fingerprint">{{ $fingerprint }}</div>
-<p style="font-size:11px;color:#555;margin-top:18px">Halaman ini memverifikasi tanda tangan tautan dan menampilkan sidik digital dari data rekapitulasi saat diterbitkan; halaman ini bukan pemeriksaan integritas byte berkas PDF. Pastikan sidik digital pada dokumen sama persis. Tidak ada identitas murid, isi pengaduan, maupun catatan internal yang ditampilkan.</p>
+<div class="label">Hash data rekapitulasi saat diterbitkan (SHA-256)</div><div class="fingerprint">{{ $fingerprint }}</div>
+<p style="font-size:11px;color:#555;margin-top:18px">Hash ini dihitung dari filter dan ringkasan data laporan saat diterbitkan, bukan dari byte berkas PDF. Karena itu, status tautan valid tidak boleh ditafsirkan sebagai bukti bahwa file PDF yang diunduh tidak pernah diubah. Tidak ada identitas murid, isi pengaduan, maupun catatan internal yang ditampilkan.</p>
 </section><footer class="foot">© {{ now()->format('Y') }} SMP Islam Al Azhar 52 Bengkulu · System Developer: M. Renaldi A.S.</footer></main></body></html>
