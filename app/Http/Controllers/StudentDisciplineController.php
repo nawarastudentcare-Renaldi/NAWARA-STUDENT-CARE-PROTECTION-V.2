@@ -50,7 +50,7 @@ class StudentDisciplineController extends Controller
 
     private function pointsFor(Student $student): int
     {
-        return (int) $student->violations()->where('status', 'active')->sum('points');
+        return (int) $student->violations()->whereIn('status', ['verified', 'active'])->sum('points');
     }
 
     private function levelFor(int $points): array
@@ -136,7 +136,7 @@ class StudentDisciplineController extends Controller
         $student->load([
             'user',
             'classHistories' => fn ($query) => $query->where('status', 'active')->with('schoolClass'),
-            'violations' => fn ($query) => $query->where('status', 'active')->with('recorder')->latest('incident_date')->latest(),
+            'violations' => fn ($query) => $query->whereIn('status', ['verified', 'active'])->with('recorder')->latest('incident_date')->latest(),
             'parentSummons' => fn ($query) => $query->with('recorder')->latest('summons_date')->latest(),
         ]);
 
@@ -239,26 +239,37 @@ class StudentDisciplineController extends Controller
 
         $data = $request->validate([
             'incident_date' => ['required', 'date', 'before_or_equal:today'],
-            'category' => ['required', 'string', 'max:80'],
+            'violation_catalog_id' => ['required', 'integer', 'exists:violation_catalog,id'],
             'description' => ['required', 'string', 'min:10', 'max:5000'],
-            'points' => ['required', 'integer', 'min:1', 'max:50'],
         ]);
 
         DB::transaction(function () use ($request, $student, $data) {
             $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
             abort_unless($lockedStudent->enrollment_status === 'active', 422);
 
+            $catalog = \App\Models\ViolationCatalog::query()
+                ->lockForUpdate()
+                ->whereKey($data['violation_catalog_id'])
+                ->where('is_active', true)
+                ->firstOrFail();
+
             $violation = StudentViolation::query()->create([
-                ...$data,
                 'student_id' => $lockedStudent->id,
                 'recorded_by_user_id' => $request->user()->id,
-                'status' => 'active',
+                'violation_catalog_id' => $catalog->id,
+                'incident_date' => $data['incident_date'],
+                'category' => $catalog->category,
+                'description' => $data['description'],
+                'points' => $catalog->points,
+                'status' => 'pending_verification',
             ]);
             $this->audit($request, 'student.violation_recorded', $violation, [], [
                 'student_id' => $student->id,
+                'violation_catalog_id' => $catalog->id,
                 'category' => $violation->category,
-                'points' => $violation->points,
-                'status' => 'active',
+                'catalog_points' => $violation->points,
+                'counted_points' => 0,
+                'status' => 'pending_verification',
             ]);
         });
 
@@ -268,7 +279,7 @@ class StudentDisciplineController extends Controller
     public function revokeViolation(Request $request, Student $student, StudentViolation $violation): RedirectResponse
     {
         $this->authorizeStaff($request);
-        abort_unless($violation->student_id === $student->id && $violation->status === 'active', 404);
+        abort_unless($violation->student_id === $student->id && in_array($violation->status, ['verified', 'active'], true), 404);
 
         $data = $request->validate([
             'revocation_reason' => ['required', 'string', 'min:10', 'max:1000'],
@@ -276,7 +287,7 @@ class StudentDisciplineController extends Controller
 
         DB::transaction(function () use ($request, $violation, $data) {
             $locked = StudentViolation::query()->lockForUpdate()->findOrFail($violation->id);
-            abort_unless($locked->status === 'active', 409);
+            abort_unless(in_array($locked->status, ['verified', 'active'], true), 409);
             $old = ['status' => $locked->status, 'points' => $locked->points];
             $locked->forceFill([
                 'status' => 'revoked',
@@ -291,6 +302,98 @@ class StudentDisciplineController extends Controller
         });
 
         return redirect()->route('staff.discipline.show', $student)->with('status', 'Catatan pelanggaran dibatalkan dan poin aktif diperbarui.');
+    }
+
+    public function verifyViolation(Request $request, Student $student, StudentViolation $violation): RedirectResponse
+    {
+        $this->authorizeStaff($request);
+        abort_unless($violation->student_id === $student->id && $violation->status === 'pending_verification', 404);
+
+        $data = $request->validate([
+            'decision' => ['required', Rule::in(['verified', 'unproven'])],
+            'verification_note' => ['required', 'string', 'min:10', 'max:1500'],
+        ]);
+
+        DB::transaction(function () use ($request, $student, $violation, $data) {
+            $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
+            abort_unless($lockedStudent->enrollment_status === 'active', 422);
+
+            $locked = StudentViolation::query()->lockForUpdate()->findOrFail($violation->id);
+            abort_unless(
+                $locked->student_id === $lockedStudent->id && $locked->status === 'pending_verification',
+                409,
+                'Catatan ini sudah diverifikasi atau diproses.'
+            );
+
+            $old = ['status' => $locked->status, 'counted_points' => 0];
+            $locked->forceFill([
+                'status' => $data['decision'],
+                'verified_by_user_id' => $data['decision'] === 'verified' ? $request->user()->id : null,
+                'verified_at' => now(),
+                'verification_note' => $data['verification_note'],
+            ])->save();
+
+            $this->audit($request, 'student.violation_verified', $locked, $old, [
+                'status' => $locked->status,
+                'counted_points' => $locked->status === 'verified' ? $locked->points : 0,
+                'verification_note' => $locked->verification_note,
+            ]);
+        });
+
+        return redirect()->route('staff.discipline.show', $student)
+            ->with('status', $data['decision'] === 'verified'
+                ? 'Pelanggaran terverifikasi dan poin ditambahkan.'
+                : 'Pelanggaran dinyatakan tidak terbukti dan tidak menambah poin.');
+    }
+
+    public function studentViolationSummary(Request $request): View
+    {
+        $user = $request->user();
+        $student = $user?->student;
+        abort_unless($user && $user->status === 'approved' && $student && $student->enrollment_status === 'active', 403);
+
+        $points = $this->pointsFor($student);
+        $level = $this->levelFor($points);
+        $pendingViolations = $student->violations()
+            ->where('status', 'pending_verification')
+            ->latest('incident_date')
+            ->get(['id', 'incident_date', 'category', 'student_response', 'student_responded_at']);
+
+        return view('student.discipline.summary', compact('points', 'level', 'pendingViolations'));
+    }
+
+    public function respondToViolation(Request $request, StudentViolation $violation): RedirectResponse
+    {
+        $user = $request->user();
+        $student = $user?->student;
+        abort_unless($user && $user->status === 'approved' && $student && $student->enrollment_status === 'active', 403);
+        abort_unless($violation->student_id === $student->id && $violation->status === 'pending_verification', 404);
+
+        $data = $request->validate([
+            'student_response' => ['required', 'string', 'min:10', 'max:3000'],
+        ]);
+
+        DB::transaction(function () use ($request, $student, $violation, $data) {
+            $locked = StudentViolation::query()->lockForUpdate()->findOrFail($violation->id);
+            abort_unless(
+                $locked->student_id === $student->id && $locked->status === 'pending_verification',
+                409
+            );
+
+            $old = ['has_student_response' => filled($locked->student_response)];
+            $locked->forceFill([
+                'student_response' => $data['student_response'],
+                'student_responded_at' => now(),
+            ])->save();
+
+            $this->audit($request, 'student.violation_response_submitted', $locked, $old, [
+                'has_student_response' => true,
+                'response_length' => mb_strlen($data['student_response']),
+            ]);
+        });
+
+        return redirect()->route('student.discipline.summary')
+            ->with('status', 'Tanggapan Anda berhasil dikirim kepada Guru BK.');
     }
 
     public function storeSuspension(Request $request, Student $student): RedirectResponse
