@@ -168,8 +168,8 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->get('/profil')
-            ->assertRedirect('/login');
+            ->assertForbidden();
 
-        $this->assertGuest();
+        $this->assertAuthenticatedAs($user);
     }
 }
