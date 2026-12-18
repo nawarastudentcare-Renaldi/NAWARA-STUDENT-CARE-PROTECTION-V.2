@@ -6,47 +6,25 @@ class NawaraPdfReport
 {
     public static function render(array $lines, bool $confidential = false, string $documentTitle = 'LAPORAN RUANG CERITA', string $documentSubtitle = 'IDENTITAS MURID TIDAK DICANTUMKAN', ?string $verificationUrl = null, bool $customConfidentialTitle = false): string
     {
-        $wrapped = [];
-        foreach ($lines as $line) {
-            $line = trim((string) $line);
-            // Split on Unicode characters so long messages cannot be cut in the
-            // middle of a multibyte UTF-8 sequence before PDF encoding.
-            $words = preg_split('/(\\s+)/u', $line, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: [$line];
-            $current = '';
-            foreach ($words as $word) {
-                preg_match_all('/./us', $word, $characters);
-                $wordLength = count($characters[0]);
-                preg_match_all('/./us', $current, $currentCharacters);
-                $currentLength = count($currentCharacters[0]);
-                if ($current !== '' && $currentLength + $wordLength > 92) {
-                    $wrapped[] = $current;
-                    $current = '';
-                }
-                if ($wordLength > 92) {
-                    $parts = array_chunk($characters[0], 92);
-                    foreach ($parts as $partIndex => $part) {
-                        $piece = implode('', $part);
-                        if ($partIndex < count($parts) - 1) {
-                            if ($current !== '') {
-                                $wrapped[] = $current;
-                                $current = '';
-                            }
-                            $wrapped[] = $piece;
-                        } else {
-                            $current .= $piece;
-                        }
-                    }
-                } else {
-                    $current .= $word;
-                }
+        // Normalize legacy report lines into compact, readable document rows.
+        $rows = [];
+        foreach ($lines as $rawLine) {
+            $line = trim((string) $rawLine);
+            if ($line === '' || preg_match('/^[-=]{4,}$/', $line)) {
+                continue;
             }
-            if ($current !== '' || $line === '') {
-                $wrapped[] = $current;
-            }
+            $isHeading = mb_strlen($line) <= 72
+                && (mb_strtoupper($line) === $line
+                    || preg_match('/^(IDENTITAS|RINGKASAN|RINCIAN|CATATAN|VERIFIKASI|INVESTIGASI|PERCakapan)/iu', $line));
+            $rows[] = ['text' => $line, 'heading' => $isHeading];
+        }
+        if ($rows === []) {
+            $rows[] = ['text' => 'Tidak ada data untuk ditampilkan.', 'heading' => false];
         }
 
-        $maxLines = $verificationUrl !== null ? 36 : 42;
-        $chunks = array_chunk($wrapped ?: ['Tidak ada data untuk ditampilkan.'], $maxLines);
+        // Keep the verification panel clear of the report body and footer.
+        $maxRows = 29;
+        $chunks = array_chunk($rows, $maxRows);
         $qrMatrix = $verificationUrl !== null ? NawaraQrCode::matrix($verificationUrl) : null;
         $brandImages = self::loadBrandImages();
         $hasBrandImages = isset($brandImages['nawara'], $brandImages['school']);
@@ -59,79 +37,91 @@ class NawaraPdfReport
             $pageId = 3 + ($index * 2);
             $streamId = $pageId + 1;
             $pageIds[] = $pageId . ' 0 R';
-            $watermark = $confidential ? 'RAHASIA - DOKUMEN INVESTIGASI KASUS' : 'NAWARA - INTERNAL';
-            $watermark = iconv('UTF-8', 'Windows-1252//TRANSLIT', $watermark) ?: '';
-            $watermark = str_replace(["\\\\", '(', ')'], ["\\\\\\\\", '\\(', '\\)'], $watermark);
-            $commands = ["q", "0.97 0.96 0.92 rg", "0 0 595 842 re f", "Q",
-                "q", "BT /F1 " . ($confidential ? "27" : "38") . " Tf 0.86 0.84 0.78 rg 0.819 0.574 -0.574 0.819 72 355 Tm (" . $watermark . ") Tj ET Q",
-                "q", "0.06 0.15 0.31 rg", "0 780 595 62 re f", "Q",
-                "q", "0.85 0.70 0.27 rg", "38 774 519 3 re f", "Q"];
+            $commands = [
+                'q 1 1 1 rg 0 0 595 842 re f Q',
+                'q 0.06 0.15 0.31 rg 0 770 595 72 re f Q',
+                'q 0.85 0.70 0.27 rg 0 766 595 4 re f Q',
+            ];
             $title = $confidential && ! $customConfidentialTitle ? 'LAPORAN INVESTIGASI' : $documentTitle;
-            $subtitle = $confidential && ! $customConfidentialTitle
-                ? 'RAHASIA - DOKUMEN INVESTIGASI KASUS'
-                : $documentSubtitle;
+            $subtitle = $confidential && ! $customConfidentialTitle ? 'RAHASIA - DOKUMEN INVESTIGASI KASUS' : $documentSubtitle;
+
             if ($hasBrandImages) {
-                $commands[] = 'q 0.96 0.95 0.90 rg 34 782 86 58 re f Q';
-                $commands[] = 'q 0.96 0.95 0.90 rg 506 787 46 46 re f Q';
-                $commands[] = 'q 78 0 0 55 38 783 cm /LogoNawara Do Q';
-                $commands[] = 'q 41 0 0 42 508.5 789 cm /LogoSchool Do Q';
-                $commands[] = self::text('STUDENT CARE & PROTECTION', 125, 812, 8, '0.91 0.92 0.95');
+                $commands[] = 'q 1 1 1 rg 34 779 82 54 re f Q';
+                $commands[] = 'q 1 1 1 rg 510 782 44 44 re f Q';
+                $commands[] = 'q 78 0 0 52 36 780 cm /LogoNawara Do Q';
+                $commands[] = 'q 40 0 0 40 512 784 cm /LogoSchool Do Q';
+                $commands[] = self::text('STUDENT CARE & PROTECTION', 126, 815, 7.5, '1 1 1');
             } else {
-                $commands[] = self::text('NAWARA', 38, 814, 19, '1 1 1');
+                $commands[] = self::text('NAWARA', 38, 815, 18, '1 1 1');
                 $commands[] = self::text('STUDENT CARE & PROTECTION', 38, 798, 7, '0.91 0.92 0.95');
             }
-            $commands[] = self::text('SMP ISLAM AL AZHAR 52 BENGKULU', 320, 812, 8, '1 1 1');
-            $commands[] = self::text('Dokumen laporan internal', 395, 798, 7, '0.91 0.92 0.95');
-            $commands[] = self::text($title, 38, 744, 14, '0.06 0.15 0.31');
-            $commands[] = self::text($subtitle, 38, 727, 8, '0.45 0.32 0.08');
+            $commands[] = self::text('SMP ISLAM AL AZHAR 52 BENGKULU', 310, 815, 8, '1 1 1');
+            $commands[] = self::text('DOKUMEN RESMI NAWARA', 385, 798, 7, '0.91 0.92 0.95');
+            $commands[] = self::text($title, 38, 741, 13, '0.06 0.15 0.31');
+            $commands[] = self::text($subtitle, 38, 724, 7.5, '0.35 0.39 0.45');
 
-            $y = 704;
-            foreach ($chunk as $line) {
-                if (preg_match('/^(INVESTIGASI PERCAKAPAN #|Percakapan #)/u', $line)) {
-                    $commands[] = "q 0.06 0.15 0.31 rg 38 " . ($y - 3) . " 519 14 re f Q";
-                    $commands[] = self::text($line, 45, $y + 1, 8, '1 1 1');
-                } elseif (preg_match('/^[-=]{8,}$/', $line)) {
-                    $commands[] = "q 0.85 0.70 0.27 rg 38 " . ($y + 5) . " 519 1 re f Q";
-                } elseif (str_starts_with($line, 'CATATAN PRIVASI:') || str_starts_with($line, 'Berisi identitas murid')) {
-                    $commands[] = "q 0.91 0.87 0.74 rg 38 " . ($y - 4) . " 519 16 re f Q";
-                    $commands[] = self::text($line, 43, $y + 1, 7.5, '0.06 0.15 0.31');
-                } else {
-                    $commands[] = self::text($line, 38, $y, 8.5, '0.12 0.17 0.25');
+            $y = 698;
+            foreach ($chunk as $row) {
+                if ($row['heading']) {
+                    $commands[] = "q 0.06 0.15 0.31 rg 38 " . ($y - 4) . " 519 17 re f Q";
+                    $commands[] = self::text($row['text'], 45, $y + 1, 7.8, '1 1 1');
+                    $y -= 24;
+                    continue;
                 }
-                $y -= 15;
-            }
-            if ($qrMatrix !== null) {
-                $qrSize = count($qrMatrix);
-                $module = 1.6;
-                $qrX = 475;
-                $qrY = 35;
-                $qrExtent = ($qrSize + 8) * $module;
 
-                // A four-module quiet zone keeps the code readable by scanners.
+                $line = $row['text'];
+                if (str_starts_with($line, 'CATATAN PRIVASI:') || str_starts_with($line, 'Berisi identitas murid')) {
+                    $commands[] = "q 0.94 0.95 0.97 rg 38 " . ($y - 5) . " 519 22 re f Q";
+                    $commands[] = self::text($line, 44, $y + 2, 7, '0.06 0.15 0.31');
+                    $y -= 29;
+                    continue;
+                }
+
+                // Key/value lines become a two-column table row instead of a
+                // long unstructured paragraph. Long values wrap on continuation rows.
+                if (preg_match('/^([^:]{2,48}):\s*(.*)$/u', $line, $match)) {
+                    $label = trim($match[1]);
+                    $value = trim($match[2]);
+                    $value = $value !== '' ? $value : '-';
+                    $commands[] = "q 0.91 0.93 0.96 rg 38 " . ($y - 5) . " 142 19 re f Q";
+                    $commands[] = "q 0.97 0.98 0.99 rg 180 " . ($y - 5) . " 377 19 re f Q";
+                    $commands[] = self::text($label, 43, $y + 1, 7, '0.06 0.15 0.31');
+                    $commands[] = self::text(mb_substr($value, 0, 105), 186, $y + 1, 7, '0.12 0.17 0.25');
+                    if (mb_strlen($value) > 105) {
+                        $commands[] = self::text(mb_substr($value, 105, 105), 186, $y - 9, 6.5, '0.12 0.17 0.25');
+                        $y -= 10;
+                    }
+                } else {
+                    $commands[] = self::text(mb_substr($line, 0, 118), 42, $y, 7.2, '0.12 0.17 0.25');
+                }
+                $y -= 21;
+            }
+
+            if ($qrMatrix !== null && $index === count($chunks) - 1) {
+                $qrSize = count($qrMatrix);
+                $module = 1.35;
+                $qrX = 477;
+                $qrY = 69;
+                $qrExtent = ($qrSize + 8) * $module;
                 $commands[] = "q 1 1 1 rg {$qrX} {$qrY} {$qrExtent} {$qrExtent} re f Q";
                 $commands[] = 'q 0 0 0 rg';
-
                 foreach ($qrMatrix as $rowIndex => $row) {
                     foreach ($row as $columnIndex => $dark) {
-                        if (! $dark) {
-                            continue;
+                        if ($dark) {
+                            $x = $qrX + (($columnIndex + 4) * $module);
+                            $qy = $qrY + (($qrSize - 1 - $rowIndex + 4) * $module);
+                            $commands[] = "{$x} {$qy} {$module} {$module} re";
                         }
-
-                        $x = $qrX + (($columnIndex + 4) * $module);
-                        $y = $qrY + (($qrSize - 1 - $rowIndex + 4) * $module);
-                        $commands[] = "{$x} {$y} {$module} {$module} re";
                     }
                 }
-
                 $commands[] = 'f Q';
-                $commands[] = self::text('SCAN UNTUK VERIFIKASI', 466, 119, 6, '0.06 0.15 0.31');
+                $commands[] = self::text('PINDAI UNTUK VERIFIKASI', 463, 63, 5.8, '0.06 0.15 0.31');
             }
 
-            $commands[] = 'q 0.85 0.70 0.27 rg 38 57 519 1.5 re f Q';
-            $commands[] = self::text('NAWARA - Dokumen ' . ($confidential ? 'rahasia' : 'internal') . ' sekolah', 38, 43, 7, '0.35 0.39 0.45');
-            $commands[] = self::text('© ' . date('Y') . ' NAWARA. All Rights Reserved.', 38, 31, 7, '0.35 0.39 0.45');
-            $commands[] = self::text('Developed by M. Renaldi A.S.', 38, 19, 7, '0.35 0.39 0.45');
-            $commands[] = self::text('Halaman ' . ($index + 1) . ' dari ' . count($chunks), 420, 19, 7, '0.35 0.39 0.45');
+            $commands[] = 'q 0.85 0.70 0.27 rg 38 51 519 1 re f Q';
+            $commands[] = self::text('NAWARA | SMP Islam Al Azhar 52 Bengkulu', 38, 37, 7, '0.35 0.39 0.45');
+            $commands[] = self::text('Dokumen ' . ($confidential ? 'rahasia' : 'internal') . ' - Halaman ' . ($index + 1) . ' dari ' . count($chunks), 390, 37, 6.5, '0.35 0.39 0.45');
+
             $stream = implode("\n", $commands) . "\n";
             $resources = '<< /Font << /F1 ' . $fontId . ' 0 R >>';
             if ($hasBrandImages) {
@@ -144,7 +134,6 @@ class NawaraPdfReport
 
         $objects[2] = '<< /Type /Pages /Kids [' . implode(' ', $pageIds) . '] /Count ' . count($chunks) . ' >>';
         $objects[$fontId] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
-
         if ($hasBrandImages) {
             $objects[$fontId + 1] = self::jpegImageObject($brandImages['nawara']);
             $objects[$fontId + 2] = self::jpegImageObject($brandImages['school']);
