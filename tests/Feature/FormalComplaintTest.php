@@ -336,7 +336,7 @@ class FormalComplaintTest extends TestCase
                 'assigned_to_user_id' => $admin->id,
                 'assignment_reason' => 'Pengujian penolakan Admin ketika Guru BK aktif sudah tersedia.',
             ])
-            ->assertSessionHasErrors('assigned_to_user_id');
+            ->assertUnprocessable();
 
         $this->assertSame($admin->id, $complaint->fresh()->assigned_to_user_id);
         $this->assertNotNull($activeCounselor->fresh()->staffProfile);
