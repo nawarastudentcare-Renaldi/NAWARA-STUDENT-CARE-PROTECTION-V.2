@@ -776,47 +776,50 @@ class FormalComplaintController extends Controller
             $this->audit($request, $complaint, 'complaint.anti_bullying_progress_updated', $old,
                 $locked->only(['status', 'progress_note']));
 
-            return $old['status'] !== 'completed' && $locked->status === 'completed';
-        });
+            // Notifications share the transaction with the assignment progress and audit.
+            $complaint->loadMissing('assignee', 'student.user');
+            User::query()
+                ->where('role', UserRole::Principal->value)
+                ->where('status', 'approved')
+                ->orderBy('id')
+                ->get()
+                ->each(fn (User $principal) => InAppNotification::send(
+                    $principal,
+                    'Perkembangan Tim Anti-Bullying',
+                    'Tim Anti-Bullying memperbarui perkembangan pada kasus yang sedang ditangani.',
+                    route('principal.complaints.index'),
+                    'complaint.team_progress_updated'
+                ));
 
-        User::query()->where('role', UserRole::Principal->value)->where('status', 'approved')->get()
-            ->each(fn (User $principal) => InAppNotification::send(
-                $principal,
-                'Perkembangan Tim Anti-Bullying',
-                'Tim Anti-Bullying memperbarui perkembangan pada kasus yang sedang ditangani.',
-                route('principal.complaints.index'),
-                'complaint.team_progress_updated'
-            ));
-
-        $complaint = FormalComplaint::query()->with('assignee')->findOrFail($assignment->formal_complaint_id);
-        $assignee = $complaint->assignee;
-        InAppNotification::send(
-            $assignee,
-            'Pembaruan penanganan kasus',
-            'Tim Anti-Bullying memperbarui perkembangan pada pengaduan yang menjadi tanggung jawab Anda.',
-            $assignee?->role === UserRole::Admin->value
-                ? route('admin.complaints.show', $complaint)
-                : route('guru-bk.complaints.show', $complaint),
-            'complaint.team_progress_updated'
-        );
-
-        $allActiveMembersCompleted = $complaint->teamAssignments()
-            ->whereNull('ended_at')
-            ->exists()
-            && !$complaint->teamAssignments()
-                ->whereNull('ended_at')
-                ->where('status', '!=', 'completed')
-                ->exists();
-
-        if ($becameCompleted && $allActiveMembersCompleted) {
+            $assignee = $complaint->assignee;
             InAppNotification::send(
-                $complaint->student?->user,
-                'Pembaruan tindak lanjut pengaduan',
-                'Tahap penanganan oleh Tim Anti-Bullying telah selesai. Petugas sekolah akan mengoordinasikan tindak lanjut berikutnya.',
-                route('student.complaints.index'),
-                'complaint.team_review_completed'
+                $assignee,
+                'Pembaruan penanganan kasus',
+                'Tim Anti-Bullying memperbarui perkembangan pada pengaduan yang menjadi tanggung jawab Anda.',
+                $assignee?->role === UserRole::Admin->value
+                    ? route('admin.complaints.show', $complaint)
+                    : route('guru-bk.complaints.show', $complaint),
+                'complaint.team_progress_updated'
             );
-        }
+
+            $allActiveMembersCompleted = $complaint->teamAssignments()
+                ->whereNull('ended_at')
+                ->exists()
+                && !$complaint->teamAssignments()
+                    ->whereNull('ended_at')
+                    ->where('status', '!=', 'completed')
+                    ->exists();
+
+            if ($old['status'] !== 'completed' && $locked->status === 'completed' && $allActiveMembersCompleted) {
+                InAppNotification::send(
+                    $complaint->student?->user,
+                    'Pembaruan tindak lanjut pengaduan',
+                    'Tahap penanganan oleh Tim Anti-Bullying telah selesai. Petugas sekolah akan mengoordinasikan tindak lanjut berikutnya.',
+                    route('student.complaints.index'),
+                    'complaint.team_review_completed'
+                );
+            }
+        });
 
         return back()->with('success', 'Perkembangan Tim Anti-Bullying berhasil disimpan.');
     }
