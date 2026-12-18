@@ -837,6 +837,13 @@ class FormalComplaintTest extends TestCase
     {
         $student = $this->student('student-private-case');
         $admin = $this->user('admin', 'admin-not-assigned');
+        DB::table('story_identity_settings')->insert([
+            'id' => 1,
+            'code_hash' => hash('sha256', 'feature-test-code'),
+            'authorized_admin_user_id' => $admin->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
         $counselor = $this->staff('guru_bk', 'bk-private-case');
         $complaint = FormalComplaint::create([
             'student_id' => $student->student->id,
@@ -854,6 +861,10 @@ class FormalComplaintTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.complaints.show', $complaint))->assertOk();
         $this->actingAs($admin)->get(route('admin.complaints.archive', $complaint))->assertOk();
+
+        $otherAdmin = $this->user('admin', 'admin-not-designated-archive');
+        $this->actingAs($otherAdmin)->get(route('admin.complaints.archive', $complaint))->assertForbidden();
+
         $this->assertDatabaseHas('audit_logs', [
             'event' => 'complaint.archive_download_requested',
             'actor_user_id' => $admin->id,
