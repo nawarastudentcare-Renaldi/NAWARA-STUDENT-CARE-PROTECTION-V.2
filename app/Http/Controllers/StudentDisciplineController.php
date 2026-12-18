@@ -9,6 +9,7 @@ use App\Models\StudentParentSummons;
 use App\Models\StaffProfile;
 use App\Models\StudentSuspension;
 use App\Models\StudentViolation;
+use App\Models\User;
 use App\Models\SuspensionTask;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
