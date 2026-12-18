@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\OfficialReport;
 use App\Models\Student;
 use App\Models\StudentParentSummons;
+use App\Models\StaffProfile;
 use App\Models\StudentSuspension;
 use App\Models\StudentViolation;
 use App\Models\SuspensionTask;
