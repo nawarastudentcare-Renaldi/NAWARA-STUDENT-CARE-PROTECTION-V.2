@@ -653,7 +653,7 @@ class StudentController extends Controller
             $existingUsernames = User::query()->whereIn('username', $usernameValues)->pluck('username')->all();
             $existingNis = Student::query()->whereIn('nis', $nisValues)->pluck('nis')->all();
             if ($existingUsernames || $existingNis) {
-                throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                throw \Illuminate\Validation\ValidationException::withMessages([
                     'file' => 'Ada username atau NIS yang sudah digunakan. Unggah ulang untuk memperbarui validasi.',
                 ]);
             }
