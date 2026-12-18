@@ -34,7 +34,7 @@ class ViolationCatalogController extends Controller
         $data = $request->validate([
             'category' => ['required', 'string', 'min:3', 'max:120', 'unique:violation_catalog,category'],
             'description' => ['required', 'string', 'min:10', 'max:2000'],
-            'points' => ['required', 'integer', 'min:1', 'max:50'],
+            'points' => ['required', 'integer', 'min:1'],
         ]);
 
         DB::transaction(function () use ($request, $data) {
@@ -72,7 +72,7 @@ class ViolationCatalogController extends Controller
         $data = $request->validate([
             'category' => ['required', 'string', 'min:3', 'max:120', Rule::unique('violation_catalog', 'category')->ignore($catalog->id)],
             'description' => ['required', 'string', 'min:10', 'max:2000'],
-            'points' => ['required', 'integer', 'min:1', 'max:50'],
+            'points' => ['required', 'integer', 'min:1'],
         ]);
 
         DB::transaction(function () use ($request, $catalog, $data) {
