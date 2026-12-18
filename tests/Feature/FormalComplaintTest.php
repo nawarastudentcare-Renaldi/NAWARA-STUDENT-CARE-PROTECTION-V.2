@@ -892,8 +892,19 @@ class FormalComplaintTest extends TestCase
         Storage::disk('local')->assertExists($complaint->attachment_path);
 
         $admin = $this->user('admin', 'admin-private-evidence');
+        DB::table('story_identity_settings')->insert([
+            'id' => 1,
+            'code_hash' => hash('sha256', 'feature-test-code'),
+            'authorized_admin_user_id' => $admin->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         $this->actingAs($other)->get(route('guru-bk.complaints.evidence', $complaint))->assertForbidden();
         $this->actingAs($admin)->get(route('admin.complaints.evidence', $complaint))->assertOk();
+
+        $otherAdmin = $this->user('admin', 'admin-not-designated-evidence');
+        $this->actingAs($otherAdmin)->get(route('admin.complaints.evidence', $complaint))->assertForbidden();
         $this->actingAs($assigned)->get(route('guru-bk.complaints.evidence', $complaint))->assertOk();
         $this->assertDatabaseHas('audit_logs', [
             'event' => 'complaint.evidence_download_requested',
