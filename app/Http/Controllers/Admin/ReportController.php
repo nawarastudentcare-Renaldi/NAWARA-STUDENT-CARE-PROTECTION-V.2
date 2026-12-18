@@ -73,7 +73,7 @@ class ReportController extends Controller
         $user = $request->user();
         abort_unless($user && $user->status === 'approved', 403);
 
-        if ($user->role === 'admin') {
+        if (in_array($user->role, ['admin', 'principal'], true)) {
             return;
         }
 
@@ -90,7 +90,12 @@ class ReportController extends Controller
         $filters = $this->filters($request);
         $summary = $this->summary($filters);
 
-        return view('admin.reports.index', compact('filters', 'summary'));
+        $officialReports = OfficialReport::query()
+            ->with(['issuer', 'approvals.signer'])
+            ->latest('issued_at')
+            ->paginate(15);
+
+        return view('admin.reports.index', compact('filters', 'summary', 'officialReports'));
     }
 
 
@@ -176,6 +181,107 @@ class ReportController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="nawara-laporan-rekapitulasi-' . $issuedAt->format('Ymd-His') . '.pdf"',
             'Cache-Control' => 'private, no-store, no-cache, must-revalidate', 'Pragma' => 'no-cache', 'Expires' => '0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function downloadOfficial(Request $request, OfficialReport $officialReport)
+    {
+        $user = $request->user();
+        abort_unless($user && $user->status === 'approved', 401);
+
+        if ($user->role === 'guru_bk') {
+            abort_unless($user->staffProfile()->where('employment_status', 'active')->exists(), 403);
+        } else {
+            abort_unless(in_array($user->role, ['admin', 'principal'], true), 403);
+        }
+
+        $report = OfficialReport::query()
+            ->with(['issuer', 'approvals.signer'])
+            ->findOrFail($officialReport->getKey());
+
+        $verificationUrl = URL::to('/v/' . $report->report_hash);
+        $approvalByRole = $report->approvals->keyBy('signer_role');
+        $lines = [
+            'Nomor dokumen: ' . $report->report_number,
+            'Diterbitkan oleh: ' . ($report->issuer?->name ?? 'Akun tidak tersedia'),
+            'Tanggal diterbitkan: ' . $report->issued_at?->format('d-m-Y H:i:s'),
+            'Periode laporan: ' . ($report->filters['date_from'] ?? 'Semua tanggal') . ' s.d. ' . ($report->filters['date_to'] ?? 'Semua tanggal'),
+            'Status pengesahan: ' . match ($report->status) {
+                'approved' => 'DISETUJUI LENGKAP',
+                'awaiting_principal' => 'MENUNGGU PERSETUJUAN KEPALA SEKOLAH',
+                default => 'MENUNGGU PERSETUJUAN GURU BK',
+            },
+            '',
+            'PENGESAHAN DIGITAL',
+            'Persetujuan dilakukan melalui akun resmi masing-masing pejabat. Tidak menggunakan gambar tanda tangan atau coretan manual.',
+        ];
+
+        foreach ([
+            'guru_bk' => 'Guru Bimbingan dan Konseling',
+            'principal' => 'Kepala Sekolah',
+        ] as $role => $label) {
+            $approval = $approvalByRole->get($role);
+
+            $lines[] = $label . ': ' . ($approval
+                ? ($approval->signer?->name ?? 'Akun tidak tersedia') . ' — DISETUJUI'
+                : 'Belum disetujui');
+            if ($approval) {
+                $lines[] = 'Waktu persetujuan: ' . $approval->signed_at?->format('d-m-Y H:i:s');
+                $lines[] = 'Jabatan akun: ' . ($role === 'guru_bk' ? 'Guru BK' : 'Kepala Sekolah');
+            }
+        }
+
+        $summary = $report->summary;
+        $lines = array_merge($lines, [
+            '',
+            'RINGKASAN UTAMA',
+            'Pengaduan formal: ' . ($summary['complaint_total'] ?? 0),
+            'Konsultasi BK: ' . ($summary['consultation_total'] ?? 0),
+            'Ruang Cerita: ' . ($summary['story_total'] ?? 0),
+            'Murid yang menyatakan Deklarasi Anti-Bullying: ' . ($summary['declaration_participants'] ?? 0),
+            'Skorsing yang sedang berlangsung: ' . ($summary['active_suspensions'] ?? 0),
+            'Catatan pelanggaran aktif pada periode: ' . ($summary['violation_records'] ?? 0),
+            'Total poin pelanggaran aktif pada periode: ' . ($summary['active_violation_points'] ?? 0),
+            '',
+            'CATATAN PRIVASI: Dokumen ini memuat rekapitulasi agregat tanpa identitas murid, isi cerita, uraian pengaduan, bukti, atau catatan internal.',
+            '',
+            'VERIFIKASI DOKUMEN',
+            'Pindai QR Code untuk membuka halaman verifikasi resmi NAWARA.',
+            $verificationUrl,
+        ]);
+
+        $pdf = \App\Support\NawaraPdfReport::render(
+            $lines,
+            false,
+            'LAPORAN & REKAPITULASI',
+            'DOKUMEN RESMI - PENGESAHAN DIGITAL',
+            $verificationUrl
+        );
+
+        AuditLog::create([
+            'actor_user_id' => $user->id,
+            'event' => 'report.official_pdf_downloaded',
+            'subject_type' => OfficialReport::class,
+            'subject_id' => $report->id,
+            'old_values' => [],
+            'new_values' => [
+                'report_number' => $report->report_number,
+                'status' => $report->status,
+                'approval_roles' => $report->approvals->pluck('signer_role')->values()->all(),
+                'format' => 'pdf',
+            ],
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            'created_at' => now(),
+        ]);
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $report->report_number . '-resmi.pdf"',
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
+            'Pragma' => 'no-cache',
+            'Expires' => '0',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }
