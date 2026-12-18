@@ -30,6 +30,9 @@ class StudentRegistrationApprovalController extends Controller
     public function approve(Request $request, Student $student): RedirectResponse
     {
         DB::transaction(function () use ($request, $student): void {
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->role === 'admin' && $actor->status === 'approved', 403);
+
             $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
             $user = User::query()->lockForUpdate()->findOrFail($lockedStudent->user_id);
 
@@ -66,6 +69,9 @@ class StudentRegistrationApprovalController extends Controller
     public function reject(Request $request, Student $student): RedirectResponse
     {
         DB::transaction(function () use ($request, $student): void {
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->role === 'admin' && $actor->status === 'approved', 403);
+
             $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
             $user = User::query()->lockForUpdate()->findOrFail($lockedStudent->user_id);
 
