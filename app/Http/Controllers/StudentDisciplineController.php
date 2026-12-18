@@ -167,7 +167,7 @@ class StudentDisciplineController extends Controller
                 abort_unless($profile?->employment_status === 'active', 403);
             } else {
                 abort_unless($actor->role === 'admin', 403);
-                $setting = \\App\\Models\\StoryIdentitySetting::query()->lockForUpdate()->first();
+                $setting = \App\Models\StoryIdentitySetting::query()->lockForUpdate()->first();
                 abort_unless(
                     ! $setting || (int) $setting->authorized_admin_user_id !== (int) $actor->id,
                     403,
