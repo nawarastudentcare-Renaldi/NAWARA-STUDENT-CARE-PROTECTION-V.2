@@ -221,6 +221,21 @@ class ReportController extends Controller
         if (($report->summary['report_type'] ?? null) === 'student_discipline') {
             abort_unless(in_array($user->role, ['admin', 'guru_bk'], true), 403);
 
+            if ($user->role === 'admin') {
+                $activeCounselorExists = \App\Models\StaffProfile::query()
+                    ->where('employment_status', 'active')
+                    ->whereHas('user', fn ($query) => $query
+                        ->where('role', 'guru_bk')
+                        ->where('status', 'approved'))
+                    ->exists();
+
+                abort_unless(
+                    ! $activeCounselorExists,
+                    403,
+                    'Admin hanya dapat mengakses PDF pembinaan sebagai pengganti Guru BK ketika tidak ada Guru BK aktif.'
+                );
+            }
+
             $pdf = \App\Support\StudentDisciplinePdfReport::render($report, $verificationUrl);
             AuditLog::create([
                 'actor_user_id' => $user->id,
