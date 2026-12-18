@@ -49,7 +49,7 @@ class ReportApprovalTest extends TestCase
 
         $this->actingAs($principal)
             ->post(route('reports.approvals.store', $report))
-            ->assertSessionHasErrors();
+            ->assertConflict();
 
         $this->assertDatabaseCount('report_approvals', 0);
 
