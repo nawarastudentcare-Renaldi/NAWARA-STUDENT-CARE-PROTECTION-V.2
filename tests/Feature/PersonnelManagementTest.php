@@ -70,6 +70,42 @@ class PersonnelManagementTest extends TestCase
         $this->assertDatabaseCount('audit_logs', 0);
     }
 
+    public function test_unapproved_admin_cannot_write_personnel_records_or_audit_changes(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-unapproved-personnel');
+        $admin->forceFill(['status' => 'inactive'])->save();
+        $staff = $this->makeUser('guru_bk', 'bk-unapproved-personnel');
+        $position = StaffPosition::create([
+            'name' => 'Jabatan Admin Nonaktif',
+            'code' => 'jabatan_admin_nonaktif',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.personnel.positions.store'), [
+            'name' => 'Jabatan Tidak Diizinkan',
+            'code' => 'jabatan_tidak_diizinkan',
+        ])->assertForbidden();
+
+        $this->patch(route('admin.personnel.profile.update', $staff), [
+            'employment_status' => 'leave',
+        ])->assertForbidden();
+
+        $this->post(route('admin.personnel.assignments.store'), [
+            'user_id' => $staff->id,
+            'staff_position_id' => $position->id,
+            'start_date' => '2026-12-16',
+        ])->assertForbidden();
+
+        $this->patch(route('admin.personnel.positions.deactivate', $position))
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('staff_positions', ['code' => 'jabatan_tidak_diizinkan']);
+        $this->assertTrue($position->fresh()->is_active);
+        $this->assertSame('active', $staff->fresh()->staffProfile?->employment_status ?? 'active');
+        $this->assertDatabaseCount('staff_assignments', 0);
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
     public function test_admin_can_update_staff_profile_and_audit_before_and_after_values(): void
     {
         $admin = $this->makeUser('admin', 'admin-profile');
