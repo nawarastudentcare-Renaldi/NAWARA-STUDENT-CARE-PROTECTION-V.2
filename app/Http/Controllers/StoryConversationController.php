@@ -494,6 +494,13 @@ class StoryConversationController extends Controller
         abort_unless($request->user()->status === 'approved', 401);
         abort_unless($request->user()->role === 'admin', 403);
 
+        $designatedAdminId = StoryIdentitySetting::query()->whereKey(1)->value('authorized_admin_user_id');
+        abort_unless(
+            (int) $designatedAdminId !== (int) $request->user()->id,
+            403,
+            'Admin Utama memiliki kewenangan pemantauan baca-saja dan tidak membalas percakapan sebagai petugas pengganti.'
+        );
+
         $assigned = StaffProfile::query()->with('user')->findOrFail($conversation->counselor_staff_profile_id);
         abort_unless(
             $assigned->employment_status !== 'active'
