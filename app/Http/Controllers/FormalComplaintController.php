@@ -920,27 +920,27 @@ class FormalComplaintController extends Controller
             $this->audit($request, $locked, 'complaint.anti_bullying_team_changed',
                 ['staff_profile_ids' => $oldIds],
                 ['staff_profile_ids' => $profiles->pluck('id')->all()]);
-        });
 
-        $complaint->loadMissing('student.user');
-        foreach ($data['staff_profile_ids'] as $profileId) {
-            $profile = StaffProfile::with('user')->find($profileId);
+            // Assignment, audit, and recipient alerts commit or roll back together.
+            foreach ($profiles as $profile) {
+                InAppNotification::send(
+                    $profile->user,
+                    'Penugasan kasus baru',
+                    'Kepala Sekolah menetapkan kasus untuk ditindaklanjuti oleh Tim Anti-Bullying.',
+                    route('anti-bullying.complaints.index'),
+                    'complaint.team_assigned'
+                );
+            }
+
+            $locked->loadMissing('student.user');
             InAppNotification::send(
-                $profile?->user,
-                'Penugasan kasus baru',
-                'Kepala Sekolah menetapkan kasus untuk ditindaklanjuti oleh Tim Anti-Bullying.',
-                route('anti-bullying.complaints.index'),
+                $locked->student?->user,
+                'Tindak lanjut pengaduan',
+                'Tim pendamping telah ditetapkan untuk menindaklanjuti pengaduan Anda.',
+                route('student.complaints.index'),
                 'complaint.team_assigned'
             );
-        }
-
-        InAppNotification::send(
-            $complaint->student?->user,
-            'Tindak lanjut pengaduan',
-            'Tim pendamping telah ditetapkan untuk menindaklanjuti pengaduan Anda.',
-            route('student.complaints.index'),
-            'complaint.team_assigned'
-        );
+        });
 
         return back()->with('success', 'Tim Anti-Bullying berhasil ditetapkan.');
     }
