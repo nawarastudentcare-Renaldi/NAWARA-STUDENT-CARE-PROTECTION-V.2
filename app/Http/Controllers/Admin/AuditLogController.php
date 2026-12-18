@@ -13,7 +13,7 @@ class AuditLogController extends Controller
     {
         abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
 
-        $authorizedAdminId = \\App\\Models\\StoryIdentitySetting::query()
+        $authorizedAdminId = \App\Models\StoryIdentitySetting::query()
             ->whereKey(1)
             ->value('authorized_admin_user_id');
 
