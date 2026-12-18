@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\OfficialReport;
+use App\Models\StudentParentSummons;
 use App\Models\StudentSuspension;
 use App\Models\StudentViolation;
 use App\Models\User;
@@ -404,7 +405,7 @@ class StudentDisciplineTest extends TestCase
         $this->assertDatabaseHas('audit_logs', [
             'actor_user_id' => $counselor->id,
             'event' => 'student.parent_summons_recorded',
-            'subject_id' => 1,
+            'subject_id' => StudentParentSummons::query()->firstOrFail()->id,
         ]);
 
         $pdf = $this->actingAs($counselor)
@@ -414,7 +415,7 @@ class StudentDisciplineTest extends TestCase
         foreach ([
             'LAPORAN PEMBINAAN MURID - KATEGORI MERAH',
             'Nama murid-merah-pdf',
-            'NIS-MURIDMERAH-PDF',
+            'NIS-MURIDMERAHPDF',
             'Total poin pelanggaran aktif: 50',
             'Pemanggilan orang tua untuk membahas pembinaan dan perlindungan murid.',
             'Orang tua hadir dan menyepakati pendampingan bersama sekolah.',
