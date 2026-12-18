@@ -452,9 +452,9 @@ class ReportsAndNotificationsTest extends TestCase
 
         $user->forceFill(['status' => 'inactive'])->save();
 
-        $this->actingAs($user)->get(route('notifications.index'))->assertForbidden();
-        $this->actingAs($user)->post(route('notifications.read', $id))->assertForbidden();
-        $this->actingAs($user)->post(route('notifications.read-all'))->assertForbidden();
+        $this->actingAs($user)->get(route('notifications.index'))->assertUnauthorized();
+        $this->actingAs($user)->post(route('notifications.read', $id))->assertUnauthorized();
+        $this->actingAs($user)->post(route('notifications.read-all'))->assertUnauthorized();
 
         $this->assertDatabaseHas('notifications', ['id' => $id, 'read_at' => null]);
     }
