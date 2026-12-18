@@ -564,13 +564,19 @@ class FormalComplaintController extends Controller
                     ->where('user_id', $user->id)
                     ->lockForUpdate()
                     ->first();
+                $activeAssignment = $profile
+                    ? FormalComplaintTeamAssignment::query()
+                        ->where('formal_complaint_id', $lockedComplaint->id)
+                        ->where('staff_profile_id', $profile->id)
+                        ->whereNull('ended_at')
+                        ->lockForUpdate()
+                        ->first()
+                    : null;
+
                 abort_unless(
                     $profile?->employment_status === 'active'
                     && $lockedComplaint->status === 'escalated'
-                    && $lockedComplaint->teamAssignments()
-                        ->where('staff_profile_id', $profile->id)
-                        ->whereNull('ended_at')
-                        ->exists(),
+                    && $activeAssignment,
                     403
                 );
             } else {
