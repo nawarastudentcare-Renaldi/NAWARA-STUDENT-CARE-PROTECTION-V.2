@@ -390,4 +390,42 @@ class ConsultationTest extends TestCase
         $this->assertSame('pending', $audit->new_values['status']);
     }
 
+
+    public function test_counselor_inbox_only_displays_consultations_assigned_to_its_own_profile(): void
+    {
+        $student = $this->student();
+        $assignedCounselor = $this->counselor('bk-inbox-assigned-scope');
+        $otherCounselor = $this->counselor('bk-inbox-other-scope');
+
+        ConsultationRequest::create([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $assignedCounselor->staffProfile->id,
+            'topic' => 'Topik penugasan sendiri',
+            'details' => 'Rincian yang hanya boleh terlihat oleh Guru BK tujuan.',
+            'status' => 'pending',
+        ]);
+        ConsultationRequest::create([
+            'student_id' => $student->student->id,
+            'counselor_staff_profile_id' => $otherCounselor->staffProfile->id,
+            'topic' => 'Topik penugasan Guru BK lain',
+            'details' => 'Rincian ini tidak boleh terlihat oleh Guru BK pertama.',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($assignedCounselor)->get(route('guru-bk.consultations.index'))
+            ->assertOk()
+            ->assertSee('Topik penugasan sendiri')
+            ->assertDontSee('Topik penugasan Guru BK lain')
+            ->assertDontSee('Rincian ini tidak boleh terlihat oleh Guru BK pertama.');
+    }
+
+    public function test_student_with_inactive_enrollment_cannot_open_consultation_history(): void
+    {
+        $student = $this->student();
+        $student->student->forceFill(['enrollment_status' => 'alumni'])->save();
+
+        $this->actingAs($student)->get(route('student.consultations.index'))
+            ->assertForbidden();
+    }
+
 }
