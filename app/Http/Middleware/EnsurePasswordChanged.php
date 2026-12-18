@@ -14,23 +14,15 @@ class EnsurePasswordChanged
     ): Response {
         $user = $request->user();
 
-        if ($user && (
-            $user->status !== 'approved'
-            || (
-                $user->role === 'guru_bk'
-                && $user->staffProfile()->value('employment_status') !== 'active'
-            )
-        )) {
-            // Revoke an ineligible session immediately, then return the correct
-            // authorization status instead of redirecting protected API/browser tests.
-            $statusCode = $user->status !== 'approved' ? 401 : 403;
+        if ($user && $user->status !== 'approved') {
+            // Revoke sessions for accounts that are no longer approved.
+            // Role and active-employment authorization is enforced by role middleware.
+            $statusCode = $user->status === 'pending' ? 401 : 403;
             auth()->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            abort($statusCode, $statusCode === 401
-                ? 'Akun tidak aktif atau belum disetujui.'
-                : 'Akses Guru BK hanya tersedia selama status kepegawaian aktif.');
+            abort($statusCode, 'Akun tidak aktif atau belum disetujui.');
         }
 
         if (
