@@ -223,24 +223,23 @@ class ReportController extends Controller
 
             if ($user->role === 'admin') {
                 $designatedAdminId = \App\Models\StoryIdentitySetting::query()->whereKey(1)->value('authorized_admin_user_id');
-                abort_unless(
-                    (int) $designatedAdminId !== (int) $user->id,
-                    403,
-                    'Admin Utama memiliki akses pemantauan baca-saja dan tidak mengunduh PDF pembinaan sebagai petugas pengganti.'
-                );
+                $isDesignatedAdmin = $designatedAdminId !== null
+                    && (int) $designatedAdminId === (int) $user->id;
 
-                $activeCounselorExists = \App\Models\StaffProfile::query()
-                    ->where('employment_status', 'active')
-                    ->whereHas('user', fn ($query) => $query
-                        ->where('role', 'guru_bk')
-                        ->where('status', 'approved'))
-                    ->exists();
+                if (! $isDesignatedAdmin) {
+                    $activeCounselorExists = \App\Models\StaffProfile::query()
+                        ->where('employment_status', 'active')
+                        ->whereHas('user', fn ($query) => $query
+                            ->where('role', 'guru_bk')
+                            ->where('status', 'approved'))
+                        ->exists();
 
-                abort_unless(
-                    ! $activeCounselorExists,
-                    403,
-                    'Admin hanya dapat mengakses PDF pembinaan sebagai pengganti Guru BK ketika tidak ada Guru BK aktif.'
-                );
+                    abort_unless(
+                        ! $activeCounselorExists,
+                        403,
+                        'Admin hanya dapat mengakses PDF pembinaan sebagai pengganti Guru BK ketika tidak ada Guru BK aktif.'
+                    );
+                }
             }
 
             $pdf = \App\Support\StudentDisciplinePdfReport::render($report, $verificationUrl);
