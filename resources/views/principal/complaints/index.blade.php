@@ -70,6 +70,37 @@
             @if($c->public_summary)
                 <section class="detail" style="margin:14px 0;background:#edf3f8"><strong>Ringkasan tindak lanjut untuk murid</strong><div style="white-space:pre-wrap">{{ $c->public_summary }}</div></section>
             @endif
+            <h3>Penanggung Jawab Guru BK</h3>
+            <div class="assignment">
+                <strong>{{ $c->assignee?->name ?? 'Belum ditetapkan' }}</strong>
+                @if($c->assigner)
+                    <div class="muted">Penetapan terakhir oleh {{ $c->assigner->name }} · {{ $c->assigned_at?->format('d/m/Y H:i') }}</div>
+                @elseif($c->assigned_at)
+                    <div class="muted">Penugasan otomatis oleh sistem · {{ $c->assigned_at->format('d/m/Y H:i') }}</div>
+                @endif
+                @if($c->assignment_reason)<div class="muted">Alasan: {{ $c->assignment_reason }}</div>@endif
+            </div>
+            @if($eligibleHandlers->isNotEmpty())
+                <form method="POST" action="{{ route('principal.complaints.counselor.assign',$c) }}">
+                    @csrf @method('PATCH')
+                    <label for="handler-{{ $c->id }}">Tetapkan atau ubah penanggung jawab</label>
+                    <select id="handler-{{ $c->id }}" name="assigned_to_user_id" required style="min-height:42px">
+                        <option value="">Pilih petugas</option>
+                        @foreach($eligibleHandlers as $handler)
+                            <option value="{{ $handler->id }}" @selected($c->assigned_to_user_id===$handler->id)>
+                                {{ $handler->name }} — {{ $handler->role === 'admin' ? 'Admin pengganti' : 'Guru BK aktif' }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <label for="assignment-reason-{{ $c->id }}">Alasan penetapan / perubahan</label>
+                    <textarea id="assignment-reason-{{ $c->id }}" name="assignment_reason" minlength="10" maxlength="1500" required placeholder="Tuliskan alasan penetapan atau perubahan penanggung jawab."></textarea>
+                    <p class="hint">Hanya Kepala Sekolah yang dapat menetapkan atau mengubah penanggung jawab. Admin hanya dapat menjadi petugas pengganti jika tidak ada Guru BK aktif.</p>
+                    <button type="submit">Simpan Penanggung Jawab</button>
+                </form>
+            @else
+                <p class="muted">Belum ada Guru BK aktif atau Admin pengganti yang memenuhi syarat.</p>
+            @endif
+
             <h3>Perkembangan Tim Anti-Bullying</h3>
             @forelse($c->teamAssignments->whereNull('ended_at') as $assignment)
                 <div class="assignment">
