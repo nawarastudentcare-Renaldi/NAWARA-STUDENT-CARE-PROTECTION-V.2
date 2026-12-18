@@ -85,20 +85,20 @@ class PersonnelManagementTest extends TestCase
         $this->actingAs($admin)->post(route('admin.personnel.positions.store'), [
             'name' => 'Jabatan Tidak Diizinkan',
             'code' => 'jabatan_tidak_diizinkan',
-        ])->assertForbidden();
+        ])->assertUnauthorized();
 
         $this->patch(route('admin.personnel.profile.update', $staff), [
             'employment_status' => 'leave',
-        ])->assertForbidden();
+        ])->assertUnauthorized();
 
         $this->post(route('admin.personnel.assignments.store'), [
             'user_id' => $staff->id,
             'staff_position_id' => $position->id,
             'start_date' => '2026-12-16',
-        ])->assertForbidden();
+        ])->assertUnauthorized();
 
         $this->patch(route('admin.personnel.positions.deactivate', $position))
-            ->assertForbidden();
+            ->assertUnauthorized();
 
         $this->assertDatabaseMissing('staff_positions', ['code' => 'jabatan_tidak_diizinkan']);
         $this->assertTrue($position->fresh()->is_active);
