@@ -3,13 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\OfficialReport;
 use App\Models\Student;
+use App\Models\StudentParentSummons;
 use App\Models\StudentSuspension;
 use App\Models\StudentViolation;
 use App\Models\SuspensionTask;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
 
 class StudentDisciplineController extends Controller
@@ -84,11 +87,149 @@ class StudentDisciplineController extends Controller
         $student->load(['user', 'classHistories' => fn ($query) => $query->where('status', 'active')->with('schoolClass')]);
         $student->load(['violations' => fn ($query) => $query->with('recorder')->latest('incident_date')->latest()]);
         $student->load(['suspensions' => fn ($query) => $query->with(['creator', 'tasks'])->latest()]);
+        $student->load(['parentSummons' => fn ($query) => $query->with('recorder')->latest('summons_date')->latest()]);
 
         $points = $this->pointsFor($student);
         $level = $this->levelFor($points);
 
         return view('staff.discipline.show', compact('student', 'points', 'level'));
+    }
+
+    public function storeParentSummons(Request $request, Student $student): RedirectResponse
+    {
+        $this->authorizeStaff($request);
+        abort_unless($student->enrollment_status === 'active', 422);
+
+        $data = $request->validate([
+            'summons_date' => ['required', 'date'],
+            'purpose' => ['required', 'string', 'min:10', 'max:500'],
+            'meeting_outcome' => ['nullable', 'string', 'min:3', 'max:3000'],
+            'follow_up' => ['nullable', 'string', 'min:3', 'max:3000'],
+        ]);
+
+        DB::transaction(function () use ($request, $student, $data) {
+            $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
+            abort_unless($lockedStudent->enrollment_status === 'active', 422);
+
+            $summons = $lockedStudent->parentSummons()->create([
+                ...$data,
+                'recorded_by_user_id' => $request->user()->id,
+            ]);
+
+            $this->audit($request, 'student.parent_summons_recorded', $summons, [], [
+                'student_id' => $lockedStudent->id,
+                'summons_date' => $summons->summons_date->toDateString(),
+                'purpose' => $summons->purpose,
+                'has_meeting_outcome' => filled($summons->meeting_outcome),
+                'has_follow_up' => filled($summons->follow_up),
+            ]);
+        });
+
+        return redirect()->route('staff.discipline.show', $student)
+            ->with('status', 'Catatan pemanggilan orang tua/wali berhasil disimpan.');
+    }
+
+    public function downloadRedCategoryReport(Request $request, Student $student)
+    {
+        $this->authorizeStaff($request);
+
+        $student->load([
+            'user',
+            'classHistories' => fn ($query) => $query->where('status', 'active')->with('schoolClass'),
+            'violations' => fn ($query) => $query->where('status', 'active')->with('recorder')->latest('incident_date')->latest(),
+            'parentSummons' => fn ($query) => $query->with('recorder')->latest('summons_date')->latest(),
+        ]);
+
+        $points = $this->pointsFor($student);
+        abort_unless($student->enrollment_status === 'active' && $points >= 50, 404);
+
+        $issuedAt = now();
+        $violations = $student->violations->map(fn (StudentViolation $violation) => [
+            'incident_date' => $violation->incident_date?->format('d-m-Y'),
+            'category' => $violation->category,
+            'description' => $violation->description,
+            'points' => (int) $violation->points,
+            'recorder' => $violation->recorder?->name ?? 'Petugas NAWARA',
+        ])->values()->all();
+
+        $parentSummons = $student->parentSummons->map(fn (StudentParentSummons $summons) => [
+            'summons_date' => $summons->summons_date?->format('d-m-Y'),
+            'purpose' => $summons->purpose,
+            'meeting_outcome' => $summons->meeting_outcome,
+            'follow_up' => $summons->follow_up,
+            'recorder' => $summons->recorder?->name ?? 'Petugas NAWARA',
+        ])->values()->all();
+
+        $summary = [
+            'report_type' => 'student_discipline',
+            'student' => [
+                'name' => $student->user?->name ?? 'Akun tidak tersedia',
+                'nis' => $student->nis,
+                'class' => $student->classHistories->first()?->schoolClass?->name ?? 'Belum ditempatkan',
+                'program' => $student->program,
+            ],
+            'total_points' => $points,
+            'violations' => $violations,
+            'parent_summons' => $parentSummons,
+            'issued_by' => [
+                'name' => $request->user()->name,
+                'role_label' => $request->user()->role === 'admin' ? 'Admin' : 'Guru BK',
+            ],
+        ];
+
+        $reportHash = hash('sha256', json_encode([
+            'report_type' => 'student_discipline',
+            'student_id' => $student->id,
+            'summary' => $summary,
+            'issued_at' => $issuedAt->toIso8601String(),
+            'document_nonce' => bin2hex(random_bytes(16)),
+        ], JSON_THROW_ON_ERROR));
+        $reportNumber = 'NWR-' . strtoupper(substr($reportHash, 0, 12));
+
+        $report = OfficialReport::create([
+            'report_number' => $reportNumber,
+            'report_hash' => $reportHash,
+            'filters' => [
+                'report_type' => 'student_discipline',
+                'student_id' => $student->id,
+            ],
+            'summary' => $summary,
+            'issued_by_user_id' => $request->user()->id,
+            'issued_at' => $issuedAt,
+            'status' => 'issued',
+        ]);
+
+        $verificationUrl = URL::to('/v/' . $reportHash);
+        $pdf = \App\Support\StudentDisciplinePdfReport::render($report, $verificationUrl);
+
+        AuditLog::create([
+            'actor_user_id' => $request->user()->id,
+            'event' => 'student.red_category_pdf_downloaded',
+            'subject_type' => OfficialReport::class,
+            'subject_id' => $report->id,
+            'old_values' => [],
+            'new_values' => [
+                'report_number' => $reportNumber,
+                'student_id' => $student->id,
+                'total_points' => $points,
+                'parent_summons_count' => count($parentSummons),
+                'format' => 'pdf',
+            ],
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            'created_at' => $issuedAt,
+        ]);
+
+        $safeNis = preg_replace('/[^A-Za-z0-9_-]/', '-', (string) $student->nis) ?: 'murid';
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="NAWARA-pembinaan-merah-' . $safeNis . '.pdf"',
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
+            'Pragma' => 'no-cache',
+            'Expires' => '0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function storeViolation(Request $request, Student $student): RedirectResponse
