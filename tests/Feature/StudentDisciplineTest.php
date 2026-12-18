@@ -456,6 +456,43 @@ class StudentDisciplineTest extends TestCase
             ->assertDontSee('murid-merah-pdf');
     }
 
+    public function test_admin_cannot_redownload_student_discipline_pdf_while_a_counselor_is_active(): void
+    {
+        $student = $this->student('murid-pdf-restricted');
+        $counselor = $this->counselor('bk-pdf-restricted');
+        $admin = $this->user('admin', 'admin-pdf-restricted');
+
+        StudentViolation::create([
+            'student_id' => $student->student->id,
+            'recorded_by_user_id' => $counselor->id,
+            'incident_date' => now()->toDateString(),
+            'category' => 'Perundungan',
+            'description' => 'Catatan pelanggaran terverifikasi untuk uji akses unduhan ulang.',
+            'points' => 50,
+            'status' => 'verified',
+            'verified_by_user_id' => $counselor->id,
+            'verified_at' => now(),
+        ]);
+
+        $this->actingAs($counselor)
+            ->get(route('staff.discipline.red-report', $student->student))
+            ->assertOk();
+
+        $report = OfficialReport::query()
+            ->where('status', 'issued')
+            ->where('summary->report_type', 'student_discipline')
+            ->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('admin.reports.download', $report))
+            ->assertForbidden();
+
+        $this->actingAs($counselor)
+            ->get(route('admin.reports.download', $report))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
+
     public function test_red_category_pdf_is_only_available_at_fifty_active_points_and_shows_empty_parent_summons_section(): void
     {
         $student = $this->student('murid-belum-merah-pdf');
