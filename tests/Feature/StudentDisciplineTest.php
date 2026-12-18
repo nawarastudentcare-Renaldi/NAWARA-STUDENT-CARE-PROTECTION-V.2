@@ -416,7 +416,7 @@ class StudentDisciplineTest extends TestCase
             'LAPORAN PEMBINAAN MURID - KATEGORI MERAH',
             'Nama murid-merah-pdf',
             'NIS-MURIDMERAHPDF',
-            'Total poin pelanggaran aktif: 50',
+            'Total poin pelanggaran terverifikasi: 50',
             'Pemanggilan orang tua untuk membahas pembinaan dan perlindungan murid.',
             'Orang tua hadir dan menyepakati pendampingan bersama sekolah.',
             'Guru BK melakukan pemantauan dan komunikasi lanjutan dalam dua minggu.',
