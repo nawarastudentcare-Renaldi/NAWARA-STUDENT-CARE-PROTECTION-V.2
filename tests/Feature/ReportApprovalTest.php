@@ -171,4 +171,57 @@ class ReportApprovalTest extends TestCase
         $this->get($url)->assertNotFound();
     }
 
+
+    public function test_final_official_pdf_contains_digital_approvals_and_verification_qr(): void
+    {
+        $issuer = $this->account('admin', 'issuer-final-pdf');
+        $counselor = $this->account('guru_bk', 'bk-final-pdf');
+        $counselor->update(['name' => 'Guru BK Penanda Tangan']);
+        $counselor->staffProfile()->create(['employment_status' => 'active']);
+        $principal = $this->account('principal', 'principal-final-pdf');
+        $principal->update(['name' => 'Kepala Sekolah Penanda Tangan']);
+        $report = $this->report($issuer);
+
+        $this->actingAs($counselor)
+            ->post(route('reports.approvals.store', $report))
+            ->assertRedirect();
+        $this->actingAs($principal)
+            ->post(route('reports.approvals.store', $report))
+            ->assertRedirect();
+
+        $pdf = $this->actingAs($principal)
+            ->get(route('admin.reports.download', $report->fresh()));
+
+        $pdf->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-1.4', $pdf->getContent());
+        foreach ([
+            'DISETUJUI LENGKAP',
+            'Guru BK Penanda Tangan',
+            'Kepala Sekolah Penanda Tangan',
+            'SCAN UNTUK VERIFIKASI',
+            '/v/' . $report->report_hash,
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $pdf->getContent());
+        }
+
+        $this->assertStringNotContainsString('( ................................ )', $pdf->getContent());
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $principal->id,
+            'event' => 'report.official_pdf_downloaded',
+            'subject_id' => $report->id,
+        ]);
+    }
+
+    public function test_public_qr_verification_route_uses_persisted_report_record(): void
+    {
+        $issuer = $this->account('admin', 'issuer-public-verify');
+        $report = $this->report($issuer);
+
+        $this->get(route('reports.verify.public', $report->report_hash))
+            ->assertOk()
+            ->assertSee($report->report_number)
+            ->assertSee($report->report_hash)
+            ->assertSee('LAPORAN BELUM DISETUJUI LENGKAP');
+    }
+
 }
