@@ -112,25 +112,46 @@ class StoryIdentityDisclosureRequestController extends Controller
 
     public function document(Request $request, StoryIdentityDisclosureRequest $identityRequest)
     {
-        $this->authorizeDesignatedAdmin($request);
+        // Revalidate the designated Admin while holding the same locks used by
+        // role/assignment changes, so a stale preflight check cannot disclose a
+        // confidential investigation document after the designation changes.
+        $documentPath = DB::transaction(function () use ($request, $identityRequest) {
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->role === 'admin' && $actor->status === 'approved', 403);
 
-        abort_unless(Storage::disk('local')->exists($identityRequest->document_path), 404);
+            $setting = StoryIdentitySetting::query()->whereKey(1)->lockForUpdate()->first();
+            abort_unless(
+                $setting && (int) $setting->authorized_admin_user_id === (int) $actor->id,
+                403,
+                'Hanya Admin Utama yang dapat mengunduh dokumen investigasi identitas anonim.'
+            );
 
-        AuditLog::create([
-            'actor_user_id' => $request->user()->id,
-            'event' => 'story.identity_disclosure_document_accessed',
-            'subject_type' => StoryIdentityDisclosureRequest::class,
-            'subject_id' => $identityRequest->id,
-            'old_values' => [],
-            'new_values' => [],
-            'ip_address' => $request->ip(),
-            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
-            'created_at' => now(),
-        ]);
+            $lockedRequest = StoryIdentityDisclosureRequest::query()
+                ->lockForUpdate()
+                ->findOrFail($identityRequest->id);
+            abort_unless(Storage::disk('local')->exists($lockedRequest->document_path), 404);
 
-        $response = Storage::disk('local')->download(
-            $identityRequest->document_path,
-            basename($identityRequest->document_original_name),
+            AuditLog::create([
+                'actor_user_id' => $actor->id,
+                'event' => 'story.identity_disclosure_document_accessed',
+                'subject_type' => StoryIdentityDisclosureRequest::class,
+                'subject_id' => $lockedRequest->id,
+                'old_values' => [],
+                'new_values' => ['confidential' => true, 'format' => 'pdf'],
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+                'created_at' => now(),
+            ]);
+
+            return [
+                'path' => $lockedRequest->document_path,
+                'name' => basename($lockedRequest->document_original_name),
+            ];
+        });
+
+        return Storage::disk('local')->download(
+            $documentPath['path'],
+            $documentPath['name'],
             [
                 'Content-Type' => 'application/pdf',
                 'X-Content-Type-Options' => 'nosniff',
@@ -139,8 +160,6 @@ class StoryIdentityDisclosureRequestController extends Controller
                 'Expires' => '0',
             ]
         );
-
-        return $response;
     }
 
     public function review(Request $request, StoryIdentityDisclosureRequest $identityRequest): RedirectResponse
