@@ -147,31 +147,58 @@ class AcademicStructureController extends Controller
             'capacity' => ['required', 'integer', 'min:1', 'max:40'],
         ]);
 
-        if ($data['capacity'] < $schoolClass->activeStudentCount()) {
-            return back()->withErrors(['capacity' => 'Kapasitas tidak boleh lebih kecil daripada jumlah murid aktif saat ini.']);
-        }
+        DB::transaction(function () use ($request, $schoolClass, $data): void {
+            // Serialize capacity changes with student placement transactions on this class.
+            $lockedClass = SchoolClass::query()->lockForUpdate()->findOrFail($schoolClass->id);
+            $activeCount = $lockedClass->activeStudentCount();
 
-        $before = ['name' => $schoolClass->name, 'capacity' => $schoolClass->capacity];
-        $schoolClass->update($data);
-        $this->audit($request, 'school_class.updated', $schoolClass, $before, $data);
+            if ($data['capacity'] < $activeCount) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'capacity' => 'Kapasitas tidak boleh lebih kecil daripada jumlah murid aktif saat ini ('.$activeCount.').',
+                ]);
+            }
+
+            $duplicateName = SchoolClass::query()
+                ->where('academic_year_id', $lockedClass->academic_year_id)
+                ->where('name', $data['name'])
+                ->whereKeyNot($lockedClass->id)
+                ->exists();
+            if ($duplicateName) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'name' => 'Nama kelas sudah digunakan pada tahun ajaran ini.',
+                ]);
+            }
+
+            $before = ['name' => $lockedClass->name, 'capacity' => $lockedClass->capacity];
+            $lockedClass->update($data);
+            $this->audit($request, 'school_class.updated', $lockedClass, $before, $data);
+        });
 
         return back()->with('success', 'Data kelas berhasil diperbarui.');
     }
 
     public function toggleClassStatus(Request $request, SchoolClass $schoolClass): RedirectResponse
     {
-        $before = $schoolClass->status;
-        $next = $before === 'active' ? 'inactive' : 'active';
+        DB::transaction(function () use ($request, $schoolClass): void {
+            // Re-read under lock so placement cannot race with class deactivation.
+            $lockedClass = SchoolClass::query()->lockForUpdate()->findOrFail($schoolClass->id);
+            $before = $lockedClass->status;
+            $next = $before === 'active' ? 'inactive' : 'active';
 
-        if ($next === 'inactive' && $schoolClass->activeStudentCount() > 0) {
-            return back()->withErrors(['class' => 'Kelas masih memiliki murid aktif. Pindahkan murid terlebih dahulu.']);
-        }
-        if ($next === 'active' && $schoolClass->academicYear?->status === 'closed') {
-            return back()->withErrors(['class' => 'Kelas pada tahun ajaran tertutup tidak dapat diaktifkan kembali.']);
-        }
+            if ($next === 'inactive' && $lockedClass->activeStudentCount() > 0) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'class' => 'Kelas masih memiliki murid aktif. Pindahkan murid terlebih dahulu.',
+                ]);
+            }
+            if ($next === 'active' && $lockedClass->academicYear?->status === 'closed') {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'class' => 'Kelas pada tahun ajaran tertutup tidak dapat diaktifkan kembali.',
+                ]);
+            }
 
-        $schoolClass->forceFill(['status' => $next])->save();
-        $this->audit($request, 'school_class.status_changed', $schoolClass, ['status' => $before], ['status' => $next]);
+            $lockedClass->forceFill(['status' => $next])->save();
+            $this->audit($request, 'school_class.status_changed', $lockedClass, ['status' => $before], ['status' => $next]);
+        });
 
         return back()->with('success', 'Status kelas berhasil diperbarui.');
     }
