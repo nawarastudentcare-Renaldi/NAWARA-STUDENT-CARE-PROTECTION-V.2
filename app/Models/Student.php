@@ -46,6 +46,11 @@ class Student extends Model
         return $this->hasMany(StudentSuspension::class);
     }
 
+    public function parentSummons(): HasMany
+    {
+        return $this->hasMany(StudentParentSummons::class);
+    }
+
     public function storyConversations(): HasMany
     {
         return $this->hasMany(StoryConversation::class);
