@@ -274,6 +274,15 @@ class ReportsAndNotificationsTest extends TestCase
         $pdf->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->assertStringContainsString('Pelanggaran terverifikasi pada periode: 1', $pdf->getContent());
         $this->assertStringContainsString('Total poin pelanggaran terverifikasi pada periode: 7', $pdf->getContent());
+
+        if (env('NAWARA_PDF_ARTIFACTS')) {
+            $directory = storage_path('app/ci-pdf-samples');
+            if (! is_dir($directory)) {
+                mkdir($directory, 0775, true);
+            }
+
+            file_put_contents($directory.'/01-rekap-agregat.pdf', $pdf->getContent());
+        }
     }
 
     public function test_notification_inbox_only_shows_the_authenticated_users_notifications(): void
