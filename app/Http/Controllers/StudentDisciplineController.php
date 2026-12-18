@@ -71,6 +71,43 @@ class StudentDisciplineController extends Controller
         );
     }
 
+    private function authorizeStaffForWrite(Request $request): User
+    {
+        $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+        abort_unless(
+            $actor->status === 'approved' && in_array($actor->role, ['admin', 'guru_bk'], true),
+            403
+        );
+
+        if ($actor->role === 'guru_bk') {
+            $profile = StaffProfile::query()
+                ->where('user_id', $actor->id)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($profile?->employment_status === 'active', 403);
+
+            return $actor;
+        }
+
+        $setting = \App\Models\StoryIdentitySetting::query()->whereKey(1)->lockForUpdate()->first();
+        abort_unless(
+            ! $setting || (int) $setting->authorized_admin_user_id !== (int) $actor->id,
+            403,
+            'Admin Utama hanya memiliki akses pemantauan baca-saja.'
+        );
+
+        $activeCounselorExists = StaffProfile::query()
+            ->where('employment_status', 'active')
+            ->whereHas('user', fn ($query) => $query
+                ->where('role', 'guru_bk')
+                ->where('status', 'approved'))
+            ->lockForUpdate()
+            ->exists();
+        abort_unless(! $activeCounselorExists, 403);
+
+        return $actor;
+    }
+
     private function audit(Request $request, string $event, $subject, array $old = [], array $new = []): void
     {
         AuditLog::query()->forceCreate([
@@ -155,34 +192,7 @@ class StudentDisciplineController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $student, $data) {
-            // Revalidate the actor inside the write transaction so account/profile
-            // deactivation cannot race with a parent-summons record.
-            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
-            abort_unless($actor->status === 'approved', 403);
-
-            if ($actor->role === 'guru_bk') {
-                $profile = StaffProfile::query()
-                    ->where('user_id', $actor->id)
-                    ->lockForUpdate()
-                    ->first();
-                abort_unless($profile?->employment_status === 'active', 403);
-            } else {
-                abort_unless($actor->role === 'admin', 403);
-                $setting = StoryIdentitySetting::query()->lockForUpdate()->first();
-                abort_unless(
-                    ! $setting || (int) $setting->authorized_admin_user_id !== (int) $actor->id,
-                    403,
-                    'Admin Utama hanya memiliki akses pemantauan baca-saja.'
-                );
-
-                $activeCounselorExists = StaffProfile::query()
-                    ->where('employment_status', 'active')
-                    ->whereHas('user', fn ($query) => $query
-                        ->where('role', 'guru_bk')
-                        ->where('status', 'approved'))
-                    ->exists();
-                abort_unless(! $activeCounselorExists, 403);
-            }
+            $this->authorizeStaffForWrite($request);
 
             $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
             abort_unless($lockedStudent->enrollment_status === 'active', 422);
@@ -320,6 +330,8 @@ class StudentDisciplineController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $student, $data) {
+            $this->authorizeStaffForWrite($request);
+
             $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
             abort_unless($lockedStudent->enrollment_status === 'active', 422);
 
@@ -362,6 +374,8 @@ class StudentDisciplineController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $violation, $data) {
+            $this->authorizeStaffForWrite($request);
+
             $locked = StudentViolation::query()->lockForUpdate()->findOrFail($violation->id);
             abort_unless(in_array($locked->status, ['verified', 'active'], true), 409);
             $old = ['status' => $locked->status, 'points' => $locked->points];
@@ -391,6 +405,8 @@ class StudentDisciplineController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $student, $violation, $data) {
+            $this->authorizeStaffForWrite($request);
+
             $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
             abort_unless($lockedStudent->enrollment_status === 'active', 422);
 
@@ -490,6 +506,8 @@ class StudentDisciplineController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $student, $data) {
+            $this->authorizeStaffForWrite($request);
+
             $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
             abort_unless($lockedStudent->enrollment_status === 'active', 422);
 
@@ -533,6 +551,8 @@ class StudentDisciplineController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $suspension, $data) {
+            $this->authorizeStaffForWrite($request);
+
             $locked = StudentSuspension::query()->lockForUpdate()->findOrFail($suspension->id);
             abort_unless($locked->status === 'active', 409);
             $old = ['status' => $locked->status, 'ends_on' => $locked->ends_on->toDateString()];
@@ -615,6 +635,8 @@ class StudentDisciplineController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $suspension, $task, $data) {
+            $this->authorizeStaffForWrite($request);
+
             $locked = SuspensionTask::query()->lockForUpdate()->findOrFail($task->id);
             abort_unless(
                 $locked->student_suspension_id === $suspension->id && $locked->status === 'submitted',
