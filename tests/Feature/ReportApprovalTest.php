@@ -93,7 +93,7 @@ class ReportApprovalTest extends TestCase
 
         $this->actingAs($inactive)
             ->post(route('reports.approvals.store', $report))
-            ->assertUnauthorized();
+            ->assertForbidden();
 
         $this->actingAs($pending)
             ->post(route('reports.approvals.store', $report))
