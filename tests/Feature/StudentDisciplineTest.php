@@ -88,7 +88,7 @@ class StudentDisciplineTest extends TestCase
             'revocation_reason' => 'Catatan dibatalkan setelah verifikasi ulang oleh petugas.',
         ])->assertRedirect(route('staff.discipline.show', $studentModel));
 
-        $this->assertSame(20, (int) $studentModel->violations()->where('status', 'active')->sum('points'));
+        $this->assertSame(20, (int) $studentModel->violations()->where('status', 'verified')->sum('points'));
         $this->assertDatabaseHas('audit_logs', ['event' => 'student.violation_revoked', 'actor_user_id' => $counselor->id]);
     }
 
@@ -179,7 +179,7 @@ class StudentDisciplineTest extends TestCase
             'description' => 'Catatan internal untuk memastikan Admin dapat memantau rincian pembinaan.',
             'points' => 10,
             'status' => 'verified',
-            'verified_by_user_id' => $counselor->id,
+            'verified_by_user_id' => $admin->id,
             'verified_at' => now(),
         ]);
 
