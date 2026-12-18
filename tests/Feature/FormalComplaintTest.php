@@ -395,7 +395,16 @@ class FormalComplaintTest extends TestCase
     {
         $student = $this->student('murid-admin-substitute');
         $admin = $this->user('admin', 'admin-substitute-principal');
+        $designatedAdmin = $this->user('admin', 'admin-utama-substitute');
         $principal = $this->user('principal', 'principal-admin-substitute');
+
+        StoryIdentitySetting::query()->forceCreate([
+            'id' => 1,
+            'code_hash' => Hash::make('KodeRahasia-NAWARA-2026'),
+            'authorized_admin_user_id' => $designatedAdmin->id,
+            'changed_by_user_id' => $designatedAdmin->id,
+        ]);
+
         $complaint = FormalComplaint::create([
             'student_id' => $student->student->id,
             'assigned_to_user_id' => $admin->id,
@@ -408,6 +417,13 @@ class FormalComplaintTest extends TestCase
             'escalated_at' => now(),
             'escalation_note' => 'Tidak tersedia Guru BK aktif sehingga diperlukan petugas pengganti.',
         ]);
+
+        $this->actingAs($principal)
+            ->patch(route('principal.complaints.counselor.assign', $complaint), [
+                'assigned_to_user_id' => $designatedAdmin->id,
+                'assignment_reason' => 'Pengujian bahwa Admin Utama tidak boleh ditetapkan sebagai petugas pengganti.',
+            ])
+            ->assertUnprocessable();
 
         $this->actingAs($principal)
             ->patch(route('principal.complaints.counselor.assign', $complaint), [
