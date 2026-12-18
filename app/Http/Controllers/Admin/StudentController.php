@@ -239,6 +239,21 @@ class StudentController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $student, $validated): void {
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless(
+                in_array($actor->role, [UserRole::Admin->value, UserRole::GuruBK->value], true)
+                && $actor->status === 'approved',
+                403
+            );
+
+            if ($actor->role === UserRole::GuruBK->value) {
+                $profile = \App\Models\StaffProfile::query()
+                    ->where('user_id', $actor->id)
+                    ->lockForUpdate()
+                    ->first();
+                abort_unless($profile?->employment_status === 'active', 403);
+            }
+
             $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
             $lockedUser = User::query()->lockForUpdate()->findOrFail($lockedStudent->user_id);
 
@@ -264,7 +279,7 @@ class StudentController extends Controller
             ];
 
             AuditLog::create([
-                'actor_user_id' => $request->user()->id,
+                'actor_user_id' => $actor->id,
                 'event' => 'student.profile_updated',
                 'subject_type' => Student::class,
                 'subject_id' => $lockedStudent->id,
