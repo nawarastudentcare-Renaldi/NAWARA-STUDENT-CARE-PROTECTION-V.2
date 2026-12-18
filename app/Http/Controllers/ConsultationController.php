@@ -254,16 +254,18 @@ class ConsultationController extends Controller
                 'user_agent' => $request->userAgent(),
                 'created_at' => now(),
             ]);
-        });
 
-        $consultation->loadMissing('student.user');
-        InAppNotification::send(
-            $consultation->student?->user,
-            'Tanggapan konsultasi tersedia',
-            'Guru BK telah memberikan tanggapan atas permohonan konsultasi Anda.',
-            route('student.consultations.index'),
-            'consultation.responded'
-        );
+            // Keep the student notification in the same transaction as the
+            // response and audit so all three changes commit or roll back together.
+            $locked->loadMissing('student.user');
+            InAppNotification::send(
+                $locked->student?->user,
+                'Tanggapan konsultasi tersedia',
+                'Guru BK telah memberikan tanggapan atas permohonan konsultasi Anda.',
+                route('student.consultations.index'),
+                'consultation.responded'
+            );
+        });
 
         return back()->with('success', 'Tanggapan konsultasi berhasil disimpan.');
     }
@@ -327,16 +329,18 @@ class ConsultationController extends Controller
                 'user_agent' => substr((string) $request->userAgent(), 0, 1000),
                 'created_at' => now(),
             ]);
-        });
 
-        $consultation->loadMissing('student.user');
-        InAppNotification::send(
-            $consultation->student?->user,
-            'Tanggapan konsultasi tersedia',
-            'Petugas sekolah telah memberikan tanggapan atas permohonan konsultasi Anda.',
-            route('student.consultations.index'),
-            'consultation.responded'
-        );
+            // The substitute response, its audit trail, and the student
+            // notification must remain atomic.
+            $locked->loadMissing('student.user');
+            InAppNotification::send(
+                $locked->student?->user,
+                'Tanggapan konsultasi tersedia',
+                'Petugas sekolah telah memberikan tanggapan atas permohonan konsultasi Anda.',
+                route('student.consultations.index'),
+                'consultation.responded'
+            );
+        });
 
         return back()->with('success', 'Tanggapan konsultasi sebagai petugas pengganti berhasil disimpan.');
     }
