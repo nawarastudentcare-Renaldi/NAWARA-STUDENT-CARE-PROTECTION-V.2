@@ -246,6 +246,19 @@ class ReportApprovalTest extends TestCase
         $this->assertStringContainsString('/v/' . $report->report_hash, $pdf->getContent());
     }
 
+    public function test_report_hash_is_exactly_sixty_four_lowercase_sha256_characters_and_verification_page_exposes_full_fingerprint(): void
+    {
+        $issuer = $this->account('admin', 'issuer-hash-format');
+        $report = $this->report($issuer);
+
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $report->report_hash);
+
+        $this->get(route('reports.verify.public', $report->report_hash))
+            ->assertOk()
+            ->assertSee($report->report_hash)
+            ->assertSee('SHA-256');
+    }
+
     public function test_public_qr_verification_route_uses_persisted_report_record(): void
     {
         $issuer = $this->account('admin', 'issuer-public-verify');
