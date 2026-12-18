@@ -6,7 +6,7 @@
 <header><h1>Catatan Pembinaan Murid</h1><p>{{ $student->user?->name }} · NIS {{ $student->nis }}</p></header>
 <p><a href="{{ route('staff.discipline.index') }}">← Kembali ke daftar murid</a></p>
 @if(session('status'))<p class="success">{{ session('status') }}</p>@endif
-<section class="panel"><h2>Ringkasan internal</h2><p>Total poin aktif: <strong>{{ $points }}</strong> <span class="level {{ $level['class'] }}">{{ $level['label'] }}</span></p><p class="muted">Rincian ini hanya dapat diakses Admin dan Guru BK yang berwenang.</p>
+<section class="panel"><h2>Ringkasan internal</h2><p>Total poin terverifikasi: <strong>{{ $points }}</strong> <span class="level {{ $level['class'] }}">{{ $level['label'] }}</span></p><p class="muted">Rincian ini hanya dapat diakses Admin dan Guru BK yang berwenang.</p>
 @if($points >= 50)<a class="download" href="{{ route('staff.discipline.red-report',$student) }}">Unduh PDF Pembinaan Kategori Merah</a>@endif
 </section>
 <section class="panel"><h2>Tambah Catatan Pelanggaran</h2>
