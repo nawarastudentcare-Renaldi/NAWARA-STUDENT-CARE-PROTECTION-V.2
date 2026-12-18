@@ -694,16 +694,25 @@ class FormalComplaintController extends Controller
     private function authorizeCaseHandler(Request $request): void
     {
         $user = $request->user();
-        abort_unless($user->status === 'approved', 403);
+        abort_unless($user && $user->status === 'approved', 403);
 
         if ($user->role === UserRole::Admin->value) {
             return;
         }
 
+        abort_unless($user->role === UserRole::GuruBK->value, 403);
+
+        // Read the persisted profile directly; do not authorize using a
+        // potentially stale, previously loaded Eloquent relationship.
+        $activeProfileExists = StaffProfile::query()
+            ->where('user_id', $user->id)
+            ->where('employment_status', 'active')
+            ->exists();
+
         abort_unless(
-            $user->role === UserRole::GuruBK->value
-            && $user->staffProfile?->employment_status === 'active',
-            403
+            $activeProfileExists,
+            403,
+            'Akses penanganan pengaduan hanya tersedia bagi Guru BK dengan profil kepegawaian aktif.'
         );
     }
 
