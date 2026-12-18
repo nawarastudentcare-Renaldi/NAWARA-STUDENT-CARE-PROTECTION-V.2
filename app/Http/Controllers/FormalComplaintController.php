@@ -550,8 +550,18 @@ class FormalComplaintController extends Controller
                         403
                     );
                 } else {
-                    // Approved Admin may inspect formal complaint evidence for school-wide oversight.
-                    // This visibility does not grant assignment or case-handling authority.
+                    $isSuperAdmin = (int) StoryIdentitySetting::query()
+                        ->lockForUpdate()
+                        ->value('authorized_admin_user_id') === (int) $user->id;
+
+                    // A resolved case may be reviewed by any approved Admin.
+                    // Active confidential evidence requires Admin Utama or the assigned handler.
+                    abort_unless(
+                        $isSuperAdmin
+                        || $lockedComplaint->assigned_to_user_id === $user->id
+                        || $lockedComplaint->status === 'resolved',
+                        403
+                    );
                 }
             } elseif ($user->role === UserRole::Principal->value) {
                 abort_unless($lockedComplaint->status === 'escalated', 403);
@@ -622,8 +632,13 @@ class FormalComplaintController extends Controller
             if ($actor->role === UserRole::GuruBK->value) {
                 abort_unless($lockedComplaint->assigned_to_user_id === $actor->id, 403);
             } else {
-                // Approved Admin may download the confidential archive for oversight.
-                // This does not grant authority to assign or alter the case.
+                $setting = StoryIdentitySetting::query()->lockForUpdate()->first();
+                $isSuperAdmin = $setting
+                    && (int) $setting->authorized_admin_user_id === (int) $actor->id;
+                abort_unless(
+                    $isSuperAdmin || $lockedComplaint->assigned_to_user_id === $actor->id,
+                    403
+                );
             }
 
             $this->audit($request, $lockedComplaint, 'complaint.archive_pdf_downloaded', null, [
