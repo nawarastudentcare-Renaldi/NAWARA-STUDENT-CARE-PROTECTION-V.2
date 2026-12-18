@@ -35,8 +35,18 @@ class StudentController extends Controller
     public function markAsAlumni(Request $request, Student $student): RedirectResponse
     {
         $this->authorizeAccess($request);
-        abort_unless($request->user()->role === 'guru_bk', 403);
+        abort_unless($request->user()->role === UserRole::GuruBK->value, 403);
+
         DB::transaction(function () use ($request, $student): void {
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->role === UserRole::GuruBK->value && $actor->status === 'approved', 403);
+
+            $profile = \App\Models\StaffProfile::query()
+                ->where('user_id', $actor->id)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($profile?->employment_status === 'active', 403);
+
             $student = Student::query()->with('user')->lockForUpdate()->findOrFail($student->id);
 
             if ($student->enrollment_status !== 'active') {
@@ -74,7 +84,7 @@ class StudentController extends Controller
             }
 
             AuditLog::create([
-                'actor_user_id' => $request->user()->id,
+                'actor_user_id' => $actor->id,
                 'event' => 'student.marked_as_alumni',
                 'subject_type' => Student::class,
                 'subject_id' => $student->id,
@@ -92,7 +102,7 @@ class StudentController extends Controller
         });
 
         return redirect()->route('admin.students.index')
-            ->with('success', 'Status alumni disimpan. Akun murid dinonaktifkan, riwayat kelas dipertahankan, dan masa retensi satu tahun dimulai.');
+            ->with('success', 'Status alumni berhasil diperbarui dan dicatat dalam audit.');
     }
 
     public function create(Request $request): View
