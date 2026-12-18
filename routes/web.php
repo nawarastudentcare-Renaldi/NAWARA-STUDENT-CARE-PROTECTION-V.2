@@ -265,6 +265,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::middleware('role:principal')->group(function () {
         Route::get('/kepala-sekolah/pengaduan/{complaint}/bukti', [FormalComplaintController::class, 'downloadEvidence'])->whereNumber('complaint')->name('principal.complaints.evidence');
         Route::get('/kepala-sekolah/pengaduan', [FormalComplaintController::class, 'principalIndex'])->name('principal.complaints.index');
+        Route::patch('/kepala-sekolah/pengaduan/{complaint}/penanggung-jawab', [FormalComplaintController::class, 'principalAssignCounselor'])->whereNumber('complaint')->name('principal.complaints.counselor.assign');
         Route::post('/kepala-sekolah/pengaduan/{complaint}/tim', [FormalComplaintController::class, 'principalAssignTeam'])->whereNumber('complaint')->name('principal.complaints.team.assign');
         Route::get('/kepala-sekolah/dashboard', [DashboardController::class, 'principal'])
             ->name('principal.dashboard');
