@@ -524,6 +524,40 @@ class StudentDisciplineTest extends TestCase
             ->assertDontSee('murid-merah-pdf');
     }
 
+    public function test_parent_summons_write_is_denied_to_admin_utama_and_regular_admin_while_counselor_is_active(): void
+    {
+        $student = $this->student('murid-summons-role-guard');
+        $studentModel = $student->student;
+        $counselor = $this->counselor('bk-summons-role-guard');
+        $designatedAdmin = $this->user('admin', 'admin-utama-summons-guard');
+        $regularAdmin = $this->user('admin', 'admin-summons-guard');
+
+        StoryIdentitySetting::query()->forceCreate([
+            'id' => 1,
+            'code_hash' => Hash::make('KodeRahasia-NAWARA-2026'),
+            'authorized_admin_user_id' => $designatedAdmin->id,
+            'changed_by_user_id' => $designatedAdmin->id,
+        ]);
+
+        $payload = [
+            'summons_date' => now()->toDateString(),
+            'purpose' => 'Pemanggilan orang tua untuk pembinaan murid.',
+        ];
+
+        $this->actingAs($designatedAdmin)
+            ->post(route('staff.discipline.parent-summons.store', $studentModel), $payload)
+            ->assertForbidden();
+
+        $this->actingAs($regularAdmin)
+            ->post(route('staff.discipline.parent-summons.store', $studentModel), $payload)
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('student_parent_summons', 0);
+        $this->assertDatabaseMissing('audit_logs', [
+            'event' => 'student.parent_summons_recorded',
+        ]);
+    }
+
     public function test_admin_cannot_redownload_student_discipline_pdf_while_a_counselor_is_active(): void
     {
         $student = $this->student('murid-pdf-restricted');
