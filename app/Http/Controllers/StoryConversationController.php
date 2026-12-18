@@ -521,6 +521,12 @@ class StoryConversationController extends Controller
             $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
             abort_unless($actor->status === 'approved', 401);
             abort_unless($actor->role === 'admin', 403);
+            $setting = StoryIdentitySetting::query()->whereKey(1)->lockForUpdate()->first();
+            abort_unless(
+                ! $setting || (int) $setting->authorized_admin_user_id !== (int) $actor->id,
+                403,
+                'Admin Utama hanya memiliki akses pemantauan baca-saja.'
+            );
             $locked = StoryConversation::query()->lockForUpdate()->findOrFail($conversation->id);
             $assignedProfile = StaffProfile::query()->findOrFail($locked->counselor_staff_profile_id);
             $assignedUser = User::query()->lockForUpdate()->find($assignedProfile->user_id);
@@ -579,6 +585,12 @@ class StoryConversationController extends Controller
             $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
             abort_unless($actor->status === 'approved', 401);
             abort_unless($actor->role === 'admin', 403);
+            $setting = StoryIdentitySetting::query()->whereKey(1)->lockForUpdate()->first();
+            abort_unless(
+                ! $setting || (int) $setting->authorized_admin_user_id !== (int) $actor->id,
+                403,
+                'Admin Utama hanya memiliki akses pemantauan baca-saja.'
+            );
             $locked = StoryConversation::query()->lockForUpdate()->findOrFail($conversation->id);
             $assignedProfile = StaffProfile::query()->findOrFail($locked->counselor_staff_profile_id);
             $assignedUser = User::query()->lockForUpdate()->find($assignedProfile->user_id);
