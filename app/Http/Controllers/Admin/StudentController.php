@@ -241,8 +241,9 @@ class StudentController extends Controller
     {
         $this->authorizeAccess($request);
         $student->load('user');
+        $isArchived = $student->enrollment_status === 'archived';
 
-        return view('admin.students.edit', compact('student'));
+        return view('admin.students.edit', compact('student', 'isArchived'));
     }
 
     public function update(Request $request, Student $student): RedirectResponse
