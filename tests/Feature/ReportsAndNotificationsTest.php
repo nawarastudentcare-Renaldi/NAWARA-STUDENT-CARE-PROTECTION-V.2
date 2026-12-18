@@ -400,14 +400,27 @@ class ReportsAndNotificationsTest extends TestCase
 
 
 
-    public function test_audit_log_is_restricted_to_approved_admin_accounts(): void
+    public function test_audit_log_is_restricted_to_the_designated_approved_admin(): void
     {
         $admin = $this->account('admin', 'admin-audit-access');
+
+        DB::table('story_identity_settings')->insert([
+            'id' => 1,
+            'code_hash' => hash('sha256', 'feature-test-code'),
+            'authorized_admin_user_id' => $admin->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         $this->actingAs($admin)
             ->get(route('admin.audit-logs.index'))
             ->assertOk()
             ->assertSee('Riwayat Audit NAWARA');
+
+        $otherAdmin = $this->account('admin', 'admin-audit-not-designated');
+        $this->actingAs($otherAdmin)
+            ->get(route('admin.audit-logs.index'))
+            ->assertForbidden();
 
         foreach ([
             $this->account('guru_bk', 'bk-audit-denied'),
