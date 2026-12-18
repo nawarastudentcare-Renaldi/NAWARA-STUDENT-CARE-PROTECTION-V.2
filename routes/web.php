@@ -67,6 +67,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::middleware('role:admin,guru_bk')->group(function () {
         Route::get('/pembinaan/pelanggaran', [StudentDisciplineController::class, 'index'])->name('staff.discipline.index');
         Route::get('/pembinaan/pelanggaran/{student}', [StudentDisciplineController::class, 'show'])->whereNumber('student')->name('staff.discipline.show');
+        Route::post('/pembinaan/pelanggaran/{student}/pemanggilan-orang-tua', [StudentDisciplineController::class, 'storeParentSummons'])->whereNumber('student')->name('staff.discipline.parent-summons.store');
+        Route::get('/pembinaan/pelanggaran/{student}/laporan-merah', [StudentDisciplineController::class, 'downloadRedCategoryReport'])->whereNumber('student')->name('staff.discipline.red-report');
         Route::post('/pembinaan/pelanggaran/{student}', [StudentDisciplineController::class, 'storeViolation'])->whereNumber('student')->name('staff.discipline.violations.store');
         Route::patch('/pembinaan/pelanggaran/{student}/catatan/{violation}/batalkan', [StudentDisciplineController::class, 'revokeViolation'])->whereNumber('student')->whereNumber('violation')->name('staff.discipline.violations.revoke');
         Route::post('/pembinaan/pelanggaran/{student}/skorsing', [StudentDisciplineController::class, 'storeSuspension'])->whereNumber('student')->name('staff.discipline.suspensions.store');
