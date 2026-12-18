@@ -161,59 +161,9 @@ class ReportController extends Controller
         return view('reports.verify', ['reportNumber' => 'NWR-' . strtoupper(substr($hash, 0, 12)), 'issuedAt' => $request->query('issued_at') ? now()->setTimestamp((int) $request->query('issued_at')) : null, 'dateFrom' => $request->query('date_from'), 'dateTo' => $request->query('date_to'), 'fingerprint' => $hash]);
     }
 
-    public function export(Request $request): StreamedResponse
+    public function export(Request $request)
     {
-        $this->authorizeReportAccess($request);
-        $filters = $this->filters($request);
-        $summary = $this->summary($filters);
-        $issuedAt = now();
-
-        AuditLog::create([
-            'actor_user_id' => $request->user()->id,
-            'event' => 'report.aggregate_csv_downloaded',
-            'subject_type' => FormalComplaint::class,
-            'subject_id' => null,
-            'old_values' => [],
-            'new_values' => [
-                'format' => 'csv',
-                'report_type' => 'aggregate_school_summary',
-                'date_from' => $filters['date_from'] ?? null,
-                'date_to' => $filters['date_to'] ?? null,
-                'complaint_total' => $summary['complaint_total'],
-                'actor_role' => $request->user()->role,
-                'contains_student_identity' => false,
-            ],
-            'ip_address' => $request->ip(),
-            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
-            'created_at' => $issuedAt,
-        ]);
-
-        return response()->streamDownload(function () use ($summary, $filters) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Laporan & Rekapitulasi NAWARA', 'Jumlah / Keterangan'], ';');
-            fputcsv($out, ['Periode mulai', $filters['date_from'] ?? 'Semua tanggal'], ';');
-            fputcsv($out, ['Periode akhir', $filters['date_to'] ?? 'Semua tanggal'], ';');
-            fputcsv($out, ['Tanggal ekspor', now()->format('d-m-Y H:i:s')], ';');
-            fputcsv($out, ['Pengaduan formal', $summary['complaint_total']], ';');
-            foreach ($summary['complaint_statuses'] as $status => $total) {
-                fputcsv($out, ['  Status pengaduan - ' . str_replace('_', ' ', ucfirst($status)), $total], ';');
-            }
-            fputcsv($out, ['Konsultasi BK', $summary['consultation_total']], ';');
-            foreach ($summary['consultation_statuses'] as $status => $total) {
-                fputcsv($out, ['  Status konsultasi - ' . ucfirst($status), $total], ';');
-            }
-            fputcsv($out, ['Ruang Cerita (jumlah percakapan)', $summary['story_total']], ';');
-            foreach ($summary['story_statuses'] as $status => $total) {
-                fputcsv($out, ['  Status Ruang Cerita - ' . str_replace('_', ' ', ucfirst($status)), $total], ';');
-            }
-            fputcsv($out, ['Murid yang menyatakan Deklarasi Anti-Bullying', $summary['declaration_participants']], ';');
-            fputcsv($out, ['Catatan pelanggaran aktif pada periode', $summary['violation_records']], ';');
-            fputcsv($out, ['Total poin pelanggaran aktif pada periode', $summary['active_violation_points']], ';');
-            fputcsv($out, ['Skorsing yang sedang berlangsung saat ekspor', $summary['active_suspensions']], ';');
-            fputcsv($out, [], ';');
-            fputcsv($out, ['Catatan privasi', 'Ekspor hanya berisi rekapitulasi. Isi cerita, identitas anonim, uraian kasus, identitas murid, dan catatan internal tidak disertakan.'], ';');
-            fclose($out);
-        }, 'laporan-ringkasan-nawara-' . now()->format('Ymd-His') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        // Legacy export endpoint now delivers the agreed standard PDF format only.
+        return $this->print($request);
     }
 }
