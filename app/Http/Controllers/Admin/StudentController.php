@@ -535,6 +535,18 @@ class StudentController extends Controller
         $credentials = [];
 
         DB::transaction(function () use ($request, $preview, &$credentials): void {
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->status === 'approved'
+                && in_array($actor->role, [UserRole::Admin->value, UserRole::GuruBK->value], true), 403);
+
+            if ($actor->role === UserRole::GuruBK->value) {
+                $profile = \App\Models\StaffProfile::query()
+                    ->where('user_id', $actor->id)
+                    ->lockForUpdate()
+                    ->first();
+                abort_unless($profile?->employment_status === 'active', 403);
+            }
+
             $classIds = collect($preview)->map(function ($row) {
                 $data = $row['data'];
                 return SchoolClass::query()
