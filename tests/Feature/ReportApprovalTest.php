@@ -93,11 +93,11 @@ class ReportApprovalTest extends TestCase
 
         $this->actingAs($inactive)
             ->post(route('reports.approvals.store', $report))
-            ->assertForbidden();
+            ->assertUnauthorized();
 
         $this->actingAs($pending)
             ->post(route('reports.approvals.store', $report))
-            ->assertForbidden();
+            ->assertUnauthorized();
 
         $this->assertDatabaseCount('report_approvals', 0);
         $this->assertDatabaseHas('official_reports', [
