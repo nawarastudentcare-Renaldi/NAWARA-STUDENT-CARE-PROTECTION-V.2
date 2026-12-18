@@ -486,15 +486,15 @@ class StoryConversationTest extends TestCase
         $counselor->staffProfile->update(['employment_status' => 'inactive']);
 
         $this->actingAs($counselor)->get(route('guru-bk.stories.show', $conversation))
-            ->assertNotFound();
+            ->assertForbidden();
 
         $this->actingAs($counselor)->post(route('guru-bk.stories.reply', $conversation), [
             'message' => 'Balasan oleh petugas yang sudah tidak aktif.',
-        ])->assertNotFound();
+        ])->assertForbidden();
 
         $this->actingAs($counselor)->post(route('guru-bk.stories.close', $conversation), [
             'closing_note' => 'Penutupan oleh petugas yang sudah tidak aktif.',
-        ])->assertNotFound();
+        ])->assertForbidden();
 
         $this->assertDatabaseCount('story_messages', 0);
         $this->assertNull($conversation->fresh()->closed_at);
