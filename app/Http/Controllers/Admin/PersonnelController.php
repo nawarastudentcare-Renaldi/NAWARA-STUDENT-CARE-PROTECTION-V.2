@@ -225,9 +225,14 @@ class PersonnelController extends Controller
     public function endAssignment(Request $request, StaffAssignment $assignment): RedirectResponse
     {
         DB::transaction(function () use ($request, $assignment): void {
-            // Re-read and lock the assignment so two concurrent requests cannot
-            // both end the same active assignment using stale route-model data.
+            // Resolve the parent first, then lock User -> StaffProfile ->
+            // Assignment, matching the lock order used by personnel updates.
+            $assignmentReference = StaffAssignment::query()->findOrFail($assignment->id);
+            $profileReference = $assignmentReference->staffProfile()->firstOrFail();
+            $lockedUser = User::query()->lockForUpdate()->findOrFail($profileReference->user_id);
+            $lockedProfile = $lockedUser->staffProfile()->lockForUpdate()->firstOrFail();
             $lockedAssignment = StaffAssignment::query()
+                ->where('staff_profile_id', $lockedProfile->id)
                 ->lockForUpdate()
                 ->findOrFail($assignment->id);
 
@@ -238,6 +243,7 @@ class PersonnelController extends Controller
                     'required',
                     'date',
                     'after_or_equal:'.$lockedAssignment->start_date->toDateString(),
+                    'before_or_equal:today',
                 ],
             ]);
 
