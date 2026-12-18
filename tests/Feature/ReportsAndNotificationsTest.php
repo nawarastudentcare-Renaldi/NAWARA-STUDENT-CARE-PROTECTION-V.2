@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AntiBullyingDeclaration;
 use App\Models\AntiBullyingDeclarationVersion;
 use App\Models\FormalComplaint;
+use App\Models\OfficialReport;
 use App\Models\StudentSuspension;
 use App\Models\StudentViolation;
 use App\Models\User;
@@ -183,11 +184,27 @@ class ReportsAndNotificationsTest extends TestCase
     public function test_report_verification_accepts_only_valid_signed_links_and_exposes_no_student_data(): void
     {
         $hash = str_repeat('a', 64);
+        $issuer = $this->account('admin', 'admin-report-verification');
+        $issuedAt = now();
+
+        OfficialReport::create([
+            'report_number' => 'NWR-' . strtoupper(substr($hash, 0, 12)),
+            'report_hash' => $hash,
+            'filters' => [
+                'date_from' => '2026-01-01',
+                'date_to' => '2026-01-31',
+            ],
+            'summary' => ['complaint_total' => 0],
+            'issued_by_user_id' => $issuer->id,
+            'issued_at' => $issuedAt,
+            'status' => 'pending_approval',
+        ]);
+
         $url = URL::signedRoute('reports.verify', [
             'hash' => $hash,
             'date_from' => '2026-01-01',
             'date_to' => '2026-01-31',
-            'issued_at' => now()->timestamp,
+            'issued_at' => $issuedAt->timestamp,
         ]);
 
         $this->get($url)
