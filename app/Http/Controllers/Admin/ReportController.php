@@ -291,10 +291,16 @@ class ReportController extends Controller
             ]);
         }
 
-        // Aggregate official reports are downloadable as final documents only after both required approvals.
-        abort_unless($report->status === 'approved', 403, 'PDF resmi hanya tersedia setelah persetujuan Guru BK dan Kepala Sekolah lengkap.');
-
-        $approvalByRole = $report->approvals->keyBy('signer_role');
+        // Require both approvals to attest to the exact report fingerprint being downloaded.
+        $matchingApprovals = $report->approvals->filter(fn ($approval) => hash_equals((string) $report->report_hash, (string) $approval->report_hash));
+        $approvalByRole = $matchingApprovals->keyBy('signer_role');
+        abort_unless(
+            $report->status === 'approved'
+                && $approvalByRole->has('guru_bk')
+                && $approvalByRole->has('principal'),
+            403,
+            'PDF resmi hanya tersedia setelah persetujuan Guru BK dan Kepala Sekolah lengkap untuk hash laporan yang sama.'
+        );
         $lines = [
             'Nomor dokumen: ' . $report->report_number,
             'Diterbitkan oleh: ' . ($report->issuer?->name ?? 'Akun tidak tersedia'),
@@ -422,6 +428,12 @@ class ReportController extends Controller
     private function verificationView(OfficialReport $report): View
     {
         $report->loadMissing(['approvals.signer']);
+        $approvals = $report->approvals
+            ->filter(fn ($approval) => hash_equals((string) $report->report_hash, (string) $approval->report_hash))
+            ->filter(fn ($approval) => in_array($approval->signer_role, ['guru_bk', 'principal'], true))
+            ->values();
+        $hasCompleteApproval = $approvals->contains('signer_role', 'guru_bk')
+            && $approvals->contains('signer_role', 'principal');
 
         return view('reports.verify', [
             'report' => $report,
@@ -430,7 +442,8 @@ class ReportController extends Controller
             'dateFrom' => $report->filters['date_from'] ?? null,
             'dateTo' => $report->filters['date_to'] ?? null,
             'fingerprint' => $report->report_hash,
-            'approvals' => $report->approvals,
+            'approvals' => $approvals,
+            'hasCompleteApproval' => $hasCompleteApproval,
         ]);
     }
 
