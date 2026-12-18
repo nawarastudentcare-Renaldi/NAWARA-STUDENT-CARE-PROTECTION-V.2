@@ -183,12 +183,27 @@ class ReportController extends Controller
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
         ]);
 
+        $report = OfficialReport::query()
+            ->with(['approvals.signer'])
+            ->where('report_hash', $hash)
+            ->firstOrFail();
+
+        abort_unless(
+            $report->issued_at
+                && $report->issued_at->timestamp === (int) $metadata['issued_at']
+                && ($report->filters['date_from'] ?? null) === ($metadata['date_from'] ?? null)
+                && ($report->filters['date_to'] ?? null) === ($metadata['date_to'] ?? null),
+            404
+        );
+
         return view('reports.verify', [
-            'reportNumber' => 'NWR-' . strtoupper(substr($hash, 0, 12)),
-            'issuedAt' => now()->setTimestamp((int) $metadata['issued_at']),
-            'dateFrom' => $metadata['date_from'] ?? null,
-            'dateTo' => $metadata['date_to'] ?? null,
-            'fingerprint' => $hash,
+            'report' => $report,
+            'reportNumber' => $report->report_number,
+            'issuedAt' => $report->issued_at,
+            'dateFrom' => $report->filters['date_from'] ?? null,
+            'dateTo' => $report->filters['date_to'] ?? null,
+            'fingerprint' => $report->report_hash,
+            'approvals' => $report->approvals,
         ]);
     }
 
