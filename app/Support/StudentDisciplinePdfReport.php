@@ -73,7 +73,8 @@ class StudentDisciplinePdfReport
             true,
             'LAPORAN PEMBINAAN MURID - KATEGORI MERAH',
             'RAHASIA - DATA PELANGGARAN DAN PEMANGGILAN ORANG TUA',
-            $verificationUrl
+            $verificationUrl,
+            true
         );
     }
 }
