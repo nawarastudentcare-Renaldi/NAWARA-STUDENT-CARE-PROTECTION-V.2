@@ -6,7 +6,7 @@
 <header><h1>Poin Pelanggaran & Skorsing</h1><p>Pencatatan internal untuk Admin dan Guru BK. Rincian poin tidak ditampilkan kepada murid maupun wali murid.</p></header>
 <p><a href="{{ route(auth()->user()->role === 'admin' ? 'admin.dashboard' : 'guru-bk.dashboard') }}">← Kembali ke Dashboard</a></p>
 <section class="panel"><h2>Daftar Murid</h2><p class="muted">Hijau: di bawah 30 poin · Kuning: 30–49 poin · Merah: 50 poin atau lebih. Poin dihitung dari catatan aktif.</p>
-<div class="table-wrap"><table><thead><tr><th>Murid</th><th>NIS</th><th>Kelas aktif</th><th>Total poin aktif</th><th>Status pembinaan</th><th></th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th>Murid</th><th>NIS</th><th>Kelas aktif</th><th>Total poin terverifikasi</th><th>Status pembinaan</th><th></th></tr></thead><tbody>
 @forelse($students as $student)
 <tr><td>{{ $student->user?->name ?? 'Akun tidak tersedia' }}</td><td>{{ $student->nis }}</td><td>{{ $student->classHistories->first()?->schoolClass?->name ?? 'Belum ditempatkan' }}</td><td>{{ (int)($student->active_violation_points ?? 0) }}</td><td><span class="level {{ $student->discipline_level['class'] }}">{{ $student->discipline_level['label'] }}</span></td><td><a href="{{ route('staff.discipline.show',$student) }}">Kelola catatan →</a></td></tr>
 @empty<tr><td colspan="6">Belum ada data murid.</td></tr>@endforelse
