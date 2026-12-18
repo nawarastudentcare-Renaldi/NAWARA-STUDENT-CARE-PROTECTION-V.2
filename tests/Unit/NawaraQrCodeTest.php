@@ -16,7 +16,7 @@ class NawaraQrCodeTest extends TestCase
 
         foreach ($matrix as $row) {
             $this->assertCount(37, $row);
-            $this->assertContainsOnly('bool', $row);
+            $this->assertContainsOnlyBool($row);
         }
     }
 
@@ -28,7 +28,7 @@ class NawaraQrCodeTest extends TestCase
 
         foreach ($matrix as $row) {
             $this->assertCount(41, $row);
-            $this->assertContainsOnly('bool', $row);
+            $this->assertContainsOnlyBool($row);
         }
     }
 
