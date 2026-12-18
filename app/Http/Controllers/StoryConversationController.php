@@ -176,7 +176,8 @@ class StoryConversationController extends Controller
 
     public function adminAnonymousIndex(Request $request): View
     {
-        abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
+        abort_unless($request->user()->status === 'approved', 401);
+        abort_unless($request->user()->role === 'admin', 403);
         $conversations = StoryConversation::query()
             ->with('counselor.user')
             ->latest()
@@ -215,7 +216,8 @@ class StoryConversationController extends Controller
     {
         $conversations = DB::transaction(function () use ($request) {
             $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
-            abort_unless($actor->role === 'admin' && $actor->status === 'approved', 403);
+            abort_unless($actor->status === 'approved', 401);
+            abort_unless($actor->role === 'admin', 403);
 
             $setting = StoryIdentitySetting::query()->whereKey(1)->lockForUpdate()->first();
             abort_unless(
@@ -273,7 +275,8 @@ class StoryConversationController extends Controller
         // change or Admin Utama reassignment cannot race the sensitive export.
         $conversations = DB::transaction(function () use ($request) {
             $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
-            abort_unless($actor->role === 'admin' && $actor->status === 'approved', 403);
+            abort_unless($actor->status === 'approved', 401);
+            abort_unless($actor->role === 'admin', 403);
 
             $setting = StoryIdentitySetting::query()->whereKey(1)->lockForUpdate()->first();
             abort_unless(
@@ -336,7 +339,8 @@ class StoryConversationController extends Controller
 
     public function adminShow(Request $request, StoryConversation $conversation): View
     {
-        abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
+        abort_unless($request->user()->status === 'approved', 401);
+        abort_unless($request->user()->role === 'admin', 403);
         $authorizedAdminId = StoryIdentitySetting::query()->whereKey(1)->value('authorized_admin_user_id');
         abort_unless(
             $authorizedAdminId !== null && (int) $authorizedAdminId === (int) $request->user()->id,
@@ -379,7 +383,8 @@ class StoryConversationController extends Controller
 
     public function revealAnonymousIdentity(Request $request, StoryConversation $conversation): View
     {
-        abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
+        abort_unless($request->user()->status === 'approved', 401);
+        abort_unless($request->user()->role === 'admin', 403);
         abort_unless($conversation->is_anonymous, 422, 'Cerita ini tidak menggunakan mode anonim.');
         $designatedAdminId = StoryIdentitySetting::query()->whereKey(1)->value('authorized_admin_user_id');
         abort_if(
@@ -403,7 +408,8 @@ class StoryConversationController extends Controller
         // rotation cannot slip between verification and identity disclosure.
         $student = DB::transaction(function () use ($request, $conversation, $data) {
             $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
-            abort_unless($actor->role === 'admin' && $actor->status === 'approved', 403);
+            abort_unless($actor->status === 'approved', 401);
+            abort_unless($actor->role === 'admin', 403);
 
             $setting = StoryIdentitySetting::query()->whereKey(1)->lockForUpdate()->first();
             abort_unless(
@@ -492,7 +498,8 @@ class StoryConversationController extends Controller
      */
     private function authorizeAdminSubstitute(Request $request, StoryConversation $conversation): void
     {
-        abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
+        abort_unless($request->user()->status === 'approved', 401);
+        abort_unless($request->user()->role === 'admin', 403);
 
         $assigned = StaffProfile::query()->with('user')->findOrFail($conversation->counselor_staff_profile_id);
         abort_unless(
@@ -512,7 +519,8 @@ class StoryConversationController extends Controller
 
         DB::transaction(function () use ($request, $conversation, $data) {
             $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
-            abort_unless($actor->role === 'admin' && $actor->status === 'approved', 403);
+            abort_unless($actor->status === 'approved', 401);
+            abort_unless($actor->role === 'admin', 403);
             $locked = StoryConversation::query()->lockForUpdate()->findOrFail($conversation->id);
             $assignedProfile = StaffProfile::query()->findOrFail($locked->counselor_staff_profile_id);
             $assignedUser = User::query()->lockForUpdate()->find($assignedProfile->user_id);
@@ -569,7 +577,8 @@ class StoryConversationController extends Controller
 
         DB::transaction(function () use ($request, $conversation, $data) {
             $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
-            abort_unless($actor->role === 'admin' && $actor->status === 'approved', 403);
+            abort_unless($actor->status === 'approved', 401);
+            abort_unless($actor->role === 'admin', 403);
             $locked = StoryConversation::query()->lockForUpdate()->findOrFail($conversation->id);
             $assignedProfile = StaffProfile::query()->findOrFail($locked->counselor_staff_profile_id);
             $assignedUser = User::query()->lockForUpdate()->find($assignedProfile->user_id);
