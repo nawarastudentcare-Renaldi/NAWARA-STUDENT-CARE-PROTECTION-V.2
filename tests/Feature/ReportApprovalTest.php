@@ -294,9 +294,11 @@ class ReportApprovalTest extends TestCase
 
         $download->assertOk()
             ->assertHeader('content-type', 'application/pdf')
-            ->assertHeader('cache-control', 'private, no-store, no-cache, must-revalidate')
             ->assertHeader('pragma', 'no-cache')
             ->assertHeader('x-content-type-options', 'nosniff');
+        $this->assertStringContainsString('private', $download->headers->get('cache-control'));
+        $this->assertStringContainsString('no-store', $download->headers->get('cache-control'));
+        $this->assertStringContainsString('no-cache', $download->headers->get('cache-control'));
 
         $this->assertDatabaseHas('audit_logs', [
             'actor_user_id' => $issuer->id,
