@@ -622,6 +622,15 @@ class StudentController extends Controller
                 abort_unless($profile?->employment_status === 'active', 403);
             }
 
+            $nisValues = collect($preview)->pluck('data.nis')->map(fn ($value) => (string) $value)->all();
+            $usernameValues = collect($preview)->pluck('data.username')->map(fn ($value) => (string) $value)->all();
+            abort_unless(
+                count($nisValues) === count(array_unique($nisValues))
+                && count($usernameValues) === count(array_unique($usernameValues)),
+                422,
+                'Pratinjau impor mengandung NIS atau username duplikat.'
+            );
+
             $classIds = collect($preview)->map(function ($row) {
                 $data = $row['data'];
                 return SchoolClass::query()
@@ -632,8 +641,17 @@ class StudentController extends Controller
             })->unique()->filter()->values();
 
             $classes = SchoolClass::query()->whereIn('id', $classIds)->lockForUpdate()->get()->keyBy('id');
+            abort_unless($classes->count() === $classIds->count(), 422, 'Satu atau lebih kelas tujuan tidak lagi tersedia.');
             $initialCounts = $classes->mapWithKeys(fn (SchoolClass $class) => [$class->id => $class->activeStudentCount()])->all();
             $incomingCounts = [];
+
+            $existingUsernames = User::query()->whereIn('username', $usernameValues)->pluck('username')->all();
+            $existingNis = Student::query()->whereIn('nis', $nisValues)->pluck('nis')->all();
+            if ($existingUsernames || $existingNis) {
+                throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                    'file' => 'Ada username atau NIS yang sudah digunakan. Unggah ulang untuk memperbarui validasi.',
+                ]);
+            }
 
             foreach ($preview as $row) {
                 $data = $row['data'];
