@@ -641,7 +641,7 @@ class FormalComplaintController extends Controller
                 );
             }
 
-            $this->audit($request, $lockedComplaint, 'complaint.archive_pdf_downloaded', null, [
+            $this->audit($request, $lockedComplaint, 'complaint.archive_download_requested', null, [
                 'reference_number' => $lockedComplaint->reference_number,
                 'actor_role' => $actor->role,
                 'format' => 'pdf',
