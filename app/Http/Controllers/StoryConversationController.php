@@ -177,13 +177,6 @@ class StoryConversationController extends Controller
     public function adminAnonymousIndex(Request $request): View
     {
         abort_unless($request->user()->role === 'admin' && $request->user()->status === 'approved', 403);
-        $authorizedAdminId = StoryIdentitySetting::query()->whereKey(1)->value('authorized_admin_user_id');
-        abort_unless(
-            $authorizedAdminId !== null && (int) $authorizedAdminId === (int) $request->user()->id,
-            403,
-            'Pemantauan seluruh Ruang Cerita hanya dapat diakses Admin Utama yang ditunjuk.'
-        );
-
         $conversations = StoryConversation::query()
             ->with('counselor.user')
             ->latest()
