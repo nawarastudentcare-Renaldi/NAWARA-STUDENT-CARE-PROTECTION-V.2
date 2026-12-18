@@ -71,6 +71,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/pembinaan/pelanggaran/{student}/pemanggilan-orang-tua', [StudentDisciplineController::class, 'storeParentSummons'])->whereNumber('student')->name('staff.discipline.parent-summons.store');
         Route::get('/pembinaan/pelanggaran/{student}/laporan-merah', [StudentDisciplineController::class, 'downloadRedCategoryReport'])->whereNumber('student')->name('staff.discipline.red-report');
         Route::post('/pembinaan/pelanggaran/{student}', [StudentDisciplineController::class, 'storeViolation'])->whereNumber('student')->name('staff.discipline.violations.store');
+        Route::patch('/pembinaan/pelanggaran/{student}/{violation}/verifikasi', [StudentDisciplineController::class, 'verifyViolation'])->whereNumber('student')->whereNumber('violation')->name('staff.discipline.violations.verify');
         Route::patch('/pembinaan/pelanggaran/{student}/catatan/{violation}/batalkan', [StudentDisciplineController::class, 'revokeViolation'])->whereNumber('student')->whereNumber('violation')->name('staff.discipline.violations.revoke');
         Route::post('/pembinaan/pelanggaran/{student}/skorsing', [StudentDisciplineController::class, 'storeSuspension'])->whereNumber('student')->name('staff.discipline.suspensions.store');
         Route::patch('/pembinaan/pelanggaran/{student}/skorsing/{suspension}/batalkan', [StudentDisciplineController::class, 'cancelSuspension'])->whereNumber('student')->whereNumber('suspension')->name('staff.discipline.suspensions.cancel');
@@ -242,6 +243,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:student')->group(function () {
+        Route::get('/murid/poin-pelanggaran', [StudentDisciplineController::class, 'studentViolationSummary'])->name('student.discipline.summary');
+        Route::post('/murid/poin-pelanggaran/{violation}/tanggapan', [StudentDisciplineController::class, 'respondToViolation'])->whereNumber('violation')->name('student.discipline.respond');
         Route::get('/murid/tugas-skorsing', [StudentDisciplineController::class, 'studentTasks'])->name('student.suspension-tasks.index');
         Route::post('/murid/tugas-skorsing/{task}', [StudentDisciplineController::class, 'submitTask'])->whereNumber('task')->name('student.suspension-tasks.submit');
         Route::get('/murid/edukasi-anti-bullying', [AntiBullyingEducationController::class, 'studentIndex'])->name('student.anti-bullying-education.index');
