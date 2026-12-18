@@ -110,6 +110,30 @@ class FormalComplaintTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_automatic_substitute_assignment_excludes_designated_admin_utama(): void
+    {
+        $student = $this->student('murid-auto-admin-utama-excluded');
+        $designatedAdmin = $this->user('admin', 'admin-utama-excluded');
+        $ordinaryAdmin = $this->user('admin', 'admin-biasa-substitute');
+
+        StoryIdentitySetting::query()->forceCreate([
+            'id' => 1,
+            'code_hash' => Hash::make('KodeRahasia-NAWARA-2026'),
+            'authorized_admin_user_id' => $designatedAdmin->id,
+            'changed_by_user_id' => $designatedAdmin->id,
+        ]);
+
+        $this->actingAs($student)->post(route('student.complaints.store'), [
+            'category' => 'perundungan_verbal',
+            'title' => 'Pengaduan saat Guru BK tidak tersedia',
+            'description' => 'Pengaduan untuk menguji penunjukan Admin pengganti tanpa melibatkan Admin Utama.',
+        ])->assertRedirect(route('student.complaints.index'));
+
+        $complaint = FormalComplaint::query()->firstOrFail();
+        $this->assertSame($ordinaryAdmin->id, $complaint->assigned_to_user_id);
+        $this->assertNotSame($designatedAdmin->id, $complaint->assigned_to_user_id);
+    }
+
     public function test_student_complaint_is_automatically_assigned_to_lowest_workload_counselor(): void
     {
         $student = $this->student();
