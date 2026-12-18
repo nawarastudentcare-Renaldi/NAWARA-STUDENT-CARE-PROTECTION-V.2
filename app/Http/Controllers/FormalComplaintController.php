@@ -119,9 +119,11 @@ class FormalComplaintController extends Controller
                 }
 
                 if ($eligibleUsers->isEmpty()) {
+                    $designatedAdminId = StoryIdentitySetting::query()->whereKey(1)->value('authorized_admin_user_id');
                     $eligibleUsers = User::query()
                         ->where('role', UserRole::Admin->value)
                         ->where('status', 'approved')
+                        ->when($designatedAdminId !== null, fn ($query) => $query->where('id', '!=', $designatedAdminId))
                         ->orderBy('id')
                         ->limit(1)
                         ->lockForUpdate()
@@ -279,8 +281,9 @@ class FormalComplaintController extends Controller
         $this->authorizeCaseHandler($request);
         $isSuperAdmin = $request->user()->role === UserRole::Admin->value
             && (int) StoryIdentitySetting::query()->value('authorized_admin_user_id') === (int) $request->user()->id;
-        $isAdminReadOnly = $request->user()->role === UserRole::Admin->value
-            && $complaint->assigned_to_user_id !== $request->user()->id;
+        $isAdminReadOnly = $isSuperAdmin
+            || $request->user()->role === UserRole::Admin->value
+                && $complaint->assigned_to_user_id !== $request->user()->id;
         if ($request->user()->role === UserRole::GuruBK->value || $request->user()->role === UserRole::Admin->value && !$isAdminReadOnly) {
             abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
         }
@@ -881,9 +884,11 @@ class FormalComplaintController extends Controller
             ->get();
 
         if ($eligibleHandlers->isEmpty()) {
+            $designatedAdminId = StoryIdentitySetting::query()->whereKey(1)->value('authorized_admin_user_id');
             $eligibleHandlers = User::query()
                 ->where('role', UserRole::Admin->value)
                 ->where('status', 'approved')
+                ->when($designatedAdminId !== null, fn ($query) => $query->where('id', '!=', $designatedAdminId))
                 ->orderBy('name')
                 ->get();
         }
@@ -938,6 +943,13 @@ class FormalComplaintController extends Controller
                     ->first();
                 abort_unless($profile?->employment_status === 'active', 422);
             } elseif ($target->role === UserRole::Admin->value) {
+                $designatedAdminId = StoryIdentitySetting::query()->whereKey(1)->value('authorized_admin_user_id');
+                abort_unless(
+                    (int) $designatedAdminId !== (int) $target->id,
+                    422,
+                    'Admin Utama memiliki kewenangan pemantauan baca-saja dan tidak dapat ditetapkan sebagai petugas pengganti.'
+                );
+
                 $activeCounselorExists = StaffProfile::query()
                     ->where('employment_status', 'active')
                     ->whereHas('user', fn ($query) => $query
