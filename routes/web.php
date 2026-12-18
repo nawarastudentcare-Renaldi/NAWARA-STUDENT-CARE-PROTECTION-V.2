@@ -49,10 +49,14 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])
         ->name('logout');
 
-    Route::get('/profil', [ProfileController::class, 'show'])->name('profile.show');
-    Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::post('/notifikasi/{notification}/baca', [NotificationController::class, 'markRead'])->name('notifications.read');
-    Route::post('/notifikasi/baca-semua', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+    // Shared account pages also pass through role authorization so pending,
+    // inactive, and non-active Guru BK accounts cannot access profile/notifications.
+    Route::middleware('role:admin,guru_bk,student,principal,anti_bullying')->group(function () {
+        Route::get('/profil', [ProfileController::class, 'show'])->name('profile.show');
+        Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('/notifikasi/{notification}/baca', [NotificationController::class, 'markRead'])->name('notifications.read');
+        Route::post('/notifikasi/baca-semua', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+    });
 
     Route::get('/dashboard', [DashboardController::class, 'redirectByRole'])
         ->name('dashboard');
