@@ -45,7 +45,7 @@ class ReportController extends Controller
         $apply($stories);
         $storyStatuses = (clone $stories)->select('status', DB::raw('COUNT(*) as total'))->groupBy('status')->pluck('total', 'status')->all();
 
-        $violations = StudentViolation::query()->where('status', 'active')
+        $violations = StudentViolation::query()->where('status', 'verified')
             ->when($filters['date_from'] ?? null, fn ($q, $date) => $q->whereDate('incident_date', '>=', $date))
             ->when($filters['date_to'] ?? null, fn ($q, $date) => $q->whereDate('incident_date', '<=', $date));
 
@@ -156,8 +156,8 @@ class ReportController extends Controller
             'Ruang Cerita (jumlah percakapan): ' . $summary['story_total'],
             'Murid yang menyatakan Deklarasi Anti-Bullying: ' . $summary['declaration_participants'],
             'Skorsing yang sedang berlangsung: ' . $summary['active_suspensions'],
-            'Catatan pelanggaran aktif pada periode: ' . $summary['violation_records'],
-            'Total poin pelanggaran aktif pada periode: ' . $summary['active_violation_points'],
+            'Pelanggaran terverifikasi pada periode: ' . $summary['violation_records'],
+            'Total poin pelanggaran terverifikasi pada periode: ' . $summary['active_violation_points'],
             '', 'RINCIAN STATUS PENGADUAN FORMAL',
         ];
         foreach ($summary['complaint_statuses'] as $status => $total) { $lines[] = str_replace('_', ' ', ucfirst($status)) . ': ' . $total; }
