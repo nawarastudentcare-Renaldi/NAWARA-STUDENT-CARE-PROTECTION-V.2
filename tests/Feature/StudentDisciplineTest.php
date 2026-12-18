@@ -591,6 +591,15 @@ class StudentDisciplineTest extends TestCase
 
         $pdf->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->assertStringContainsString('Belum ada catatan pemanggilan orang tua/wali.', $pdf->getContent());
+
+        if (env('NAWARA_PDF_ARTIFACTS')) {
+            $directory = storage_path('app/ci-pdf-samples');
+            if (! is_dir($directory)) {
+                mkdir($directory, 0775, true);
+            }
+
+            file_put_contents($directory.'/02-pembinaan-kategori-merah.pdf', $pdf->getContent());
+        }
     }
 
 }
