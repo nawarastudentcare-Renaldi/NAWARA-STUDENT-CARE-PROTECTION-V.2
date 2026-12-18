@@ -87,7 +87,7 @@ class StudentDisciplineController extends Controller
 
     private function pointsFor(Student $student): int
     {
-        return (int) $student->violations()->whereIn('status', ['verified', 'active'])->sum('points');
+        return (int) $student->violations()->where('status', 'verified')->sum('points');
     }
 
     private function levelFor(int $points): array
@@ -105,7 +105,7 @@ class StudentDisciplineController extends Controller
 
         $students = Student::query()
             ->with(['user', 'classHistories' => fn ($query) => $query->where('status', 'active')->with('schoolClass')])
-            ->withSum(['violations as verified_violation_points' => fn ($query) => $query->whereIn('status', ['verified', 'active'])], 'points')
+            ->withSum(['violations as verified_violation_points' => fn ($query) => $query->where('status', 'verified')], 'points')
             ->orderBy('id')
             ->paginate(25);
 
@@ -182,7 +182,7 @@ class StudentDisciplineController extends Controller
         $student->load([
             'user',
             'classHistories' => fn ($query) => $query->where('status', 'active')->with('schoolClass'),
-            'violations' => fn ($query) => $query->whereIn('status', ['verified', 'active'])->with('recorder')->latest('incident_date')->latest(),
+            'violations' => fn ($query) => $query->where('status', 'verified')->with('recorder')->latest('incident_date')->latest(),
             'parentSummons' => fn ($query) => $query->with('recorder')->latest('summons_date')->latest(),
         ]);
 
