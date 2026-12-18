@@ -104,9 +104,12 @@ class StudentDisciplineController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $student, $data) {
+            $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
+            abort_unless($lockedStudent->enrollment_status === 'active', 422);
+
             $violation = StudentViolation::query()->create([
                 ...$data,
-                'student_id' => $student->id,
+                'student_id' => $lockedStudent->id,
                 'recorded_by_user_id' => $request->user()->id,
                 'status' => 'active',
             ]);
@@ -164,8 +167,11 @@ class StudentDisciplineController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $student, $data) {
+            $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
+            abort_unless($lockedStudent->enrollment_status === 'active', 422);
+
             $suspension = StudentSuspension::query()->create([
-                'student_id' => $student->id,
+                'student_id' => $lockedStudent->id,
                 'created_by_user_id' => $request->user()->id,
                 'starts_on' => $data['starts_on'],
                 'ends_on' => $data['ends_on'],
