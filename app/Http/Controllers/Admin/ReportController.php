@@ -222,6 +222,13 @@ class ReportController extends Controller
             abort_unless(in_array($user->role, ['admin', 'guru_bk'], true), 403);
 
             if ($user->role === 'admin') {
+                $designatedAdminId = \App\Models\StoryIdentitySetting::query()->whereKey(1)->value('authorized_admin_user_id');
+                abort_unless(
+                    (int) $designatedAdminId !== (int) $user->id,
+                    403,
+                    'Admin Utama memiliki akses pemantauan baca-saja dan tidak mengunduh PDF pembinaan sebagai petugas pengganti.'
+                );
+
                 $activeCounselorExists = \App\Models\StaffProfile::query()
                     ->where('employment_status', 'active')
                     ->whereHas('user', fn ($query) => $query
