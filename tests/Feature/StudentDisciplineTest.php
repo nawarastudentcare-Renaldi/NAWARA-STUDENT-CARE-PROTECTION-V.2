@@ -133,6 +133,16 @@ class StudentDisciplineTest extends TestCase
             ->get(route('staff.discipline.red-report', $student->student));
 
         $pdf->assertOk()->assertHeader('content-type', 'application/pdf');
+
+        $report = OfficialReport::query()
+            ->where('status', 'issued')
+            ->where('summary->report_type', 'student_discipline')
+            ->firstOrFail();
+
+        $this->actingAs($designatedAdmin)
+            ->get(route('admin.reports.download', $report))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
     }
 
     public function test_admin_can_access_discipline_details_only_as_bk_substitute_when_no_active_counselor_exists(): void
