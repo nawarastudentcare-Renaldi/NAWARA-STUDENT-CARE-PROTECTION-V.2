@@ -4,11 +4,23 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class EnsureUserHasRoleTest extends TestCase
 {
     use RefreshDatabase;
+
+    private function designateAdminUtama(User $admin): void
+    {
+        DB::table('story_identity_settings')->insert([
+            'id' => 1,
+            'code_hash' => hash('sha256', 'feature-test-code'),
+            'authorized_admin_user_id' => $admin->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
 
     private array $dashboards = [
         'admin' => '/admin/dashboard',
@@ -141,6 +153,8 @@ class EnsureUserHasRoleTest extends TestCase
             'password' => 'Password12345',
             'must_change_password' => false,
         ]);
+
+        $this->designateAdminUtama($admin);
 
         $this->actingAs($admin)
             ->get('/admin/audit-logs')
