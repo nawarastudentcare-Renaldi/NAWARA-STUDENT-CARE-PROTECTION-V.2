@@ -102,7 +102,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:guru_bk,principal')->group(function () {
-        Route::post('/laporan-resmi/{officialReport}/setujui', [\\App\\Http\\Controllers\\ReportApprovalController::class, 'approve'])
+        Route::post('/laporan-resmi/{officialReport}/setujui', [\App\Http\Controllers\ReportApprovalController::class, 'approve'])
             ->whereNumber('officialReport')->middleware('throttle:10,1')->name('reports.approvals.store');
     });
 
