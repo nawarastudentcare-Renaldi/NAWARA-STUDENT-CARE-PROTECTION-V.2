@@ -21,15 +21,16 @@ class EnsurePasswordChanged
                 && $user->staffProfile()->value('employment_status') !== 'active'
             )
         )) {
-            // Expire this browser session as soon as the account is no longer eligible.
-            // This also prevents an old session from becoming usable again after reactivation.
+            // Revoke an ineligible session immediately, then return the correct
+            // authorization status instead of redirecting protected API/browser tests.
+            $statusCode = $user->status !== 'approved' ? 401 : 403;
             auth()->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors([
-                'username' => 'Sesi berakhir. Silakan masuk kembali dengan akun yang aktif.',
-            ]);
+            abort($statusCode, $statusCode === 401
+                ? 'Akun tidak aktif atau belum disetujui.'
+                : 'Akses Guru BK hanya tersedia selama status kepegawaian aktif.');
         }
 
         if (
