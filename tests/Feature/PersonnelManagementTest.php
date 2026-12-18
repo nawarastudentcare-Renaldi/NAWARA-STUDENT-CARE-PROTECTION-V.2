@@ -381,6 +381,61 @@ class PersonnelManagementTest extends TestCase
         $this->assertDatabaseCount('audit_logs', 0);
     }
 
+    public function test_assignment_end_date_cannot_precede_start_date_or_be_in_future(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-invalid-assignment-dates');
+        $staff = $this->makeUser('principal', 'principal-invalid-assignment-dates');
+        $profile = $staff->staffProfile()->create([]);
+        $position = StaffPosition::create([
+            'name' => 'Jabatan Validasi Tanggal',
+            'code' => 'jabatan_validasi_tanggal',
+            'is_active' => true,
+        ]);
+        $assignment = StaffAssignment::create([
+            'staff_profile_id' => $profile->id,
+            'staff_position_id' => $position->id,
+            'assigned_by_user_id' => $admin->id,
+            'start_date' => '2026-12-10',
+        ]);
+
+        $this->actingAs($admin)->patch(route('admin.personnel.assignments.end', $assignment), [
+            'end_date' => '2026-12-09',
+        ])->assertSessionHasErrors('end_date');
+
+        $this->patch(route('admin.personnel.assignments.end', $assignment), [
+            'end_date' => now()->addDay()->toDateString(),
+        ])->assertSessionHasErrors('end_date');
+
+        $this->assertNull($assignment->fresh()->end_date);
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    public function test_inactive_admin_cannot_end_an_existing_personnel_assignment(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-inactive-end-assignment');
+        $staff = $this->makeUser('principal', 'principal-inactive-end-assignment');
+        $profile = $staff->staffProfile()->create([]);
+        $position = StaffPosition::create([
+            'name' => 'Jabatan Perlindungan Riwayat',
+            'code' => 'jabatan_perlindungan_riwayat',
+            'is_active' => true,
+        ]);
+        $assignment = StaffAssignment::create([
+            'staff_profile_id' => $profile->id,
+            'staff_position_id' => $position->id,
+            'assigned_by_user_id' => $admin->id,
+            'start_date' => '2026-01-01',
+        ]);
+        $admin->forceFill(['status' => 'inactive'])->save();
+
+        $this->actingAs($admin)->patch(route('admin.personnel.assignments.end', $assignment), [
+            'end_date' => '2026-12-16',
+        ])->assertForbidden();
+
+        $this->assertNull($assignment->fresh()->end_date);
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
     public function test_ending_assignment_preserves_history_and_writes_audit(): void
     {
         $admin = $this->makeUser('admin', 'admin-end');
