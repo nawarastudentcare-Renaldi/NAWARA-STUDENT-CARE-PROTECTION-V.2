@@ -108,4 +108,59 @@ class AuthenticationTest extends TestCase
             ->get('/dashboard')
             ->assertRedirect('/change-password');
     }
+
+    public function test_inactive_guru_bk_cannot_establish_a_login_session(): void
+    {
+        $user = User::forceCreate([
+            'name' => 'Guru BK Nonaktif',
+            'username' => 'bk-nonaktif',
+            'email' => 'bk-nonaktif@example.test',
+            'role' => 'guru_bk',
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+
+        $user->staffProfile()->create([
+            'employment_status' => 'inactive',
+        ]);
+
+        $this->from('/login')->post('/login', [
+            'username' => 'bk-nonaktif',
+            'password' => 'Password12345',
+        ])->assertRedirect('/login')
+          ->assertSessionHasErrors('username');
+
+        $this->assertGuest();
+    }
+
+    public function test_existing_session_is_invalidated_when_guru_bk_becomes_inactive(): void
+    {
+        $user = User::forceCreate([
+            'name' => 'Guru BK Uji',
+            'username' => 'bk-uji',
+            'email' => 'bk-uji@example.test',
+            'role' => 'guru_bk',
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+
+        $user->staffProfile()->create([
+            'employment_status' => 'active',
+        ]);
+
+        $this->actingAs($user)
+            ->get('/profil')
+            ->assertOk();
+
+        $user->staffProfile()->update([
+            'employment_status' => 'inactive',
+        ]);
+
+        $this->get('/profil')
+            ->assertRedirect('/login');
+
+        $this->assertGuest();
+    }
 }
