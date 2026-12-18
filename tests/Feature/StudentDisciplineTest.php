@@ -61,7 +61,9 @@ class StudentDisciplineTest extends TestCase
             'category' => 'Kedisiplinan',
             'description' => 'Catatan pelanggaran pertama untuk uji ambang poin.',
             'points' => 30,
-            'status' => 'active',
+            'status' => 'verified',
+            'verified_by_user_id' => $counselor->id,
+            'verified_at' => now(),
         ]);
         StudentViolation::create([
             'student_id' => $studentModel->id,
@@ -70,7 +72,9 @@ class StudentDisciplineTest extends TestCase
             'category' => 'Ketertiban',
             'description' => 'Catatan pelanggaran kedua untuk uji ambang poin.',
             'points' => 20,
-            'status' => 'active',
+            'status' => 'verified',
+            'verified_by_user_id' => $counselor->id,
+            'verified_at' => now(),
         ]);
 
         $this->actingAs($counselor)->get(route('staff.discipline.index'))
@@ -174,7 +178,9 @@ class StudentDisciplineTest extends TestCase
             'category' => 'Ketertiban',
             'description' => 'Catatan internal untuk memastikan Admin dapat memantau rincian pembinaan.',
             'points' => 10,
-            'status' => 'active',
+            'status' => 'verified',
+            'verified_by_user_id' => $counselor->id,
+            'verified_at' => now(),
         ]);
 
         $this->actingAs($admin)->get(route('staff.discipline.index'))
@@ -461,7 +467,9 @@ class StudentDisciplineTest extends TestCase
             'category' => 'Perundungan',
             'description' => 'Catatan pelanggaran aktif untuk pengujian PDF pembinaan kategori merah.',
             'points' => 50,
-            'status' => 'active',
+            'status' => 'verified',
+            'verified_by_user_id' => $counselor->id,
+            'verified_at' => now(),
         ]);
 
         $this->actingAs($counselor)
@@ -566,7 +574,9 @@ class StudentDisciplineTest extends TestCase
             'category' => 'Kedisiplinan',
             'description' => 'Catatan pelanggaran aktif dengan poin di bawah kategori merah.',
             'points' => 49,
-            'status' => 'active',
+            'status' => 'verified',
+            'verified_by_user_id' => $counselor->id,
+            'verified_at' => now(),
         ]);
 
         $this->actingAs($counselor)
