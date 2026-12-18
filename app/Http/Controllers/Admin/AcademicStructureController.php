@@ -96,39 +96,46 @@ class AcademicStructureController extends Controller
             'capacity' => ['required', 'integer', 'min:1', 'max:40'],
         ]);
 
-        $year = AcademicYear::findOrFail($data['academic_year_id']);
-        if ($year->status === 'closed') {
-            return back()->withErrors(['academic_year_id' => 'Tidak dapat menambahkan kelas pada tahun ajaran yang sudah ditutup.'])->withInput();
-        }
+        DB::transaction(function () use ($request, $data): void {
+            // Lock the year row so concurrent class creation cannot bypass track quotas or duplicate names.
+            $year = AcademicYear::query()->lockForUpdate()->findOrFail($data['academic_year_id']);
+            if ($year->status === 'closed') {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'academic_year_id' => 'Tidak dapat menambahkan kelas pada tahun ajaran yang sudah ditutup.',
+                ]);
+            }
 
-        $quota = $data['program'] === 'bilingual' ? 3 : 1;
-        $existingTrackClasses = SchoolClass::query()
-            ->where('academic_year_id', $year->id)
-            ->where('grade_level', $data['grade_level'])
-            ->where('program', $data['program'])
-            ->count();
+            $quota = $data['program'] === 'bilingual' ? 3 : 1;
+            $existingTrackClasses = SchoolClass::query()
+                ->where('academic_year_id', $year->id)
+                ->where('grade_level', $data['grade_level'])
+                ->where('program', $data['program'])
+                ->count();
 
-        if ($existingTrackClasses >= $quota) {
-            return back()->withErrors([
-                'program' => 'Struktur tingkat '.$data['grade_level'].' sudah mencapai batas '.$quota.' kelas untuk program ini.',
-            ])->withInput();
-        }
+            if ($existingTrackClasses >= $quota) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'program' => 'Struktur tingkat '.$data['grade_level'].' sudah mencapai batas '.$quota.' kelas untuk program ini.',
+                ]);
+            }
 
-        $exists = SchoolClass::query()->where('academic_year_id', $year->id)
-            ->where('name', $data['name'])->exists();
-        if ($exists) {
-            return back()->withErrors(['name' => 'Nama kelas sudah digunakan pada tahun ajaran ini.'])->withInput();
-        }
+            $exists = SchoolClass::query()->where('academic_year_id', $year->id)
+                ->where('name', $data['name'])->exists();
+            if ($exists) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'name' => 'Nama kelas sudah digunakan pada tahun ajaran ini.',
+                ]);
+            }
 
-        $class = new SchoolClass();
-        $class->forceFill($data + ['status' => 'active']);
-        $class->save();
+            $class = new SchoolClass();
+            $class->forceFill($data + ['status' => 'active']);
+            $class->save();
 
-        $this->audit($request, 'school_class.created', $class, [], [
-            'academic_year_id' => $class->academic_year_id, 'name' => $class->name,
-            'grade_level' => $class->grade_level, 'program' => $class->program,
-            'capacity' => $class->capacity, 'status' => $class->status,
-        ]);
+            $this->audit($request, 'school_class.created', $class, [], [
+                'academic_year_id' => $class->academic_year_id, 'name' => $class->name,
+                'grade_level' => $class->grade_level, 'program' => $class->program,
+                'capacity' => $class->capacity, 'status' => $class->status,
+            ]);
+        });
 
         return back()->with('success', 'Kelas berhasil ditambahkan.');
     }
