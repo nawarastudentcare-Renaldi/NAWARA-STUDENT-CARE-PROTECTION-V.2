@@ -57,30 +57,68 @@ class AcademicStructureController extends Controller
 
     public function activateYear(Request $request, AcademicYear $academicYear): RedirectResponse
     {
-        if ($academicYear->status === 'closed') {
-            return back()->withErrors(['academic_year' => 'Tahun ajaran yang sudah ditutup tidak dapat diaktifkan kembali.']);
-        }
-
         DB::transaction(function () use ($request, $academicYear): void {
-            $previousYears = AcademicYear::query()->where('status', 'active')
-                ->where('id', '!=', $academicYear->id)->lockForUpdate()->get();
+            // Lock the target and active year rows in a stable order; placements lock the same year first.
+            $lockedYears = AcademicYear::query()
+                ->where(function ($query) use ($academicYear): void {
+                    $query->where('status', 'active')->orWhereKey($academicYear->id);
+                })
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
 
-            foreach ($previousYears as $previousYear) {
-                $classIds = $previousYear->schoolClasses()->pluck('id');
-                $completedCount = \App\Models\StudentClassHistory::query()
-                    ->whereIn('school_class_id', $classIds)
-                    ->where('status', 'active')
-                    ->update(['status' => 'completed', 'end_date' => $previousYear->end_date->toDateString()]);
-
-                $previousYear->forceFill(['status' => 'closed'])->save();
-                $this->audit($request, 'academic_year.closed', $previousYear,
-                    ['status' => 'active'],
-                    ['status' => 'closed', 'completed_student_histories' => $completedCount]);
+            $targetYear = $lockedYears->get($academicYear->id);
+            abort_unless($targetYear, 404);
+            if ($targetYear->status === 'closed') {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'academic_year' => 'Tahun ajaran yang sudah ditutup tidak dapat diaktifkan kembali.',
+                ]);
             }
 
-            $before = $academicYear->status;
-            $academicYear->forceFill(['status' => 'active'])->save();
-            $this->audit($request, 'academic_year.activated', $academicYear, ['status' => $before], ['status' => 'active']);
+            $previousYears = $lockedYears->filter(
+                fn (AcademicYear $year) => (int) $year->id !== (int) $targetYear->id && $year->status === 'active'
+            );
+
+            if ($previousYears->isNotEmpty()) {
+                $previousClassIds = SchoolClass::query()
+                    ->whereIn('academic_year_id', $previousYears->keys())
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->pluck('id');
+
+                $histories = \App\Models\StudentClassHistory::query()
+                    ->whereIn('school_class_id', $previousClassIds)
+                    ->where('status', 'active')
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+
+                $classesById = SchoolClass::query()->whereIn('id', $previousClassIds)->get()->keyBy('id');
+                $completedByYear = [];
+                foreach ($histories as $history) {
+                    $yearId = $classesById->get($history->school_class_id)?->academic_year_id;
+                    $previousYear = $previousYears->get($yearId);
+                    $history->forceFill([
+                        'status' => 'completed',
+                        'end_date' => $previousYear?->end_date?->toDateString() ?? now()->toDateString(),
+                    ])->save();
+                    if ($yearId) {
+                        $completedByYear[$yearId] = ($completedByYear[$yearId] ?? 0) + 1;
+                    }
+                }
+
+                foreach ($previousYears as $previousYear) {
+                    $previousYear->forceFill(['status' => 'closed'])->save();
+                    $this->audit($request, 'academic_year.closed', $previousYear,
+                        ['status' => 'active'],
+                        ['status' => 'closed', 'completed_student_histories' => $completedByYear[$previousYear->id] ?? 0]);
+                }
+            }
+
+            $before = $targetYear->status;
+            $targetYear->forceFill(['status' => 'active'])->save();
+            $this->audit($request, 'academic_year.activated', $targetYear, ['status' => $before], ['status' => 'active']);
         });
 
         return back()->with('success', 'Tahun ajaran aktif berhasil diperbarui.');
