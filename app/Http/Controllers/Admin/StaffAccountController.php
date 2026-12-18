@@ -227,34 +227,61 @@ class StaffAccountController extends Controller
                 $staffProfileId = $staffProfile->id;
                 $hasActiveAssignments = $staffProfile->assignments()
                     ->whereNull('end_date')
-                    ->exists();
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->isNotEmpty();
 
                 $hasOpenComplaints = $lockedUser->role === UserRole::GuruBK->value
                     && FormalComplaint::query()
                         ->where('assigned_to_user_id', $lockedUser->id)
                         ->whereIn('status', ['submitted', 'in_review', 'waiting_student'])
-                        ->exists();
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get()
+                        ->isNotEmpty();
 
                 $hasPendingConsultations = $lockedUser->role === UserRole::GuruBK->value
                     && $staffProfileId
                     && ConsultationRequest::query()
                         ->where('counselor_staff_profile_id', $staffProfileId)
                         ->where('status', 'pending')
-                        ->exists();
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get()
+                        ->isNotEmpty();
 
                 $hasOpenStories = $lockedUser->role === UserRole::GuruBK->value
                     && $staffProfileId
                     && StoryConversation::query()
                         ->where('counselor_staff_profile_id', $staffProfileId)
                         ->whereNull('closed_at')
-                        ->exists();
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get()
+                        ->isNotEmpty();
 
-                $hasActiveTeamAssignments = $lockedUser->role === UserRole::AntiBullying->value
+                $activeTeamAssignments = $lockedUser->role === UserRole::AntiBullying->value
                     && $staffProfileId
-                    && FormalComplaintTeamAssignment::query()
+                    ? FormalComplaintTeamAssignment::query()
                         ->where('staff_profile_id', $staffProfileId)
                         ->whereNull('ended_at')
-                        ->whereHas('complaint', fn ($query) => $query->where('status', 'escalated'))
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get()
+                    : collect();
+
+                $activeTeamComplaintIds = $activeTeamAssignments
+                    ->pluck('formal_complaint_id')
+                    ->unique()
+                    ->values();
+
+                $hasActiveTeamAssignments = $activeTeamComplaintIds->isNotEmpty()
+                    && FormalComplaint::query()
+                        ->whereIn('id', $activeTeamComplaintIds)
+                        ->where('status', 'escalated')
+                        ->orderBy('id')
+                        ->lockForUpdate()
                         ->exists();
 
                 abort_unless(
