@@ -132,7 +132,8 @@ class StudentRegistrationApprovalTest extends TestCase
         $this->from('/login')->post('/login', [
             'username' => 'pendaftar_003',
             'password' => 'Password12345',
-        ])->assertRedirect('/dashboard');
+        ])->assertRedirect('/login')
+          ->assertSessionHasErrors('username');
         $this->assertGuest();
     }
 
