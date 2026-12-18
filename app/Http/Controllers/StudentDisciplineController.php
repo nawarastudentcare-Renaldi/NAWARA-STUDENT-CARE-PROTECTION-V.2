@@ -467,9 +467,19 @@ class StudentDisciplineController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $student, $violation, $data) {
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->status === 'approved' && $actor->role === 'student', 403);
+
+            $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
+            abort_unless(
+                $lockedStudent->user_id === $actor->id
+                && $lockedStudent->enrollment_status === 'active',
+                403
+            );
+
             $locked = StudentViolation::query()->lockForUpdate()->findOrFail($violation->id);
             abort_unless(
-                $locked->student_id === $student->id
+                $locked->student_id === $lockedStudent->id
                 && $locked->status === 'pending_verification'
                 && blank($locked->student_response),
                 409
@@ -597,9 +607,19 @@ class StudentDisciplineController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $task, $student, $data) {
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->status === 'approved' && $actor->role === 'student', 403);
+
+            $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
+            abort_unless(
+                $lockedStudent->user_id === $actor->id
+                && $lockedStudent->enrollment_status === 'active',
+                403
+            );
+
             $locked = SuspensionTask::query()->lockForUpdate()->findOrFail($task->id);
             abort_unless(
-                $locked->suspension()->where('student_id', $student->id)
+                $locked->suspension()->where('student_id', $lockedStudent->id)
                     ->where('status', 'active')
                     ->whereDate('starts_on', '<=', today())
                     ->whereDate('ends_on', '>=', today())
