@@ -10,6 +10,7 @@ use App\Models\StaffAssignment;
 use App\Models\StaffPosition;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class PersonnelManagementTest extends TestCase
@@ -114,6 +115,14 @@ class PersonnelManagementTest extends TestCase
             'gender' => 'L',
             'employment_status' => 'active',
         ]);
+        DB::table('sessions')->insert([
+            'id' => 'personnel-session-to-revoke',
+            'user_id' => $staff->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'Feature test',
+            'payload' => base64_encode('session-payload'),
+            'last_activity' => now()->timestamp,
+        ]);
 
         $this->actingAs($admin)->patch(route('admin.personnel.profile.update', $staff), [
             'gender' => 'P',
@@ -124,11 +133,16 @@ class PersonnelManagementTest extends TestCase
         $profile->refresh();
         $this->assertSame('P', $profile->gender);
         $this->assertSame('leave', $profile->employment_status);
+        $this->assertSame('inactive', $staff->fresh()->status);
+        $this->assertDatabaseMissing('sessions', ['id' => 'personnel-session-to-revoke']);
 
         $audit = AuditLog::where('event', 'staff_profile.updated')->firstOrFail();
         $this->assertSame('L', $audit->old_values['gender']);
         $this->assertSame('P', $audit->new_values['gender']);
         $this->assertSame('leave', $audit->new_values['employment_status']);
+        $this->assertSame('approved', $audit->old_values['account_status']);
+        $this->assertSame('inactive', $audit->new_values['account_status']);
+        $this->assertTrue($audit->new_values['sessions_revoked']);
     }
 
     public function test_staff_profile_cannot_be_deactivated_while_counselor_has_open_case_work(): void
