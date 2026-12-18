@@ -209,7 +209,7 @@ class ReportsAndNotificationsTest extends TestCase
 
         $this->get($url)
             ->assertOk()
-            ->assertSee('TAUTAN VERIFIKASI SAH')
+            ->assertSee('LAPORAN BELUM DISETUJUI LENGKAP')
             ->assertSee('NWR-' . strtoupper(substr($hash, 0, 12)))
             ->assertSee($hash)
             ->assertDontSee('Identitas murid');
