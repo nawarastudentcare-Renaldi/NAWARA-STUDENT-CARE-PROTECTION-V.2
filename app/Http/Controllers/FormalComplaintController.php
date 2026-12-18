@@ -404,33 +404,34 @@ class FormalComplaintController extends Controller
             $locked->save();
             $this->audit($request, $locked, 'complaint.updated', $old,
                 $locked->only(['status', 'public_summary', 'internal_notes', 'resolved_at', 'retention_expires_at', 'retention_reminder_sent_at']));
+
+            $notification = match ($data['status']) {
+                'waiting_student' => [
+                    'title' => 'Tanggapan Anda diperlukan',
+                    'message' => 'Petugas membutuhkan informasi tambahan untuk melanjutkan pengaduan Anda. Silakan buka Riwayat Pengaduan Saya dan periksa perkembangan pengaduan ' . $locked->reference_number . '.',
+                    'type' => 'complaint.waiting_student',
+                ],
+                'resolved' => [
+                    'title' => 'Pengaduan telah diselesaikan',
+                    'message' => 'Petugas sekolah telah menyelesaikan penanganan pengaduan ' . $locked->reference_number . '. Silakan buka Riwayat Pengaduan Saya untuk membaca ringkasan hasil tindak lanjut.',
+                    'type' => 'complaint.resolved',
+                ],
+                default => [
+                    'title' => 'Pembaruan pengaduan',
+                    'message' => 'Perkembangan pengaduan ' . $locked->reference_number . ' telah diperbarui. Silakan buka Riwayat Pengaduan Saya untuk melihat informasi terbaru.',
+                    'type' => 'complaint.updated',
+                ],
+            };
+
+            $locked->loadMissing('student.user');
+            InAppNotification::send(
+                $locked->student?->user,
+                $notification['title'],
+                $notification['message'],
+                route('student.complaints.index'),
+                $notification['type']
+            );
         });
-
-        $notification = match ($data['status']) {
-            'waiting_student' => [
-                'title' => 'Tanggapan Anda diperlukan',
-                'message' => 'Petugas membutuhkan informasi tambahan untuk melanjutkan pengaduan Anda. Silakan buka Riwayat Pengaduan Saya dan periksa perkembangan pengaduan ' . $complaint->reference_number . '.',
-                'type' => 'complaint.waiting_student',
-            ],
-            'resolved' => [
-                'title' => 'Pengaduan telah diselesaikan',
-                'message' => 'Petugas sekolah telah menyelesaikan penanganan pengaduan ' . $complaint->reference_number . '. Silakan buka Riwayat Pengaduan Saya untuk membaca ringkasan hasil tindak lanjut.',
-                'type' => 'complaint.resolved',
-            ],
-            default => [
-                'title' => 'Pembaruan pengaduan',
-                'message' => 'Perkembangan pengaduan ' . $complaint->reference_number . ' telah diperbarui. Silakan buka Riwayat Pengaduan Saya untuk melihat informasi terbaru.',
-                'type' => 'complaint.updated',
-            ],
-        };
-
-        InAppNotification::send(
-            $complaint->student?->user,
-            $notification['title'],
-            $notification['message'],
-            route('student.complaints.index'),
-            $notification['type']
-        );
 
         return back()->with('success', 'Perkembangan pengaduan berhasil disimpan.');
     }
