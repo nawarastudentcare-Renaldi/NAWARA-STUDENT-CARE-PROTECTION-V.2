@@ -100,25 +100,6 @@ class ReportController extends Controller
         $summary = $this->summary($filters);
         $issuedAt = now();
 
-        AuditLog::create([
-            'actor_user_id' => $request->user()->id,
-            'event' => 'report.aggregate_pdf_downloaded',
-            'subject_type' => FormalComplaint::class,
-            'subject_id' => null,
-            'old_values' => [],
-            'new_values' => [
-                'format' => 'pdf',
-                'report_type' => 'aggregate_school_summary',
-                'date_from' => $filters['date_from'] ?? null,
-                'date_to' => $filters['date_to'] ?? null,
-                'complaint_total' => $summary['complaint_total'],
-                'actor_role' => $request->user()->role,
-                'contains_student_identity' => false,
-            ],
-            'ip_address' => $request->ip(),
-            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
-            'created_at' => $issuedAt,
-        ]);
         $reportHash = hash('sha256', json_encode(['filters' => $filters, 'summary' => $summary, 'issued_at' => $issuedAt->toIso8601String()], JSON_THROW_ON_ERROR));
         $verificationUrl = URL::signedRoute('reports.verify', ['hash' => $reportHash, 'date_from' => $filters['date_from'] ?? null, 'date_to' => $filters['date_to'] ?? null, 'issued_at' => $issuedAt->timestamp]);
         $reportNumber = 'NWR-' . strtoupper(substr($reportHash, 0, 12));
@@ -148,7 +129,28 @@ class ReportController extends Controller
         $lines[] = $verificationUrl;
         $lines[] = 'Hash SHA-256 dokumen: ' . strtoupper(substr($reportHash, 0, 16)) . '...';
         $lines[] = 'Hash lengkap 64 karakter tersedia pada halaman verifikasi resmi.';
-        return response(\App\Support\NawaraPdfReport::render($lines, false, 'LAPORAN & REKAPITULASI', 'DOKUMEN INTERNAL - REKAPITULASI AGREGAT'), 200, [
+        $pdf = \App\Support\NawaraPdfReport::render($lines, false, 'LAPORAN & REKAPITULASI', 'DOKUMEN INTERNAL - REKAPITULASI AGREGAT');
+
+        AuditLog::create([
+            'actor_user_id' => $request->user()->id,
+            'event' => 'report.aggregate_pdf_downloaded',
+            'subject_type' => FormalComplaint::class,
+            'subject_id' => null,
+            'old_values' => [],
+            'new_values' => [
+                'format' => 'pdf',
+                'report_type' => 'aggregate_school_summary',
+                'date_from' => $filters['date_from'] ?? null,
+                'date_to' => $filters['date_to'] ?? null,
+                'complaint_total' => $summary['complaint_total'],
+                'actor_role' => $request->user()->role,
+                'contains_student_identity' => false,
+            ],
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            'created_at' => $issuedAt,
+        ]);
+        return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="nawara-laporan-rekapitulasi-' . $issuedAt->format('Ymd-His') . '.pdf"',
             'Cache-Control' => 'private, no-store, no-cache, must-revalidate', 'Pragma' => 'no-cache', 'Expires' => '0',
