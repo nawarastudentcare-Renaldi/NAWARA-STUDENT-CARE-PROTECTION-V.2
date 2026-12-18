@@ -459,6 +459,7 @@ class StudentController extends Controller
     public function previewImport(Request $request): View|RedirectResponse
     {
         $this->authorizeAccess($request);
+        $request->session()->forget(['student_import_preview', 'student_import_credentials']);
         $request->validate([
             'file' => ['required', 'file', 'mimes:xlsx,csv,txt', 'max:5120'],
         ]);
@@ -739,6 +740,16 @@ class StudentController extends Controller
     public function credentials(Request $request): View
     {
         $this->authorizeAccess($request);
+        $actor = User::query()->findOrFail($request->user()->id);
+        abort_unless(
+            $actor->status === 'approved'
+            && in_array($actor->role, [UserRole::Admin->value, UserRole::GuruBK->value], true),
+            403
+        );
+        if ($actor->role === UserRole::GuruBK->value) {
+            abort_unless($actor->staffProfile?->employment_status === 'active', 403);
+        }
+
         $storedCredentials = $request->session()->get('student_import_credentials');
         if (!is_array($storedCredentials)
             || (int) ($storedCredentials['user_id'] ?? 0) !== (int) $request->user()->id
@@ -753,6 +764,7 @@ class StudentController extends Controller
         // Pull before rendering so credentials can only be viewed once.
         $credentials = $request->session()->pull('student_import_credentials')['items'];
         $credentials = array_map(function (array $item): array {
+            abort_unless(isset($item['name'], $item['nis'], $item['username'], $item['password']), 404);
             $item['password'] = Crypt::decryptString($item['password']);
             return $item;
         }, $credentials);
