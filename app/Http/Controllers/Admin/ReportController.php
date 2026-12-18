@@ -7,6 +7,7 @@ use App\Models\ConsultationRequest;
 use App\Models\AntiBullyingDeclarationVersion;
 use App\Models\AuditLog;
 use App\Models\FormalComplaint;
+use App\Models\OfficialReport;
 use App\Models\StoryConversation;
 use App\Models\StudentSuspension;
 use App\Models\StudentViolation;
@@ -119,7 +120,8 @@ class ReportController extends Controller
         $lines = [
             'Nomor dokumen: ' . $reportNumber,
             'Periode laporan: ' . ($filters['date_from'] ?? 'Semua tanggal') . ' s.d. ' . ($filters['date_to'] ?? 'Semua tanggal'),
-            'Tanggal diterbitkan: ' . $issuedAt->format('d-m-Y H:i:s'),\n            'Status pengesahan: Menunggu persetujuan Guru BK dan Kepala Sekolah',
+            'Tanggal diterbitkan: ' . $issuedAt->format('d-m-Y H:i:s'),
+            'Status pengesahan: Menunggu persetujuan Guru BK dan Kepala Sekolah',
             '', 'RINGKASAN UTAMA',
             'Pengaduan formal: ' . $summary['complaint_total'],
             'Konsultasi BK: ' . $summary['consultation_total'],
@@ -147,8 +149,8 @@ class ReportController extends Controller
         AuditLog::create([
             'actor_user_id' => $request->user()->id,
             'event' => 'report.aggregate_pdf_downloaded',
-            'subject_type' => FormalComplaint::class,
-            'subject_id' => null,
+            'subject_type' => OfficialReport::class,
+            'subject_id' => $officialReport->id,
             'old_values' => [],
             'new_values' => [
                 'format' => 'pdf',
