@@ -20,7 +20,13 @@ class StudentDisciplineController extends Controller
         abort_unless($user && $user->status === 'approved' && in_array($user->role, ['admin', 'guru_bk'], true), 403);
 
         if ($user->role === 'guru_bk') {
-            abort_unless($user->staffProfile && $user->staffProfile->employment_status === 'active', 403);
+            // Read the persisted employment status directly; do not trust a possibly
+            // stale StaffProfile relation that may already be loaded on the session user.
+            abort_unless(
+                $user->staffProfile()->value('employment_status') === 'active',
+                403,
+                'Akses hanya tersedia bagi Guru BK dengan profil kepegawaian aktif.'
+            );
         }
     }
 
