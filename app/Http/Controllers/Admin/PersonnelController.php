@@ -50,6 +50,7 @@ class PersonnelController extends Controller
             // Serialize profile changes for the same staff account and lock the
             // profile row before reading old values for the audit trail.
             $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
+            abort_unless(in_array($lockedUser->role, self::STAFF_ROLES, true), 404);
             $profile = $lockedUser->staffProfile()->firstOrCreate(
                 ['user_id' => $lockedUser->id],
                 ['employment_status' => 'active'],
@@ -97,12 +98,23 @@ class PersonnelController extends Controller
                 'gender' => $profile->gender,
                 'join_date' => $profile->join_date?->toDateString(),
                 'employment_status' => $profile->employment_status,
+                'account_status' => $lockedUser->status,
             ];
             $profile->update($data);
+
+            // A non-active employment status must also disable the login account.
+            // Reactivation remains a separate, deliberate action in StaffAccountController.
+            if ($data['employment_status'] !== 'active' && $lockedUser->status === 'approved') {
+                $lockedUser->forceFill(['status' => 'inactive'])->save();
+                DB::table('sessions')->where('user_id', $lockedUser->id)->delete();
+            }
+
             $this->audit($request, 'staff_profile.updated', $profile, $old, [
                 'gender' => $profile->gender,
                 'join_date' => $profile->join_date?->toDateString(),
                 'employment_status' => $profile->employment_status,
+                'account_status' => $lockedUser->fresh()->status,
+                'sessions_revoked' => $data['employment_status'] !== 'active',
             ]);
         });
 
