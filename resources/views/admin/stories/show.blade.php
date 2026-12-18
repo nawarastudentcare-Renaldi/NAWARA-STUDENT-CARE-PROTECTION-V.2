@@ -44,7 +44,7 @@ small,.muted{color:#697386}a{color:#102855}
 @endif
 @endif
 <section class="notice"><strong>Pemantauan Admin</strong><p>Admin dapat membaca isi percakapan untuk pemantauan dan memastikan tindak lanjut. Identitas murid anonim tetap tersembunyi pada halaman ini dan hanya dapat dibuka melalui prosedur khusus dengan alasan serta pencatatan audit.</p></section>
-@if($conversation->counselor && ($conversation->counselor->employment_status !== 'active' || $conversation->counselor->user?->role !== 'guru_bk' || $conversation->counselor->user?->status !== 'approved') && ! $conversation->closed_at)
+@if(! $isDesignatedAdmin && $conversation->counselor && ($conversation->counselor->employment_status !== 'active' || $conversation->counselor->user?->role !== 'guru_bk' || $conversation->counselor->user?->status !== 'approved') && ! $conversation->closed_at)
 <section class="notice">
     <h2>Penanganan oleh Admin Pengganti</h2>
     <p>Guru BK yang ditugaskan sedang tidak aktif. Admin dapat membantu menangani percakapan ini. Tindakan akan dicatat sebagai tindakan Admin pengganti.</p>
