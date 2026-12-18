@@ -63,23 +63,34 @@ class PersonnelController extends Controller
                     ->whereNull('end_date')
                     ->exists();
 
+                // Lock active counseling work before allowing employment deactivation.
+                // This serializes the checks with concurrent complaint/consultation/story updates.
                 $hasOpenComplaints = $lockedUser->role === 'guru_bk'
                     && FormalComplaint::query()
                         ->where('assigned_to_user_id', $lockedUser->id)
                         ->whereIn('status', ['submitted', 'in_review', 'waiting_student'])
-                        ->exists();
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get()
+                        ->isNotEmpty();
 
                 $hasPendingConsultations = $lockedUser->role === 'guru_bk'
                     && ConsultationRequest::query()
                         ->where('counselor_staff_profile_id', $profile->id)
                         ->where('status', 'pending')
-                        ->exists();
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get()
+                        ->isNotEmpty();
 
                 $hasOpenStories = $lockedUser->role === 'guru_bk'
                     && StoryConversation::query()
                         ->where('counselor_staff_profile_id', $profile->id)
                         ->whereNull('closed_at')
-                        ->exists();
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get()
+                        ->isNotEmpty();
 
                 $activeTeamAssignments = $lockedUser->role === 'anti_bullying'
                     ? FormalComplaintTeamAssignment::query()
