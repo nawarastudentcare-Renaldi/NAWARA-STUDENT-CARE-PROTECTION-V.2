@@ -107,10 +107,12 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             ->whereNumber('officialReport')->middleware('throttle:10,1')->name('reports.approvals.store');
     });
 
-    Route::middleware('role:admin,guru_bk')->group(function () {
+    Route::middleware('role:admin,guru_bk,principal')->group(function () {
         Route::get('/admin/laporan', [ReportController::class, 'index'])->name('admin.reports.index');
         Route::get('/admin/laporan/cetak', [ReportController::class, 'print'])->name('admin.reports.print');
         Route::get('/admin/laporan/ekspor', [ReportController::class, 'export'])->name('admin.reports.export');
+        Route::get('/admin/laporan/{officialReport}/pdf', [ReportController::class, 'downloadOfficial'])
+            ->whereNumber('officialReport')->name('admin.reports.download');
     });
 
     Route::middleware('role:admin')->group(function () {
