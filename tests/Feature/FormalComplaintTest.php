@@ -563,6 +563,21 @@ class FormalComplaintTest extends TestCase
             'event' => 'complaint.evidence_download_requested',
             'subject_id' => $escalated->id,
         ]);
+        $this->assertDatabaseMissing('audit_logs', [
+            'actor_user_id' => $inactiveMember->id,
+            'event' => 'complaint.evidence_download_requested',
+            'subject_id' => $escalated->id,
+        ]);
+        $this->assertDatabaseMissing('audit_logs', [
+            'actor_user_id' => $activeMember->id,
+            'event' => 'complaint.evidence_download_requested',
+            'subject_id' => $notEscalated->id,
+        ]);
+        $this->assertDatabaseMissing('audit_logs', [
+            'actor_user_id' => $principal->id,
+            'event' => 'complaint.evidence_download_requested',
+            'subject_id' => $notEscalated->id,
+        ]);
     }
 
     public function test_admin_is_assigned_as_substitute_only_when_no_active_counselor_exists(): void
