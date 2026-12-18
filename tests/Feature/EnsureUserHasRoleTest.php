@@ -74,6 +74,46 @@ class EnsureUserHasRoleTest extends TestCase
         }
     }
 
+    public function test_pending_admin_cannot_access_admin_dashboard(): void
+    {
+        $user = User::forceCreate([
+            'name' => 'Admin Pending',
+            'username' => 'admin-pending',
+            'email' => 'admin-pending@example.test',
+            'role' => 'admin',
+            'status' => 'pending',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+
+        $this->actingAs($user)
+            ->get('/admin/dashboard')
+            ->assertUnauthorized();
+    }
+
+    public function test_inactive_guru_bk_cannot_access_role_protected_pages(): void
+    {
+        $user = User::forceCreate([
+            'name' => 'Guru BK Nonaktif',
+            'username' => 'bk-inactive-role',
+            'email' => 'bk-inactive-role@example.test',
+            'role' => 'guru_bk',
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+
+        $user->staffProfile()->create([
+            'employment_status' => 'inactive',
+        ]);
+
+        $this->actingAs($user)
+            ->get('/guru-bk/dashboard')
+            ->assertForbidden();
+
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_admin_only_audit_log_endpoint_rejects_every_other_role(): void
     {
         foreach (['guru_bk', 'student', 'principal', 'anti_bullying'] as $role) {
