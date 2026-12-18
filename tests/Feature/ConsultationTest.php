@@ -213,7 +213,7 @@ class ConsultationTest extends TestCase
         $this->actingAs($counselor)->post(route('guru-bk.consultations.respond', $consultation), [
             'decision' => 'accepted',
             'response_note' => 'Permohonan diterima dan akan dijadwalkan.',
-        ])->assertNotFound();
+        ])->assertForbidden();
         $this->assertSame('pending', $consultation->fresh()->status);
     }
 
