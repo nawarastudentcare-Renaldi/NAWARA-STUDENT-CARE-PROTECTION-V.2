@@ -13,7 +13,7 @@ return new class extends Migration
             $table->id();
             $table->string('category', 120)->unique();
             $table->text('description');
-            $table->unsignedTinyInteger('points');
+            $table->unsignedSmallInteger('points');
             $table->boolean('is_active')->default(true);
             $table->foreignId('created_by_user_id')->constrained('users')->restrictOnDelete();
             $table->timestamps();
