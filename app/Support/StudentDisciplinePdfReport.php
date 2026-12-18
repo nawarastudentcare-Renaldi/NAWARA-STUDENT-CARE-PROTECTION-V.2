@@ -67,6 +67,8 @@ class StudentDisciplinePdfReport
         $lines[] = 'VERIFIKASI DOKUMEN';
         $lines[] = 'Pindai QR Code untuk memeriksa catatan penerbitan dokumen.';
         $lines[] = $verificationUrl;
+        $lines[] = 'Hash SHA-256 data laporan: ' . $report->report_hash;
+        $lines[] = 'Hash ini memverifikasi snapshot data laporan, bukan byte PDF setelah diunduh.';
 
         return NawaraPdfReport::render(
             $lines,
