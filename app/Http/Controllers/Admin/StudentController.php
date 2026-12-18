@@ -274,6 +274,11 @@ class StudentController extends Controller
             }
 
             $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
+            abort_unless(
+                $lockedStudent->enrollment_status !== 'archived',
+                422,
+                'Data alumni yang telah diarsipkan bersifat read-only dan tidak dapat diubah melalui pengelolaan murid aktif.'
+            );
             $lockedUser = User::query()->lockForUpdate()->findOrFail($lockedStudent->user_id);
 
             $before = [
