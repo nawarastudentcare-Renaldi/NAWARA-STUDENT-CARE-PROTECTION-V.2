@@ -355,6 +355,13 @@ class ReportsAndNotificationsTest extends TestCase
             $this->assertStringContainsString($expected, $pdf->getContent());
         }
 
+        $officialReport = OfficialReport::query()->latest('id')->firstOrFail();
+        $this->assertStringContainsString('SCAN UNTUK VERIFIKASI', $pdf->getContent());
+        $this->assertStringContainsString('/v/' . $officialReport->report_hash, $pdf->getContent());
+        $this->get(route('reports.verify.public', $officialReport->report_hash))
+            ->assertOk()
+            ->assertSee($officialReport->report_number);
+
         $bk = $this->account('guru_bk', 'bk-print-report');
         $bk->staffProfile()->create(['employment_status' => 'active']);
 
