@@ -354,15 +354,17 @@ class FormalComplaintController extends Controller
             $this->audit($request, $locked, 'complaint.handler_replied',
                 ['status' => $oldStatus],
                 ['status' => $locked->status, 'message_id' => $created->id, 'message_length' => mb_strlen($created->message)]);
-        });
 
-        InAppNotification::send(
-            $complaint->student?->user,
-            'Pesan baru dari petugas',
-            'Petugas penanganan mengirim pesan pada pengaduan ' . $complaint->reference_number . '. Silakan buka Riwayat Pengaduan Saya untuk membaca tanggapan.',
-            route('student.complaints.index'),
-            'complaint.handler_replied'
-        );
+            // Persist the student notification atomically with the reply and audit.
+            $locked->loadMissing('student.user');
+            InAppNotification::send(
+                $locked->student?->user,
+                'Pesan baru dari petugas',
+                'Petugas penanganan mengirim pesan pada pengaduan ' . $locked->reference_number . '. Silakan buka Riwayat Pengaduan Saya untuk membaca tanggapan.',
+                route('student.complaints.index'),
+                'complaint.handler_replied'
+            );
+        });
 
         return back()->with('success', 'Pesan berhasil dikirim kepada murid.');
     }
