@@ -71,7 +71,26 @@ class ConsultationController extends Controller
             ->firstOrFail();
 
         $consultation = DB::transaction(function () use ($request, $student, $counselor, $data) {
-            // Lock the account first, matching account deactivation and assignment flows.
+            // Match the alumni transition lock order (Student -> student User)
+            // and recheck enrollment inside the transaction before accepting a request.
+            $lockedStudent = \App\Models\Student::query()
+                ->whereKey($student->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $studentActor = User::query()
+                ->whereKey($request->user()->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            abort_unless(
+                $lockedStudent->user_id === $studentActor->id
+                    && $studentActor->role === 'student'
+                    && $studentActor->status === 'approved'
+                    && $lockedStudent->enrollment_status === 'active',
+                403,
+                'Permohonan konsultasi hanya dapat dikirim oleh murid dengan akun dan status pendaftaran aktif.'
+            );
+
+            // Serialize with counselor account deactivation and employment changes.
             $lockedUser = User::query()
                 ->whereKey($counselor->user_id)
                 ->where('role', 'guru_bk')
