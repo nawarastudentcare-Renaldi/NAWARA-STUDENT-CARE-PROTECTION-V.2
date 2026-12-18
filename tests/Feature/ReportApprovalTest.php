@@ -212,6 +212,40 @@ class ReportApprovalTest extends TestCase
         ]);
     }
 
+    public function test_principal_has_separate_approval_inbox_and_can_download_final_pdf(): void
+    {
+        $issuer = $this->account('admin', 'issuer-principal-inbox');
+        $counselor = $this->account('guru_bk', 'bk-principal-inbox');
+        $counselor->staffProfile()->create(['employment_status' => 'active']);
+        $principal = $this->account('principal', 'principal-inbox');
+        $report = $this->report($issuer);
+
+        $this->actingAs($counselor)
+            ->post(route('reports.approvals.store', $report))
+            ->assertRedirect();
+
+        $this->actingAs($principal)
+            ->get(route('reports.approvals.index'))
+            ->assertOk()
+            ->assertSee($report->report_number);
+
+        $this->actingAs($principal)
+            ->get(route('admin.reports.index'))
+            ->assertForbidden();
+
+        $this->actingAs($principal)
+            ->post(route('reports.approvals.store', $report))
+            ->assertRedirect();
+
+        $pdf = $this->actingAs($principal)
+            ->get(route('admin.reports.download', $report->fresh()));
+
+        $pdf->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('Guru BK', $pdf->getContent());
+        $this->assertStringContainsString('Kepala Sekolah', $pdf->getContent());
+        $this->assertStringContainsString('/v/' . $report->report_hash, $pdf->getContent());
+    }
+
     public function test_public_qr_verification_route_uses_persisted_report_record(): void
     {
         $issuer = $this->account('admin', 'issuer-public-verify');
