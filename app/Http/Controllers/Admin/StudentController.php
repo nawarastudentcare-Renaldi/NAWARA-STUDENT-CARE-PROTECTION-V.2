@@ -21,6 +21,20 @@ class StudentController extends Controller
     {
         $this->authorizeAccess($request);
         $status = $request->validate(['status' => ['nullable', 'in:all,active,alumni,archived']])['status'] ?? 'active';
+        $retentionExpiredCount = Student::query()
+            ->where('enrollment_status', 'alumni')
+            ->whereNotNull('alumni_retention_expires_at')
+            ->where('alumni_retention_expires_at', '<=', now())
+            ->whereNull('alumni_archived_at')
+            ->count();
+        $retentionExpiringCount = Student::query()
+            ->where('enrollment_status', 'alumni')
+            ->whereNotNull('alumni_retention_expires_at')
+            ->where('alumni_retention_expires_at', '>', now())
+            ->where('alumni_retention_expires_at', '<=', now()->addDays(30))
+            ->whereNull('alumni_archived_at')
+            ->count();
+
         $students = Student::query()
             ->when($status !== 'all', fn ($query) => $query->where('enrollment_status', $status))
             ->with(['user', 'classHistories' => fn ($query) => $query->where('status', 'active')->with('schoolClass.academicYear')])
@@ -28,7 +42,7 @@ class StudentController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        return view('admin.students.index', compact('students', 'status'));
+        return view('admin.students.index', compact('students', 'status', 'retentionExpiredCount', 'retentionExpiringCount'));
     }
 
 
