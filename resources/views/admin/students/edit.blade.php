@@ -11,6 +11,18 @@
 <main><a class="back" href="{{ route('admin.students.index') }}">← Kembali ke Data Murid</a>
 <h1>Edit Data Pribadi Murid</h1>
 <div class="panel">
+@if($isArchived)
+<div class="notice" role="status"><strong>Arsip alumni — hanya baca.</strong> Data ini telah melewati masa retensi dan diarsipkan. Identitas serta riwayat sekolah tetap tersedia untuk keperluan administrasi, tetapi tidak dapat diubah.</div>
+<div class="grid">
+<div class="field"><label>Nama lengkap</label><input value="{{ $student->user?->name ?? '—' }}" disabled></div>
+<div class="field"><label>NIS</label><input value="{{ $student->nis }}" disabled></div>
+<div class="field"><label>Jenis kelamin</label><input value="{{ $student->gender === 'L' ? 'Laki-laki' : 'Perempuan' }}" disabled></div>
+<div class="field"><label>Tanggal lahir</label><input value="{{ $student->date_of_birth?->format('d-m-Y') ?? '—' }}" disabled></div>
+<div class="field"><label>Status</label><input value="Diarsipkan" disabled></div>
+<div class="field"><label>Tanggal pengarsipan</label><input value="{{ $student->alumni_archived_at?->format('d-m-Y H:i') ?? '—' }}" disabled></div>
+</div>
+<div class="actions"><a class="button secondary" href="{{ route('admin.students.index', ['status' => 'archived']) }}">Kembali ke Arsip Alumni</a></div>
+@else
 <div class="notice"><strong>Batas perubahan:</strong> halaman ini hanya untuk memperbarui nama, NIS, jenis kelamin, dan tanggal lahir. Username, jalur program, penempatan kelas, serta status akun tidak dapat diubah dari sini. Setiap perubahan dicatat dalam audit.</div>
 @if($errors->any())<div class="error" style="margin-bottom:15px">Periksa kembali data yang dimasukkan.</div>@endif
 <form method="POST" action="{{ route('admin.students.update', $student) }}">@csrf @method('PUT')
@@ -21,4 +33,6 @@
 <div class="field"><label for="date_of_birth">Tanggal lahir (opsional)</label><input type="date" id="date_of_birth" name="date_of_birth" value="{{ old('date_of_birth', $student->date_of_birth?->format('Y-m-d')) }}" max="{{ now()->subDay()->toDateString() }}">@error('date_of_birth')<div class="error">{{ $message }}</div>@enderror</div>
 </div>
 <div class="actions"><button class="button" type="submit">Simpan Perubahan</button><a class="button secondary" href="{{ route('admin.students.index') }}">Batal</a></div>
-</form></div></main></body></html>
+</form>
+@endif
+</div></main></body></html>
