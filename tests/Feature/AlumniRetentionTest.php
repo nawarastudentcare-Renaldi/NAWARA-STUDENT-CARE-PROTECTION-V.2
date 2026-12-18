@@ -267,6 +267,13 @@ class AlumniRetentionTest extends TestCase
         ])->save();
 
         $this->actingAs($admin)
+            ->get(route('admin.students.edit', $student))
+            ->assertOk()
+            ->assertSee('Arsip alumni — hanya baca.')
+            ->assertSee('Kembali ke Arsip Alumni')
+            ->assertDontSee('Simpan Perubahan');
+
+        $this->actingAs($admin)
             ->put(route('admin.students.update', $student), [
                 'name' => 'Nama Arsip Diubah',
                 'nis' => $student->nis,
