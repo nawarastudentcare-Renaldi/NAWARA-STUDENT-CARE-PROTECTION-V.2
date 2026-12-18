@@ -14,7 +14,7 @@ class RoleDashboardAndProfileTest extends TestCase
 
     private function makeUser(string $role, string $username): User
     {
-        return User::forceCreate([
+        $user = User::forceCreate([
             'name' => 'Pengguna ' . $username,
             'username' => $username,
             'email' => $username . '@example.test',
@@ -23,6 +23,12 @@ class RoleDashboardAndProfileTest extends TestCase
             'password' => 'Password12345',
             'must_change_password' => false,
         ]);
+
+        if ($role === 'guru_bk') {
+            $user->staffProfile()->create(['employment_status' => 'active']);
+        }
+
+        return $user;
     }
 
     public function test_each_approved_role_can_open_its_own_dashboard(): void
