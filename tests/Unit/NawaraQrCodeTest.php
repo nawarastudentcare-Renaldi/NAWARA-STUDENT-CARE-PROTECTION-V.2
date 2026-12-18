@@ -32,6 +32,23 @@ class NawaraQrCodeTest extends TestCase
         }
     }
 
+    public function test_version_five_and_six_include_all_three_alignment_patterns(): void
+    {
+        foreach ([
+            [NawaraQrCode::matrix('https://nawara.example/v/' . str_repeat('a', 64)), 30],
+            [NawaraQrCode::matrix('https://nawara.example/v/' . str_repeat('b', 100)), 34],
+        ] as [$matrix, $alignment]) {
+            foreach ([[6, $alignment], [$alignment, 6], [$alignment, $alignment]] as [$centerX, $centerY]) {
+                for ($dy = -2; $dy <= 2; $dy++) {
+                    for ($dx = -2; $dx <= 2; $dx++) {
+                        $expected = max(abs($dx), abs($dy)) !== 1;
+                        $this->assertSame($expected, $matrix[$centerY + $dy][$centerX + $dx]);
+                    }
+                }
+            }
+        }
+    }
+
     public function test_verification_url_beyond_supported_capacity_is_rejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
