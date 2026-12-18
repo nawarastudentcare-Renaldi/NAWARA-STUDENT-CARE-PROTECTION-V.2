@@ -40,4 +40,13 @@ jobs:
           CACHE_STORE: array
           SESSION_DRIVER: array
           QUEUE_CONNECTION: sync
+          NAWARA_PDF_ARTIFACTS: 'true'
         run: php artisan test
+
+      - name: Upload rendered NAWARA PDF samples
+        uses: actions/upload-artifact@v4
+        with:
+          name: nawara-rendered-pdf-samples
+          path: storage/app/ci-pdf-samples/*.pdf
+          if-no-files-found: error
+          retention-days: 7
