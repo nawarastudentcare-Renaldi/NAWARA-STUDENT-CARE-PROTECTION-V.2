@@ -69,12 +69,12 @@ class StudentDisciplineController extends Controller
 
         $students = Student::query()
             ->with(['user', 'classHistories' => fn ($query) => $query->where('status', 'active')->with('schoolClass')])
-            ->withSum(['violations as active_violation_points' => fn ($query) => $query->whereIn('status', ['verified', 'active'])], 'points')
+            ->withSum(['violations as verified_violation_points' => fn ($query) => $query->whereIn('status', ['verified', 'active'])], 'points')
             ->orderBy('id')
             ->paginate(25);
 
         $students->getCollection()->transform(function (Student $student) {
-            $student->discipline_level = $this->levelFor((int) ($student->active_violation_points ?? 0));
+            $student->discipline_level = $this->levelFor((int) ($student->verified_violation_points ?? 0));
             return $student;
         });
 
