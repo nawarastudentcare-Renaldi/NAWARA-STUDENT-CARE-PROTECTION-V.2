@@ -84,7 +84,7 @@ class AcademicStructureManagementTest extends TestCase
 
         $this->assertDatabaseHas('student_class_histories', [
             'id' => $history->id, 'student_id' => $student->id, 'school_class_id' => $class->id,
-            'status' => 'completed', 'end_date' => '2027-06-30',
+            'status' => 'completed', 'end_date' => '2027-06-30 00:00:00',
         ]);
         $this->assertDatabaseCount('student_class_histories', 1);
         $this->assertSame('closed', $old->fresh()->status);
