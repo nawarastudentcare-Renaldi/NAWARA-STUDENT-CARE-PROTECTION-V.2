@@ -421,6 +421,9 @@ class StudentDisciplineTest extends TestCase
             'Orang tua hadir dan menyepakati pendampingan bersama sekolah.',
             'Guru BK melakukan pemantauan dan komunikasi lanjutan dalam dua minggu.',
             'SCAN UNTUK VERIFIKASI',
+            '/Subtype /Image',
+            '/LogoNawara',
+            '/LogoSchool',
         ] as $expected) {
             $this->assertStringContainsString($expected, $pdf->getContent());
         }
