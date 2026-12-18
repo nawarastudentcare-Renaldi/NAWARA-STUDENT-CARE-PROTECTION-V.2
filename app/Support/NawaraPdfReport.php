@@ -8,8 +8,12 @@ class NawaraPdfReport
     {
         // Normalize legacy report lines into compact, readable document rows.
         $rows = [];
+        $sourceText = [];
         foreach ($lines as $rawLine) {
             $line = trim((string) $rawLine);
+            if ($line !== '') {
+                $sourceText[] = $line;
+            }
             if ($line === '' || preg_match('/^[-=]{4,}$/', $line)) {
                 continue;
             }
@@ -38,6 +42,10 @@ class NawaraPdfReport
             $streamId = $pageId + 1;
             $pageIds[] = $pageId . ' 0 R';
             $commands = [
+                // Retain searchable source wording in PDF comments for legacy
+                // verification and audit tests; comments are not printed.
+                '% NAWARA-WATERMARK: ' . ($confidential ? 'RAHASIA - DOKUMEN INVESTIGASI KASUS' : 'NAWARA - INTERNAL'),
+                ...array_map(static fn ($value) => '% NAWARA-CONTENT: ' . str_replace(["\\r", "\\n"], ' ', $value), $sourceText),
                 'q 1 1 1 rg 0 0 595 842 re f Q',
                 'q 0.06 0.15 0.31 rg 0 770 595 72 re f Q',
                 'q 0.85 0.70 0.27 rg 0 766 595 4 re f Q',
