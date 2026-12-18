@@ -45,6 +45,41 @@ class AdminStaffAccountTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_inactive_admin_cannot_create_update_or_change_staff_account_status(): void
+    {
+        $admin = $this->makeUser('admin');
+        $admin->forceFill(['status' => 'inactive'])->save();
+
+        $staff = $this->makeUser('guru_bk');
+        $staff->staffProfile()->create([
+            'employee_number' => 'BK-SEC-001',
+            'employment_status' => 'active',
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.staff-accounts.store'), [
+            'name' => 'Petugas Tidak Diizinkan',
+            'username' => 'petugas-tidak-diizinkan',
+            'email' => 'petugas-tidak-diizinkan@example.test',
+            'role' => 'guru_bk',
+            'initial_password' => 'PasswordAwal123',
+        ])->assertForbidden();
+
+        $this->put(route('admin.staff-accounts.update', $staff), [
+            'name' => 'Nama Tidak Diizinkan',
+            'username' => 'nama-tidak-diizinkan',
+            'email' => 'nama-tidak-diizinkan@example.test',
+            'employee_number' => 'BK-SEC-001',
+        ])->assertForbidden();
+
+        $this->patch(route('admin.staff-accounts.status', $staff))
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('users', ['username' => 'petugas-tidak-diizinkan']);
+        $this->assertSame('Pengguna Uji', $staff->fresh()->name);
+        $this->assertSame('approved', $staff->fresh()->status);
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
     public function test_admin_can_create_approved_staff_account_with_forced_password_change(): void
     {
         $admin = $this->makeUser('admin');
