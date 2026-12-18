@@ -334,6 +334,7 @@ class FormalComplaintController extends Controller
     public function counselorReply(Request $request, FormalComplaint $complaint): RedirectResponse
     {
         $this->authorizeCaseHandler($request);
+        abort_unless(! $this->isDesignatedAdmin($request->user()), 403, 'Admin Utama hanya memiliki akses pemantauan baca-saja.');
         abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
 
         $data = $request->validate([
@@ -395,6 +396,7 @@ class FormalComplaintController extends Controller
     public function counselorUpdate(Request $request, FormalComplaint $complaint): RedirectResponse
     {
         $this->authorizeCaseHandler($request);
+        abort_unless(! $this->isDesignatedAdmin($request->user()), 403, 'Admin Utama hanya memiliki akses pemantauan baca-saja.');
         abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
 
         $data = $request->validate([
@@ -462,6 +464,7 @@ class FormalComplaintController extends Controller
     public function counselorEscalate(Request $request, FormalComplaint $complaint): RedirectResponse
     {
         $this->authorizeCaseHandler($request);
+        abort_unless(! $this->isDesignatedAdmin($request->user()), 403, 'Admin Utama hanya memiliki akses pemantauan baca-saja.');
         abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
 
         $data = $request->validate([
@@ -736,6 +739,17 @@ class FormalComplaintController extends Controller
         ]);
 
         return view('admin.complaints.monitoring', compact('complaints'));
+    }
+
+    private function isDesignatedAdmin(?User $user): bool
+    {
+        if (! $user || $user->role !== UserRole::Admin->value) {
+            return false;
+        }
+
+        $designatedAdminId = StoryIdentitySetting::query()->whereKey(1)->value('authorized_admin_user_id');
+
+        return $designatedAdminId !== null && (int) $designatedAdminId === (int) $user->id;
     }
 
     private function authorizeCaseHandler(Request $request): void
