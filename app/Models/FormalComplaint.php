@@ -11,6 +11,7 @@ class FormalComplaint extends Model
     protected $fillable = [
         'student_id',
         'assigned_to_user_id',
+        'assigned_by_user_id',
         'reference_number',
         'category',
         'title',
@@ -22,6 +23,7 @@ class FormalComplaint extends Model
         'public_summary',
         'internal_notes',
         'assigned_at',
+        'assignment_reason',
         'escalated_at',
         'escalation_note',
         'resolved_at',
@@ -48,6 +50,11 @@ class FormalComplaint extends Model
     public function assignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to_user_id');
+    }
+
+    public function assigner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_by_user_id');
     }
 
     public function teamAssignments(): HasMany
