@@ -170,8 +170,8 @@ class ReportController extends Controller
         $lines[] = ''; $lines[] = 'VERIFIKASI DOKUMEN';
         $lines[] = 'Periksa keaslian dokumen melalui tautan verifikasi resmi NAWARA:';
         $lines[] = $verificationUrl;
-        $lines[] = 'Hash SHA-256 dokumen: ' . strtoupper(substr($reportHash, 0, 16)) . '...';
-        $lines[] = 'Hash lengkap 64 karakter tersedia pada halaman verifikasi resmi.';
+        $lines[] = 'Hash SHA-256 data laporan: ' . $reportHash;
+        $lines[] = 'Hash ini memverifikasi snapshot data laporan, bukan byte PDF setelah diunduh.';
         $pdf = \App\Support\NawaraPdfReport::render($lines, false, 'LAPORAN & REKAPITULASI', 'DOKUMEN INTERNAL - REKAPITULASI AGREGAT', $verificationUrl);
 
         AuditLog::create([
