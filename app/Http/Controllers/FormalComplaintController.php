@@ -642,9 +642,7 @@ class FormalComplaintController extends Controller
                 'confidential' => true,
             ]);
 
-            return [
-                'reference_number' => $lockedComplaint->reference_number,
-                'lines' => [
+            $lines = [
                     'Nomor Pengaduan: ' . $lockedComplaint->reference_number,
                     'Tanggal dibuat: ' . $lockedComplaint->created_at?->format('d-m-Y H:i:s'),
                     'Status: ' . str_replace('_', ' ', ucfirst($lockedComplaint->status)),
@@ -661,16 +659,20 @@ class FormalComplaintController extends Controller
                     'Tanggal penyelesaian: ' . ($lockedComplaint->resolved_at?->format('d-m-Y H:i:s') ?? 'Belum diselesaikan'),
                     '',
                     'CATATAN PRIVASI: Dokumen ini memuat informasi penanganan pengaduan dan hanya boleh digunakan oleh petugas yang memiliki kewenangan sesuai penugasan serta kebijakan perlindungan data sekolah.',
-                ],
+                ];
+
+            return [
+                'reference_number' => $lockedComplaint->reference_number,
+                'pdf' => \\App\\Support\\NawaraPdfReport::render(
+                    $lines,
+                    true,
+                    'ARSIP PENANGANAN PENGADUAN',
+                    'RAHASIA - DOKUMEN INVESTIGASI KASUS'
+                ),
             ];
         });
 
-        $pdf = \\App\\Support\\NawaraPdfReport::render(
-            $archive['lines'],
-            true,
-            'ARSIP PENANGANAN PENGADUAN',
-            'RAHASIA - DOKUMEN INVESTIGASI KASUS'
-        );
+        $pdf = $archive['pdf'];
 
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
