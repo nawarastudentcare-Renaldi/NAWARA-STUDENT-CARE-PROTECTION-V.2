@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\OfficialReport;
 use App\Models\StudentSuspension;
 use App\Models\StudentViolation;
 use App\Models\User;
@@ -369,4 +370,99 @@ class StudentDisciplineTest extends TestCase
             'student_response' => 'Jawaban yang tidak boleh dapat dikirim oleh murid yang berbeda.',
         ])->assertNotFound();
     }
+
+    public function test_parent_summons_notes_are_audited_and_included_in_red_category_pdf(): void
+    {
+        $student = $this->student('murid-merah-pdf');
+        $counselor = $this->counselor('bk-merah-pdf');
+        $studentModel = $student->student;
+
+        StudentViolation::create([
+            'student_id' => $studentModel->id,
+            'recorded_by_user_id' => $counselor->id,
+            'incident_date' => now()->toDateString(),
+            'category' => 'Perundungan',
+            'description' => 'Catatan pelanggaran aktif untuk pengujian PDF pembinaan kategori merah.',
+            'points' => 50,
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($counselor)
+            ->post(route('staff.discipline.parent-summons.store', $studentModel), [
+                'summons_date' => now()->toDateString(),
+                'purpose' => 'Pemanggilan orang tua untuk membahas pembinaan dan perlindungan murid.',
+                'meeting_outcome' => 'Orang tua hadir dan menyepakati pendampingan bersama sekolah.',
+                'follow_up' => 'Guru BK melakukan pemantauan dan komunikasi lanjutan dalam dua minggu.',
+            ])
+            ->assertRedirect(route('staff.discipline.show', $studentModel));
+
+        $this->assertDatabaseHas('student_parent_summons', [
+            'student_id' => $studentModel->id,
+            'recorded_by_user_id' => $counselor->id,
+            'purpose' => 'Pemanggilan orang tua untuk membahas pembinaan dan perlindungan murid.',
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $counselor->id,
+            'event' => 'student.parent_summons_recorded',
+            'subject_id' => 1,
+        ]);
+
+        $pdf = $this->actingAs($counselor)
+            ->get(route('staff.discipline.red-report', $studentModel));
+
+        $pdf->assertOk()->assertHeader('content-type', 'application/pdf');
+        foreach ([
+            'LAPORAN PEMBINAAN MURID - KATEGORI MERAH',
+            'Nama murid-merah-pdf',
+            'NIS-MURIDMERAH-PDF',
+            'Total poin pelanggaran aktif: 50',
+            'Pemanggilan orang tua untuk membahas pembinaan dan perlindungan murid.',
+            'Orang tua hadir dan menyepakati pendampingan bersama sekolah.',
+            'Guru BK melakukan pemantauan dan komunikasi lanjutan dalam dua minggu.',
+            'SCAN UNTUK VERIFIKASI',
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $pdf->getContent());
+        }
+
+        $report = OfficialReport::query()
+            ->where('status', 'issued')
+            ->where('summary->report_type', 'student_discipline')
+            ->firstOrFail();
+
+        $this->get(route('reports.verify.public', $report->report_hash))
+            ->assertOk()
+            ->assertSee($report->report_number)
+            ->assertDontSee('murid-merah-pdf');
+    }
+
+    public function test_red_category_pdf_is_only_available_at_fifty_active_points_and_shows_empty_parent_summons_section(): void
+    {
+        $student = $this->student('murid-belum-merah-pdf');
+        $counselor = $this->counselor('bk-belum-merah-pdf');
+        $studentModel = $student->student;
+
+        StudentViolation::create([
+            'student_id' => $studentModel->id,
+            'recorded_by_user_id' => $counselor->id,
+            'incident_date' => now()->toDateString(),
+            'category' => 'Kedisiplinan',
+            'description' => 'Catatan pelanggaran aktif dengan poin di bawah kategori merah.',
+            'points' => 49,
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($counselor)
+            ->get(route('staff.discipline.red-report', $studentModel))
+            ->assertNotFound();
+
+        $violation = StudentViolation::query()->where('student_id', $studentModel->id)->firstOrFail();
+        $violation->update(['points' => 50]);
+
+        $pdf = $this->actingAs($counselor)
+            ->get(route('staff.discipline.red-report', $studentModel));
+
+        $pdf->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('Belum ada catatan pemanggilan orang tua/wali.', $pdf->getContent());
+    }
+
 }
