@@ -91,6 +91,7 @@ class ReportController extends Controller
         $summary = $this->summary($filters);
 
         $officialReports = OfficialReport::query()
+            ->where('status', '!=', 'issued')
             ->with(['issuer', 'approvals.signer'])
             ->latest('issued_at')
             ->paginate(15);
@@ -201,6 +202,41 @@ class ReportController extends Controller
             ->findOrFail($officialReport->getKey());
 
         $verificationUrl = URL::to('/v/' . $report->report_hash);
+
+        if (($report->summary['report_type'] ?? null) === 'student_discipline') {
+            abort_unless(in_array($user->role, ['admin', 'guru_bk'], true), 403);
+
+            $pdf = \App\Support\StudentDisciplinePdfReport::render($report, $verificationUrl);
+            AuditLog::create([
+                'actor_user_id' => $user->id,
+                'event' => 'student.red_category_pdf_downloaded',
+                'subject_type' => OfficialReport::class,
+                'subject_id' => $report->id,
+                'old_values' => [],
+                'new_values' => [
+                    'report_number' => $report->report_number,
+                    'student_id' => $report->filters['student_id'] ?? null,
+                    'total_points' => $report->summary['total_points'] ?? 0,
+                    'format' => 'pdf',
+                    'redownload' => true,
+                ],
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+                'created_at' => now(),
+            ]);
+
+            $safeNis = preg_replace('/[^A-Za-z0-9_-]/', '-', (string) ($report->summary['student']['nis'] ?? 'murid')) ?: 'murid';
+
+            return response($pdf, 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'attachment; filename="NAWARA-pembinaan-merah-' . $safeNis . '.pdf"',
+                'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
+                'Pragma' => 'no-cache',
+                'Expires' => '0',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
+
         $approvalByRole = $report->approvals->keyBy('signer_role');
         $lines = [
             'Nomor dokumen: ' . $report->report_number,
