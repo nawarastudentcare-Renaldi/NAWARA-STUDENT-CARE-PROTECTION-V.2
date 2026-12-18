@@ -4,7 +4,7 @@ namespace App\Support;
 
 class NawaraPdfReport
 {
-    public static function render(array $lines, bool $confidential = false, string $documentTitle = 'LAPORAN RUANG CERITA', string $documentSubtitle = 'IDENTITAS MURID TIDAK DICANTUMKAN'): string
+    public static function render(array $lines, bool $confidential = false, string $documentTitle = 'LAPORAN RUANG CERITA', string $documentSubtitle = 'IDENTITAS MURID TIDAK DICANTUMKAN', ?string $verificationUrl = null): string
     {
         $wrapped = [];
         foreach ($lines as $line) {
@@ -45,7 +45,9 @@ class NawaraPdfReport
             }
         }
 
-        $chunks = array_chunk($wrapped ?: ['Tidak ada data untuk ditampilkan.'], 42);
+        $maxLines = $verificationUrl !== null ? 36 : 42;
+        $chunks = array_chunk($wrapped ?: ['Tidak ada data untuk ditampilkan.'], $maxLines);
+        $qrMatrix = $verificationUrl !== null ? NawaraQrCode::matrix($verificationUrl) : null;
         $objects = [];
         $pageIds = [];
         $fontId = 3 + (count($chunks) * 2);
@@ -85,11 +87,38 @@ class NawaraPdfReport
                 }
                 $y -= 15;
             }
+            if ($qrMatrix !== null) {
+                $qrSize = count($qrMatrix);
+                $module = 1.6;
+                $qrX = 475;
+                $qrY = 35;
+                $qrExtent = ($qrSize + 8) * $module;
+
+                // A four-module quiet zone keeps the code readable by scanners.
+                $commands[] = "q 1 1 1 rg {$qrX} {$qrY} {$qrExtent} {$qrExtent} re f Q";
+                $commands[] = 'q 0 0 0 rg';
+
+                foreach ($qrMatrix as $rowIndex => $row) {
+                    foreach ($row as $columnIndex => $dark) {
+                        if (! $dark) {
+                            continue;
+                        }
+
+                        $x = $qrX + (($columnIndex + 4) * $module);
+                        $y = $qrY + (($qrSize - 1 - $rowIndex + 4) * $module);
+                        $commands[] = "{$x} {$y} {$module} {$module} re";
+                    }
+                }
+
+                $commands[] = 'f Q';
+                $commands[] = self::text('SCAN UNTUK VERIFIKASI', 466, 119, 6, '0.06 0.15 0.31');
+            }
+
             $commands[] = 'q 0.85 0.70 0.27 rg 38 57 519 1.5 re f Q';
             $commands[] = self::text('NAWARA - Dokumen ' . ($confidential ? 'rahasia' : 'internal') . ' sekolah', 38, 43, 7, '0.35 0.39 0.45');
             $commands[] = self::text('© ' . date('Y') . ' NAWARA. All Rights Reserved.', 38, 31, 7, '0.35 0.39 0.45');
             $commands[] = self::text('Developed by M. Renaldi A.S.', 38, 19, 7, '0.35 0.39 0.45');
-            $commands[] = self::text('Halaman ' . ($index + 1) . ' dari ' . count($chunks), 480, 19, 7, '0.35 0.39 0.45');
+            $commands[] = self::text('Halaman ' . ($index + 1) . ' dari ' . count($chunks), 420, 19, 7, '0.35 0.39 0.45');
             $stream = implode("\n", $commands) . "\n";
             $objects[$pageId] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ' . $fontId . ' 0 R >> >> /Contents ' . $streamId . ' 0 R >>';
             $objects[$streamId] = '<< /Length ' . strlen($stream) . " >>\nstream\n" . $stream . "endstream";
