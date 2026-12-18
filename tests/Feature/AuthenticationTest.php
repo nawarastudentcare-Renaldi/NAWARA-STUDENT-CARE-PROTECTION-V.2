@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -61,6 +62,14 @@ class AuthenticationTest extends TestCase
           ->assertSessionHasErrors('username');
 
         $this->assertGuest();
+    }
+
+    public function test_login_submission_route_has_a_five_attempts_per_minute_limit(): void
+    {
+        $route = Route::getRoutes()->getByName('login.store');
+
+        $this->assertNotNull($route);
+        $this->assertContains('throttle:5,1', $route->gatherMiddleware());
     }
 
     public function test_user_must_change_password_when_required(): void
