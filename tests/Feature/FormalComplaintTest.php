@@ -891,6 +891,21 @@ class FormalComplaintTest extends TestCase
         $this->assertNotNull($complaint->attachment_path);
         Storage::disk('local')->assertExists($complaint->attachment_path);
 
+        $complaint->forceFill([
+            'status' => 'escalated',
+            'escalated_at' => now(),
+            'escalation_note' => 'Membutuhkan tindak lanjut tim.',
+        ])->save();
+
+        $principal = $this->user('principal', 'principal-private-evidence');
+        $teamMember = $this->staff('anti_bullying', 'team-private-evidence');
+        $unassignedTeamMember = $this->staff('anti_bullying', 'team-unassigned-evidence');
+        $assignment = $complaint->teamAssignments()->create([
+            'staff_profile_id' => $teamMember->staffProfile->id,
+            'assigned_by_user_id' => $principal->id,
+            'assigned_at' => now(),
+        ]);
+
         $admin = $this->user('admin', 'admin-private-evidence');
         DB::table('story_identity_settings')->insert([
             'id' => 1,
@@ -906,6 +921,12 @@ class FormalComplaintTest extends TestCase
         $otherAdmin = $this->user('admin', 'admin-not-designated-evidence');
         $this->actingAs($otherAdmin)->get(route('admin.complaints.evidence', $complaint))->assertForbidden();
         $this->actingAs($assigned)->get(route('guru-bk.complaints.evidence', $complaint))->assertOk();
+        $this->actingAs($principal)->get(route('principal.complaints.evidence', $complaint))->assertOk();
+        $this->actingAs($teamMember)->get(route('anti-bullying.complaints.evidence', $complaint))->assertOk();
+        $this->actingAs($unassignedTeamMember)
+            ->get(route('anti-bullying.complaints.evidence', $complaint))
+            ->assertForbidden();
+
         $this->assertDatabaseHas('audit_logs', [
             'event' => 'complaint.evidence_download_requested',
             'actor_user_id' => $admin->id,
