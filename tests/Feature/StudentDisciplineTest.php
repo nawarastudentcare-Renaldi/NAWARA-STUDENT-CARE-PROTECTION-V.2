@@ -465,7 +465,7 @@ class StudentDisciplineTest extends TestCase
             'recorded_by_user_id' => $counselor->id,
             'incident_date' => now()->toDateString(),
             'category' => 'Perundungan',
-            'description' => 'Catatan pelanggaran aktif untuk pengujian PDF pembinaan kategori merah.',
+            'description' => 'SENTINEL_RINCIAN_PELANGGARAN_RAHASIA_NAWARA_7319',
             'points' => 50,
             'status' => 'verified',
             'verified_by_user_id' => $counselor->id,
@@ -475,9 +475,9 @@ class StudentDisciplineTest extends TestCase
         $this->actingAs($counselor)
             ->post(route('staff.discipline.parent-summons.store', $studentModel), [
                 'summons_date' => now()->toDateString(),
-                'purpose' => 'Pemanggilan orang tua untuk membahas pembinaan dan perlindungan murid.',
-                'meeting_outcome' => 'Orang tua hadir dan menyepakati pendampingan bersama sekolah.',
-                'follow_up' => 'Guru BK melakukan pemantauan dan komunikasi lanjutan dalam dua minggu.',
+                'purpose' => 'SENTINEL_TUJUAN_PEMANGGILAN_RAHASIA_NAWARA_8426',
+                'meeting_outcome' => 'SENTINEL_HASIL_PERTEMUAN_RAHASIA_NAWARA_9537',
+                'follow_up' => 'SENTINEL_TINDAK_LANJUT_RAHASIA_NAWARA_1648',
             ])
             ->assertRedirect(route('staff.discipline.show', $studentModel));
 
@@ -505,6 +505,7 @@ class StudentDisciplineTest extends TestCase
             'Nama murid-merah-pdf',
             'NIS-MURIDMERAHPDF',
             'Total poin pelanggaran terverifikasi: 50',
+            'SENTINEL_RINCIAN_PELANGGARAN_RAHASIA_NAWARA_7319',
             'Pemanggilan orang tua untuk membahas pembinaan dan perlindungan murid.',
             'Orang tua hadir dan menyepakati pendampingan bersama sekolah.',
             'Guru BK melakukan pemantauan dan komunikasi lanjutan dalam dua minggu.',
@@ -522,10 +523,20 @@ class StudentDisciplineTest extends TestCase
             ->where('summary->report_type', 'student_discipline')
             ->firstOrFail();
 
-        $this->get(route('reports.verify.public', $report->report_hash))
-            ->assertOk()
+        $verification = $this->get(route('reports.verify.public', $report->report_hash));
+
+        $verification->assertOk()
             ->assertSee($report->report_number)
             ->assertDontSee('murid-merah-pdf');
+
+        foreach ([
+            'SENTINEL_RINCIAN_PELANGGARAN_RAHASIA_NAWARA_7319',
+            'SENTINEL_TUJUAN_PEMANGGILAN_RAHASIA_NAWARA_8426',
+            'SENTINEL_HASIL_PERTEMUAN_RAHASIA_NAWARA_9537',
+            'SENTINEL_TINDAK_LANJUT_RAHASIA_NAWARA_1648',
+        ] as $confidentialDetail) {
+            $verification->assertDontSee($confidentialDetail);
+        }
     }
 
     public function test_parent_summons_write_is_denied_to_admin_utama_and_regular_admin_while_counselor_is_active(): void
