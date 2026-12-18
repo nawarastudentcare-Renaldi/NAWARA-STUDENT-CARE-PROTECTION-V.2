@@ -357,6 +357,9 @@ class ReportsAndNotificationsTest extends TestCase
 
         $officialReport = OfficialReport::query()->latest('id')->firstOrFail();
         $this->assertStringContainsString('SCAN UNTUK VERIFIKASI', $pdf->getContent());
+        $this->assertStringContainsString('/Subtype /Image', $pdf->getContent());
+        $this->assertStringContainsString('/LogoNawara', $pdf->getContent());
+        $this->assertStringContainsString('/LogoSchool', $pdf->getContent());
         $this->assertStringContainsString('/v/' . $officialReport->report_hash, $pdf->getContent());
         $this->get(route('reports.verify.public', $officialReport->report_hash))
             ->assertOk()
