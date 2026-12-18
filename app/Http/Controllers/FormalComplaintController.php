@@ -470,24 +470,30 @@ class FormalComplaintController extends Controller
             ])->save();
             $this->audit($request, $locked, 'complaint.escalated', $old,
                 $locked->only(['status', 'escalated_at', 'escalation_note']));
-        });
 
-        User::query()->where('role', UserRole::Principal->value)->where('status', 'approved')->get()
-            ->each(fn (User $principal) => InAppNotification::send(
-                $principal,
-                'Kasus baru dieskalasikan',
-                'Ada pengaduan yang memerlukan tindak lanjut Kepala Sekolah.',
-                route('principal.complaints.index'),
+            // Keep escalation alerts consistent with the status change and audit.
+            User::query()
+                ->where('role', UserRole::Principal->value)
+                ->where('status', 'approved')
+                ->orderBy('id')
+                ->get()
+                ->each(fn (User $principal) => InAppNotification::send(
+                    $principal,
+                    'Kasus baru dieskalasikan',
+                    'Ada pengaduan yang memerlukan tindak lanjut Kepala Sekolah.',
+                    route('principal.complaints.index'),
+                    'complaint.escalated'
+                ));
+
+            $locked->loadMissing('student.user');
+            InAppNotification::send(
+                $locked->student?->user,
+                'Pengaduan diteruskan',
+                'Pengaduan Anda diteruskan untuk tindak lanjut lebih lanjut.',
+                route('student.complaints.index'),
                 'complaint.escalated'
-            ));
-
-        InAppNotification::send(
-            $complaint->student?->user,
-            'Pengaduan diteruskan',
-            'Pengaduan Anda diteruskan untuk tindak lanjut lebih lanjut.',
-            route('student.complaints.index'),
-            'complaint.escalated'
-        );
+            );
+        });
 
         return redirect()->route($request->user()->role === UserRole::Admin->value ? 'admin.complaints.index' : 'guru-bk.complaints.index')
             ->with('success', 'Pengaduan telah dieskalasikan kepada Kepala Sekolah.');
