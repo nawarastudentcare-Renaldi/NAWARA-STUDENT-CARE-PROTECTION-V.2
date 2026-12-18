@@ -6,9 +6,11 @@
 <header><h1>Catatan Pembinaan Murid</h1><p>{{ $student->user?->name }} · NIS {{ $student->nis }}</p></header>
 <p><a href="{{ route('staff.discipline.index') }}">← Kembali ke daftar murid</a></p>
 @if(session('status'))<p class="success">{{ session('status') }}</p>@endif
+@if($isAdminUtamaReadOnly)<p class="muted">Mode Admin Utama: pemantauan baca-saja. Rincian dapat ditinjau dan PDF dapat diunduh, tetapi catatan, verifikasi, pemanggilan orang tua, skorsing, dan penilaian tugas tidak dapat diubah.</p>@endif
 <section class="panel"><h2>Ringkasan internal</h2><p>Total poin terverifikasi: <strong>{{ $points }}</strong> <span class="level {{ $level['class'] }}">{{ $level['label'] }}</span></p><p class="muted">Rincian ini hanya dapat diakses Admin dan Guru BK yang berwenang.</p>
 @if($points >= 50)<a class="download" href="{{ route('staff.discipline.red-report',$student) }}">Unduh PDF Pembinaan Kategori Merah</a>@endif
 </section>
+@if(! $isAdminUtamaReadOnly)
 <section class="panel"><h2>Tambah Catatan Pelanggaran</h2>
 <form method="POST" action="{{ route('staff.discipline.violations.store',$student) }}">@csrf
 <div class="grid"><div><label>Tanggal kejadian</label><input type="date" name="incident_date" max="{{ now()->toDateString() }}" required value="{{ old('incident_date') }}"></div>
@@ -16,6 +18,7 @@
 <label>Deskripsi internal / kronologi</label><textarea name="description" required minlength="10" maxlength="5000">{{ old('description') }}</textarea>
 <p class="muted">Catatan baru berstatus Menunggu Verifikasi dan belum menambah poin. Bobot poin diambil otomatis dari katalog resmi.</p>
 <button type="submit" @disabled($catalog->isEmpty())>Simpan untuk Verifikasi</button></form></section>
+@endif
 <section class="panel"><h2>Riwayat Pelanggaran</h2>
 @forelse($student->violations as $violation)
 <article class="record">
@@ -31,14 +34,18 @@
 <p class="muted">Murid belum mengirim tanggapan.</p>
 @endif
 @if($violation->status==='pending_verification')
+@if(! $isAdminUtamaReadOnly)
 <form method="POST" action="{{ route('staff.discipline.violations.verify',[$student,$violation]) }}">@csrf @method('PATCH')
 <label>Keputusan verifikasi</label><select name="decision" required><option value="verified">Terverifikasi — poin ditambahkan</option><option value="unproven">Tidak Terbukti — tanpa poin</option></select>
 <label>Catatan pemeriksaan</label><textarea name="verification_note" required minlength="10" maxlength="1500"></textarea>
 <button type="submit">Simpan Keputusan Verifikasi</button></form>
+@endif
 @elseif(in_array($violation->status,['verified','active'],true))
 <p class="muted">Diverifikasi oleh {{ $violation->verifier?->name ?? $violation->recorder?->name ?? 'Petugas' }} · {{ $violation->verified_at?->format('d/m/Y H:i') ?? 'Data lama' }}</p>
 @if($violation->verification_note)<p><strong>Catatan verifikasi:</strong> {{ $violation->verification_note }}</p>@endif
+@if(! $isAdminUtamaReadOnly)
 <form method="POST" action="{{ route('staff.discipline.violations.revoke',[$student,$violation]) }}">@csrf @method('PATCH')<label>Alasan pembatalan poin</label><textarea name="revocation_reason" required minlength="10" maxlength="1000"></textarea><button type="submit">Batalkan Catatan / Poin</button></form>
+@endif
 @elseif($violation->verification_note)
 <p class="muted">Diperiksa oleh {{ $violation->verifier?->name ?? 'Petugas' }} · {{ $violation->verified_at?->format('d/m/Y H:i') }}</p>
 <p class="muted">Catatan keputusan: {{ $violation->verification_note }}</p>
@@ -48,6 +55,7 @@
 <section class="panel">
 <h2>Catatan Pemanggilan Orang Tua / Wali</h2>
 <p class="muted">Catatan ini akan dilampirkan pada PDF pembinaan murid kategori merah. Isi hasil pertemuan dan tindak lanjut jika sudah tersedia.</p>
+@if(! $isAdminUtamaReadOnly)
 <form method="POST" action="{{ route('staff.discipline.parent-summons.store',$student) }}">@csrf
 <div class="grid">
 <div><label>Tanggal pemanggilan</label><input type="date" name="summons_date" required value="{{ old('summons_date',now()->toDateString()) }}"></div>
@@ -57,6 +65,7 @@
 <label>Tindak lanjut (opsional)</label><textarea name="follow_up" minlength="3" maxlength="3000" placeholder="Kesepakatan dan tindak lanjut yang perlu dilakukan">{{ old('follow_up') }}</textarea>
 <button type="submit">Simpan Catatan Pemanggilan</button>
 </form>
+@endif
 <h3>Riwayat Pemanggilan</h3>
 @forelse($student->parentSummons as $summons)
 <article class="record">
@@ -70,6 +79,7 @@
 <p class="muted">Belum ada catatan pemanggilan orang tua/wali.</p>
 @endforelse
 </section>
+@if(! $isAdminUtamaReadOnly)
 <section class="panel"><h2>Buat Skorsing & Tugas Online</h2><p class="muted">Alasan skorsing bersifat internal. Murid hanya melihat tugas yang diberikan, bukan alasan atau rincian poin.</p>
 <form method="POST" action="{{ route('staff.discipline.suspensions.store',$student) }}">@csrf
 <div class="grid"><div><label>Mulai skorsing</label><input type="date" name="starts_on" required></div><div><label>Selesai skorsing</label><input type="date" name="ends_on" required></div></div>
@@ -78,11 +88,12 @@
 <label>Instruksi tugas</label><textarea name="task_instructions" required minlength="10" maxlength="5000"></textarea>
 <label>Batas pengumpulan (opsional)</label><input type="date" name="task_due_date">
 <button type="submit">Tetapkan Skorsing & Tugas</button></form></section>
+@endif
 <section class="panel"><h2>Riwayat Skorsing & Tugas</h2>
 @forelse($student->suspensions as $suspension)<article class="record"><strong>{{ $suspension->starts_on?->format('d/m/Y') }} – {{ $suspension->ends_on?->format('d/m/Y') }} · {{ ucfirst($suspension->status) }}</strong><p class="muted">Alasan internal: {{ $suspension->internal_reason }}</p>
-@if($suspension->status==='active')<form method="POST" action="{{ route('staff.discipline.suspensions.cancel',[$student,$suspension]) }}">@csrf @method('PATCH')<label>Alasan pembatalan</label><textarea name="cancellation_reason" minlength="10" maxlength="1000" required></textarea><button type="submit">Batalkan Skorsing</button></form>@endif
+@if(! $isAdminUtamaReadOnly && $suspension->status==='active')<form method="POST" action="{{ route('staff.discipline.suspensions.cancel',[$student,$suspension]) }}">@csrf @method('PATCH')<label>Alasan pembatalan</label><textarea name="cancellation_reason" minlength="10" maxlength="1000" required></textarea><button type="submit">Batalkan Skorsing</button></form>@endif
 @foreach($suspension->tasks as $task)<div class="record"><strong>{{ $task->title }} · {{ ucfirst($task->status) }}</strong><p>{{ $task->instructions }}</p><p class="muted">Batas: {{ $task->due_date?->format('d/m/Y') ?? 'Tidak ditentukan' }}</p>@if($task->student_response)<p><strong>Jawaban murid:</strong><br>{{ $task->student_response }}</p>@endif
-@if($task->status==='submitted')<form method="POST" action="{{ route('staff.discipline.tasks.review',[$suspension,$task]) }}">@csrf @method('PATCH')<label>Umpan balik Guru BK / Admin</label><textarea name="review_feedback" required minlength="3" maxlength="3000"></textarea><button type="submit">Periksa Tugas</button></form>@elseif($task->review_feedback)<p class="muted">Umpan balik: {{ $task->review_feedback }}</p>@endif</div>@endforeach
+@if(! $isAdminUtamaReadOnly && $task->status==='submitted')<form method="POST" action="{{ route('staff.discipline.tasks.review',[$suspension,$task]) }}">@csrf @method('PATCH')<label>Umpan balik Guru BK / Admin</label><textarea name="review_feedback" required minlength="3" maxlength="3000"></textarea><button type="submit">Periksa Tugas</button></form>@elseif($task->review_feedback)<p class="muted">Umpan balik: {{ $task->review_feedback }}</p>@endif</div>@endforeach
 </article>@empty<p class="muted">Belum ada riwayat skorsing.</p>@endforelse
 </section>
 </main></body></html>
