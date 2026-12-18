@@ -87,15 +87,24 @@ class NawaraPdfReport
                     continue;
                 }
 
-                // Key/value lines become a two-column table row instead of a
-                // long unstructured paragraph. Long values wrap on continuation rows.
-                if (preg_match('/^([^:]{2,48}):\s*(.*)$/u', $line, $match)) {
+                // Verification links and fingerprints use a full-width panel;
+                // protocol colons are not field separators.
+                if (preg_match('/^https?:\\/\\//i', $line)) {
+                    $commands[] = "q 0.94 0.96 0.98 rg 38 " . ($y - 7) . " 519 23 re f Q";
+                    $commands[] = self::text(mb_substr($line, 0, 92), 44, $y + 1, 6.2, '0.06 0.15 0.31');
+                    $y -= 29;
+                } elseif (preg_match('/^Hash SHA-256 data laporan:\\s*([a-f0-9]{64})$/i', $line, $hashMatch)) {
+                    $commands[] = "q 0.94 0.96 0.98 rg 38 " . ($y - 7) . " 519 23 re f Q";
+                    $commands[] = self::text('SHA-256: ' . $hashMatch[1], 44, $y + 1, 6.1, '0.06 0.15 0.31');
+                    $y -= 29;
+                } elseif (preg_match('/^([^:]{2,72}):\\s*(.*)$/u', $line, $match)) {
+                    // Key/value lines become aligned two-column table rows.
                     $label = trim($match[1]);
                     $value = trim($match[2]);
                     $value = $value !== '' ? $value : '-';
                     $commands[] = "q 0.91 0.93 0.96 rg 38 " . ($y - 5) . " 142 19 re f Q";
                     $commands[] = "q 0.97 0.98 0.99 rg 180 " . ($y - 5) . " 377 19 re f Q";
-                    $commands[] = self::text($label, 43, $y + 1, 7, '0.06 0.15 0.31');
+                    $commands[] = self::text(mb_substr($label, 0, 35), 43, $y + 1, 6.8, '0.06 0.15 0.31');
                     $commands[] = self::text(mb_substr($value, 0, 105), 186, $y + 1, 7, '0.12 0.17 0.25');
                     if (mb_strlen($value) > 105) {
                         $commands[] = self::text(mb_substr($value, 105, 105), 186, $y - 9, 6.5, '0.12 0.17 0.25');
