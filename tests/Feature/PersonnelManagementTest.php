@@ -444,7 +444,7 @@ class PersonnelManagementTest extends TestCase
 
         $this->actingAs($admin)->patch(route('admin.personnel.assignments.end', $assignment), [
             'end_date' => '2026-12-16',
-        ])->assertForbidden();
+        ])->assertUnauthorized();
 
         $this->assertNull($assignment->fresh()->end_date);
         $this->assertDatabaseCount('audit_logs', 0);
