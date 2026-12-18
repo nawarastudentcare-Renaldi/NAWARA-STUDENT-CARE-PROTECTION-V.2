@@ -19,14 +19,23 @@ use Illuminate\View\View;
 
 class StudentDisciplineController extends Controller
 {
-    private function authorizeStaff(Request $request): void
+    private function isDesignatedAdmin(User $user): bool
+    {
+        if ($user->role !== 'admin') {
+            return false;
+        }
+
+        $designatedAdminId = \App\Models\StoryIdentitySetting::query()->whereKey(1)->value('authorized_admin_user_id');
+
+        return $designatedAdminId !== null && (int) $designatedAdminId === (int) $user->id;
+    }
+
+    private function authorizeStaff(Request $request, bool $readOnly = false): void
     {
         $user = $request->user();
         abort_unless($user && $user->status === 'approved' && in_array($user->role, ['admin', 'guru_bk'], true), 403);
 
         if ($user->role === 'guru_bk') {
-            // Read the persisted employment status directly; do not trust a possibly
-            // stale StaffProfile relation that may already be loaded on the session user.
             abort_unless(
                 $user->staffProfile()->value('employment_status') === 'active',
                 403,
@@ -36,12 +45,15 @@ class StudentDisciplineController extends Controller
             return;
         }
 
-        $designatedAdminId = \App\Models\StoryIdentitySetting::query()->whereKey(1)->value('authorized_admin_user_id');
-        abort_unless(
-            (int) $designatedAdminId !== (int) $user->id,
-            403,
-            'Admin Utama memiliki akses pemantauan baca-saja dan tidak menjalankan fungsi Guru BK pengganti.'
-        );
+        if ($this->isDesignatedAdmin($user)) {
+            abort_unless(
+                $readOnly,
+                403,
+                'Admin Utama memiliki akses pemantauan baca-saja dan tidak menjalankan fungsi Guru BK pengganti.'
+            );
+
+            return;
+        }
 
         $activeCounselorExists = StaffProfile::query()
             ->where('employment_status', 'active')
@@ -88,7 +100,7 @@ class StudentDisciplineController extends Controller
 
     public function index(Request $request): View
     {
-        $this->authorizeStaff($request);
+        $this->authorizeStaff($request, true);
 
         $students = Student::query()
             ->with(['user', 'classHistories' => fn ($query) => $query->where('status', 'active')->with('schoolClass')])
@@ -101,12 +113,14 @@ class StudentDisciplineController extends Controller
             return $student;
         });
 
-        return view('staff.discipline.index', compact('students'));
+        $isAdminUtamaReadOnly = $this->isDesignatedAdmin($request->user());
+
+        return view('staff.discipline.index', compact('students', 'isAdminUtamaReadOnly'));
     }
 
     public function show(Request $request, Student $student): View
     {
-        $this->authorizeStaff($request);
+        $this->authorizeStaff($request, true);
 
         $student->load(['user', 'classHistories' => fn ($query) => $query->where('status', 'active')->with('schoolClass')]);
         $student->load(['violations' => fn ($query) => $query->with(['recorder', 'verifier', 'catalog'])->latest('incident_date')->latest()]);
@@ -121,7 +135,9 @@ class StudentDisciplineController extends Controller
             ->orderBy('category')
             ->get();
 
-        return view('staff.discipline.show', compact('student', 'points', 'level', 'catalog'));
+        $isAdminUtamaReadOnly = $this->isDesignatedAdmin($request->user());
+
+        return view('staff.discipline.show', compact('student', 'points', 'level', 'catalog', 'isAdminUtamaReadOnly'));
     }
 
     public function storeParentSummons(Request $request, Student $student): RedirectResponse
@@ -160,7 +176,7 @@ class StudentDisciplineController extends Controller
 
     public function downloadRedCategoryReport(Request $request, Student $student)
     {
-        $this->authorizeStaff($request);
+        $this->authorizeStaff($request, true);
 
         $student->load([
             'user',
