@@ -158,7 +158,20 @@ class ReportController extends Controller
     public function verify(Request $request, string $hash): View
     {
         abort_unless(preg_match('/^[a-f0-9]{64}$/', $hash) === 1, 404);
-        return view('reports.verify', ['reportNumber' => 'NWR-' . strtoupper(substr($hash, 0, 12)), 'issuedAt' => $request->query('issued_at') ? now()->setTimestamp((int) $request->query('issued_at')) : null, 'dateFrom' => $request->query('date_from'), 'dateTo' => $request->query('date_to'), 'fingerprint' => $hash]);
+
+        $metadata = $request->validate([
+            'issued_at' => ['required', 'integer', 'min:1'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+        ]);
+
+        return view('reports.verify', [
+            'reportNumber' => 'NWR-' . strtoupper(substr($hash, 0, 12)),
+            'issuedAt' => now()->setTimestamp((int) $metadata['issued_at']),
+            'dateFrom' => $metadata['date_from'] ?? null,
+            'dateTo' => $metadata['date_to'] ?? null,
+            'fingerprint' => $hash,
+        ]);
     }
 
     public function export(Request $request)
