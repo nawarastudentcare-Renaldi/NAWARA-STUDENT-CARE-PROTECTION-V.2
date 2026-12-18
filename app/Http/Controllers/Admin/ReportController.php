@@ -101,7 +101,14 @@ class ReportController extends Controller
         $summary = $this->summary($filters);
         $issuedAt = now();
 
-        $reportHash = hash('sha256', json_encode(['filters' => $filters, 'summary' => $summary, 'issued_at' => $issuedAt->toIso8601String()], JSON_THROW_ON_ERROR));
+        // Include a per-document nonce so two identical reports generated in
+        // the same second still receive distinct immutable verification records.
+        $reportHash = hash('sha256', json_encode([
+            'filters' => $filters,
+            'summary' => $summary,
+            'issued_at' => $issuedAt->toIso8601String(),
+            'document_nonce' => bin2hex(random_bytes(16)),
+        ], JSON_THROW_ON_ERROR));
         $verificationUrl = URL::signedRoute('reports.verify', ['hash' => $reportHash, 'date_from' => $filters['date_from'] ?? null, 'date_to' => $filters['date_to'] ?? null, 'issued_at' => $issuedAt->timestamp]);
         $reportNumber = 'NWR-' . strtoupper(substr($reportHash, 0, 12));
 
