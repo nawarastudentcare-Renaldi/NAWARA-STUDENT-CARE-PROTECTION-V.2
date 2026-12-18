@@ -12,14 +12,38 @@
 <section class="panel"><h2>Tambah Catatan Pelanggaran</h2>
 <form method="POST" action="{{ route('staff.discipline.violations.store',$student) }}">@csrf
 <div class="grid"><div><label>Tanggal kejadian</label><input type="date" name="incident_date" max="{{ now()->toDateString() }}" required value="{{ old('incident_date') }}"></div>
-<div><label>Kategori</label><select name="category" required><option value="">Pilih kategori</option>@foreach(['Kedisiplinan','Ketertiban','Perilaku terhadap sesama','Perundungan','Pelanggaran tata tertib','Lainnya'] as $category)<option value="{{ $category }}" @selected(old('category')===$category)>{{ $category }}</option>@endforeach</select></div>
-<div><label>Poin (1–50)</label><input type="number" name="points" min="1" max="50" required value="{{ old('points',5) }}"></div></div>
-<label>Deskripsi internal</label><textarea name="description" required minlength="10" maxlength="5000">{{ old('description') }}</textarea>
-<button type="submit">Simpan Catatan</button></form></section>
+<div><label>Jenis pelanggaran dari katalog resmi</label><select name="violation_catalog_id" required><option value="">Pilih jenis pelanggaran</option>@foreach($catalog as $item)<option value="{{ $item->id }}" @selected((string)old('violation_catalog_id')===(string)$item->id)>{{ $item->category }} — {{ $item->points }} poin</option>@endforeach</select></div></div>
+<label>Deskripsi internal / kronologi</label><textarea name="description" required minlength="10" maxlength="5000">{{ old('description') }}</textarea>
+<p class="muted">Catatan baru berstatus Menunggu Verifikasi dan belum menambah poin. Bobot poin diambil otomatis dari katalog resmi.</p>
+<button type="submit" @disabled($catalog->isEmpty())>Simpan untuk Verifikasi</button></form></section>
 <section class="panel"><h2>Riwayat Pelanggaran</h2>
-@forelse($student->violations as $violation)<article class="record"><strong>{{ $violation->category }} · {{ $violation->points }} poin</strong><p class="muted">{{ $violation->incident_date?->format('d/m/Y') }} · {{ $violation->status==='active'?'Aktif':'Dibatalkan' }} · Dicatat {{ $violation->recorder?->name ?? '—' }}</p><p>{{ $violation->description }}</p>
-@if($violation->status==='active')<form method="POST" action="{{ route('staff.discipline.violations.revoke',[$student,$violation]) }}">@csrf @method('PATCH')<label>Alasan pembatalan poin</label><textarea name="revocation_reason" required minlength="10" maxlength="1000"></textarea><button type="submit">Batalkan Catatan / Poin</button></form>@elseif($violation->revocation_reason)<p class="muted">Alasan pembatalan: {{ $violation->revocation_reason }}</p>@endif
-</article>@empty<p class="muted">Belum ada catatan pelanggaran.</p>@endforelse</section>
+@forelse($student->violations as $violation)
+<article class="record">
+<strong>{{ $violation->category }} · {{ in_array($violation->status,['verified','active'],true) ? $violation->points.' poin dihitung' : '0 poin dihitung' }}</strong>
+<p class="muted">{{ $violation->incident_date?->format('d/m/Y') }} ·
+{{ match($violation->status) {'pending_verification'=>'Menunggu Verifikasi','verified'=>'Terverifikasi','unproven'=>'Tidak Terbukti','revoked'=>'Dibatalkan','active'=>'Terverifikasi (data lama)',default=>'Status tidak diketahui'} }}
+· Dicatat {{ $violation->recorder?->name ?? '—' }}</p>
+<p>{{ $violation->description }}</p>
+@if($violation->student_response)
+<p><strong>Tanggapan murid:</strong><br>{{ $violation->student_response }}</p>
+<p class="muted">Dikirim: {{ $violation->student_responded_at?->format('d/m/Y H:i') }}</p>
+@else
+<p class="muted">Murid belum mengirim tanggapan.</p>
+@endif
+@if($violation->status==='pending_verification')
+<form method="POST" action="{{ route('staff.discipline.violations.verify',[$student,$violation]) }}">@csrf @method('PATCH')
+<label>Keputusan verifikasi</label><select name="decision" required><option value="verified">Terverifikasi — poin ditambahkan</option><option value="unproven">Tidak Terbukti — tanpa poin</option></select>
+<label>Catatan pemeriksaan</label><textarea name="verification_note" required minlength="10" maxlength="1500"></textarea>
+<button type="submit">Simpan Keputusan Verifikasi</button></form>
+@elseif(in_array($violation->status,['verified','active'],true))
+<p class="muted">Diverifikasi oleh {{ $violation->verifier?->name ?? $violation->recorder?->name ?? 'Petugas' }} · {{ $violation->verified_at?->format('d/m/Y H:i') ?? 'Data lama' }}</p>
+@if($violation->verification_note)<p><strong>Catatan verifikasi:</strong> {{ $violation->verification_note }}</p>@endif
+<form method="POST" action="{{ route('staff.discipline.violations.revoke',[$student,$violation]) }}">@csrf @method('PATCH')<label>Alasan pembatalan poin</label><textarea name="revocation_reason" required minlength="10" maxlength="1000"></textarea><button type="submit">Batalkan Catatan / Poin</button></form>
+@elseif($violation->verification_note)
+<p class="muted">Catatan keputusan: {{ $violation->verification_note }}</p>
+@endif
+</article>
+@empty<p class="muted">Belum ada catatan pelanggaran.</p>@endforelse</section>
 <section class="panel">
 <h2>Catatan Pemanggilan Orang Tua / Wali</h2>
 <p class="muted">Catatan ini akan dilampirkan pada PDF pembinaan murid kategori merah. Isi hasil pertemuan dan tindak lanjut jika sudah tersedia.</p>
