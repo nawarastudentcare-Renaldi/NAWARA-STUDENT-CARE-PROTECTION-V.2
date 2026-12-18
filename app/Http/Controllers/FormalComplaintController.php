@@ -30,7 +30,12 @@ class FormalComplaintController extends Controller
         );
 
         $student = $actor->student;
-        abort_unless($student && $student->enrollment_status === 'active', 403);
+        abort_unless(
+            $student
+            && $student->user_id === $actor->id
+            && $student->enrollment_status === 'active',
+            403
+        );
 
         return view('student.complaints.index', [
             'complaints' => FormalComplaint::query()
@@ -181,8 +186,19 @@ class FormalComplaintController extends Controller
 
     public function studentReply(Request $request, FormalComplaint $complaint): RedirectResponse
     {
-        $student = $request->user()->student;
-        abort_unless($student && $student->enrollment_status === 'active', 403);
+        $actor = $request->user();
+        abort_unless(
+            $actor->role === UserRole::Student->value && $actor->status === 'approved',
+            403
+        );
+
+        $student = $actor->student;
+        abort_unless(
+            $student
+            && $student->user_id === $actor->id
+            && $student->enrollment_status === 'active',
+            403
+        );
         abort_unless($complaint->student_id === $student->id, 404);
 
         $data = $request->validate([
