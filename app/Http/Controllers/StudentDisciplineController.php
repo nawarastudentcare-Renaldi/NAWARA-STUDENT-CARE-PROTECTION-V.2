@@ -334,7 +334,7 @@ class StudentDisciplineController extends Controller
             $old = ['status' => $locked->status, 'counted_points' => 0];
             $locked->forceFill([
                 'status' => $data['decision'],
-                'verified_by_user_id' => $data['decision'] === 'verified' ? $request->user()->id : null,
+                'verified_by_user_id' => $request->user()->id,
                 'verified_at' => now(),
                 'verification_note' => $data['verification_note'],
             ])->save();
