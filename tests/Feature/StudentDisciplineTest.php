@@ -484,7 +484,7 @@ class StudentDisciplineTest extends TestCase
         $this->assertDatabaseHas('student_parent_summons', [
             'student_id' => $studentModel->id,
             'recorded_by_user_id' => $counselor->id,
-            'purpose' => 'Pemanggilan orang tua untuk membahas pembinaan dan perlindungan murid.',
+            'purpose' => 'SENTINEL_TUJUAN_PEMANGGILAN_RAHASIA_NAWARA_8426',
         ]);
         $this->assertDatabaseHas('audit_logs', [
             'actor_user_id' => $counselor->id,
