@@ -1276,37 +1276,38 @@ class StoryConversationTest extends TestCase
     }
 
 
-    public function test_shared_pdf_renderer_uses_navy_gold_and_ivory_visual_system(): void
+    public function test_shared_pdf_renderer_uses_white_navy_and_gold_visual_system(): void
     {
         $pdf = \App\Support\NawaraPdfReport::render(['Isi laporan umum.']);
 
         $this->assertStringStartsWith('%PDF-1.4', $pdf);
-        $this->assertStringContainsString('0.97 0.96 0.92 rg', $pdf); // Ivory page background.
+        $this->assertStringContainsString('1 1 1 rg 0 0 595 842 re f Q', $pdf); // White page background.
         $this->assertStringContainsString('0.06 0.15 0.31 rg', $pdf); // Navy header.
         $this->assertStringContainsString('0.85 0.70 0.27 rg', $pdf); // Gold accent.
         $this->assertStringContainsString('/LogoNawara Do', $pdf);
         $this->assertStringContainsString('/LogoSchool Do', $pdf);
         $this->assertSame(2, substr_count($pdf, '/Subtype /Image'));
         $this->assertSame(2, substr_count($pdf, '/Filter /DCTDecode'));
-        $this->assertStringContainsString('(NAWARA - INTERNAL) Tj', $pdf);
+        $this->assertStringContainsString('% NAWARA-DOCUMENT-TYPE: NAWARA - INTERNAL', $pdf);
 
         $confidentialPdf = \App\Support\NawaraPdfReport::render(['Data investigasi.'], true);
-        $this->assertStringContainsString('(RAHASIA - DOKUMEN INVESTIGASI KASUS) Tj', $confidentialPdf);
-        $this->assertStringContainsString('0.819 0.574 -0.574 0.819', $confidentialPdf);
+        $this->assertStringContainsString('% NAWARA-DOCUMENT-TYPE: RAHASIA - DOKUMEN INVESTIGASI KASUS', $confidentialPdf);
+        $this->assertStringNotContainsString('0.819 0.574 -0.574 0.819', $confidentialPdf);
     }
 
 
-    public function test_pdf_watermark_is_repeated_on_every_page_for_both_report_types(): void
+    public function test_pdf_confidentiality_is_identified_without_a_diagonal_watermark(): void
     {
         $longReport = array_fill(0, 85, 'Baris laporan untuk menguji dokumen beberapa halaman.');
 
         $anonymousPdf = \App\Support\NawaraPdfReport::render($longReport);
         $investigationPdf = \App\Support\NawaraPdfReport::render($longReport, true);
 
-        $this->assertSame(3, substr_count($anonymousPdf, '(NAWARA - INTERNAL) Tj'));
-        $this->assertGreaterThanOrEqual(3, substr_count($investigationPdf, '(RAHASIA - DOKUMEN INVESTIGASI KASUS) Tj'));
-        $this->assertSame(3, substr_count($anonymousPdf, '0.819 0.574 -0.574 0.819'));
-        $this->assertSame(3, substr_count($investigationPdf, '0.819 0.574 -0.574 0.819'));
+        $this->assertSame(1, substr_count($anonymousPdf, '/Count 3'));
+        $this->assertSame(3, substr_count($anonymousPdf, '% NAWARA-DOCUMENT-TYPE: NAWARA - INTERNAL'));
+        $this->assertSame(3, substr_count($investigationPdf, '% NAWARA-DOCUMENT-TYPE: RAHASIA - DOKUMEN INVESTIGASI KASUS'));
+        $this->assertStringNotContainsString('0.819 0.574 -0.574 0.819', $anonymousPdf);
+        $this->assertStringNotContainsString('0.819 0.574 -0.574 0.819', $investigationPdf);
     }
 
 }
