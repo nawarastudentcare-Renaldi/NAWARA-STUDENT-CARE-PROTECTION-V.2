@@ -64,6 +64,17 @@ class AlumniRetentionTest extends TestCase
             'subject_id' => $student->id,
         ]);
 
+        $archiveAudit = AuditLog::where('event', 'student.alumni_archived')
+            ->where('subject_type', Student::class)
+            ->where('subject_id', $student->id)
+            ->sole();
+        $this->assertSame('alumni', $archiveAudit->old_values['enrollment_status']);
+        $this->assertSame('approved', $archiveAudit->old_values['account_status']);
+        $this->assertSame('archived', $archiveAudit->new_values['enrollment_status']);
+        $this->assertSame('inactive', $archiveAudit->new_values['account_status']);
+        $this->assertTrue($archiveAudit->new_values['linked_records_preserved']);
+        $this->assertNotEmpty($archiveAudit->new_values['alumni_archived_at']);
+
         $this->artisan('nawara:archive-expired-alumni')->assertExitCode(0);
         $this->assertSame(1, AuditLog::where('event', 'student.alumni_archived')->count());
         $this->assertDatabaseHas('students', ['id' => $student->id, 'user_id' => $user->id]);
