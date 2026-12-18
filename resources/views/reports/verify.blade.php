@@ -9,11 +9,18 @@
 </head>
 <body><main class="wrap"><section class="card">
 <div class="brand">NAWARA</div><div class="sub">STUDENT CARE &amp; PROTECTION · SMP ISLAM AL AZHAR 52 BENGKULU</div>
-<div class="status">✓ TAUTAN VERIFIKASI VALID</div>
-<p>Tautan verifikasi bertanda tangan digital ini valid dan diterbitkan oleh sistem NAWARA. Ini bukan tanda tangan elektronik Guru BK atau Kepala Sekolah pada dokumen. Cocokkan nomor laporan serta hash data rekapitulasi di bawah dengan informasi pada dokumen yang Anda pegang. Halaman ini memvalidasi tanda tangan tautan dan menampilkan hash data saat laporan diterbitkan; halaman ini belum memeriksa integritas berkas PDF setelah diunduh.</p>
+<div class="status">{{ $report->status === 'approved' ? '✓ LAPORAN DISETUJUI' : '• LAPORAN BELUM DISETUJUI LENGKAP' }}</div>
+<p>Halaman ini mencocokkan tautan verifikasi dengan catatan laporan resmi NAWARA. Persetujuan dicatat melalui akun masing-masing pejabat. Ini merupakan rekam persetujuan internal sistem, bukan sertifikat tanda tangan elektronik tersertifikasi dan bukan pemeriksaan byte berkas PDF.</p>
 <div class="label">Nomor laporan</div><div class="value">{{ $reportNumber }}</div>
 <div class="label">Tanggal penerbitan</div><div class="value">{{ $issuedAt?->format('d-m-Y H:i:s') ?? 'Tidak tersedia' }}</div>
 <div class="label">Periode laporan</div><div class="value">{{ $dateFrom ?: 'Semua tanggal' }} s.d. {{ $dateTo ?: 'Semua tanggal' }}</div>
+<div class="label">Status persetujuan</div><div class="value">{{ $report->status === 'approved' ? 'Disetujui Guru BK dan Kepala Sekolah' : ($report->status === 'awaiting_principal' ? 'Menunggu persetujuan Kepala Sekolah' : 'Menunggu persetujuan Guru BK') }}</div>
+<div class="label">Riwayat persetujuan digital</div>
+@forelse($approvals as $approval)
+<div class="value">{{ $approval->signer_role === 'guru_bk' ? 'Guru BK' : 'Kepala Sekolah' }} — {{ $approval->signer?->name ?? 'Akun tidak tersedia' }}<br><span style="font-weight:400">Disetujui pada {{ $approval->signed_at?->format('d-m-Y H:i:s') ?? 'Waktu tidak tersedia' }}</span></div>
+@empty
+<div class="value">Belum ada persetujuan tercatat.</div>
+@endforelse
 <div class="label">Hash data rekapitulasi saat diterbitkan (SHA-256)</div><div class="fingerprint">{{ $fingerprint }}</div>
-<p style="font-size:11px;color:#555;margin-top:18px">Hash ini dihitung dari filter dan ringkasan data laporan saat diterbitkan, bukan dari byte berkas PDF. Karena itu, status tautan valid tidak membuktikan bahwa file PDF yang diunduh tidak pernah diubah, dan tidak menggantikan persetujuan digital penanda tangan laporan. Tidak ada identitas murid, isi pengaduan, maupun catatan internal yang ditampilkan.</p>
+<p style="font-size:11px;color:#555;margin-top:18px">Hash ini dihitung dari filter dan ringkasan data laporan saat diterbitkan, bukan dari byte berkas PDF. Halaman ini memvalidasi catatan laporan dan persetujuan yang tersimpan, bukan integritas file PDF setelah diunduh. Tidak ada identitas murid, isi pengaduan, maupun catatan internal yang ditampilkan.</p>
 </section><footer class="foot">© {{ now()->format('Y') }} SMP Islam Al Azhar 52 Bengkulu · System Developer: M. Renaldi A.S.</footer></main></body></html>
