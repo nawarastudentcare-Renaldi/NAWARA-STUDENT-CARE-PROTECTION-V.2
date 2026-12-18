@@ -238,4 +238,39 @@ class AlumniRetentionTest extends TestCase
             ->assertSee('Data kasus, riwayat kelas, dan catatan pembinaan tetap dipertahankan');
     }
 
+    public function test_archived_alumni_profile_cannot_be_modified_by_staff(): void
+    {
+        $admin = User::forceCreate([
+            'name' => 'Admin Arsip Readonly',
+            'username' => 'admin-arsip-readonly',
+            'email' => 'admin-arsip-readonly@example.test',
+            'role' => 'admin',
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+        [$user, $student] = $this->makeAlumni('readonly-archive', now()->subDay()->toDateTimeString());
+        $student->forceFill([
+            'enrollment_status' => 'archived',
+            'alumni_archived_at' => now(),
+        ])->save();
+
+        $this->actingAs($admin)
+            ->put(route('admin.students.update', $student), [
+                'name' => 'Nama Arsip Diubah',
+                'nis' => $student->nis,
+                'gender' => 'P',
+            ])
+            ->assertStatus(422);
+
+        $this->assertSame('Alumni readonly-archive', $user->fresh()->name);
+        $this->assertSame('archived', $student->fresh()->enrollment_status);
+        $this->assertSame('L', $student->fresh()->gender);
+        $this->assertDatabaseMissing('audit_logs', [
+            'event' => 'student.profile_updated',
+            'subject_type' => Student::class,
+            'subject_id' => $student->id,
+        ]);
+    }
+
 }
