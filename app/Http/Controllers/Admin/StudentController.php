@@ -47,7 +47,14 @@ class StudentController extends Controller
                 ->first();
             abort_unless($profile?->employment_status === 'active', 403);
 
-            $student = Student::query()->with('user')->lockForUpdate()->findOrFail($student->id);
+            $student = Student::query()->lockForUpdate()->findOrFail($student->id);
+            $studentUser = User::query()->lockForUpdate()->findOrFail($student->user_id);
+            abort_unless(
+                $studentUser->role === UserRole::Student->value
+                && $studentUser->status === 'approved',
+                422,
+                'Akun murid tidak lagi berstatus aktif dan disetujui.'
+            );
 
             if ($student->enrollment_status !== 'active') {
                 abort(422, 'Hanya murid aktif yang dapat diproses menjadi alumni.');
@@ -60,7 +67,7 @@ class StudentController extends Controller
 
             $before = [
                 'enrollment_status' => $student->enrollment_status,
-                'user_status' => $student->user?->status,
+                'user_status' => $studentUser->status,
                 'active_class_history_id' => $activeHistory?->id,
             ];
 
@@ -78,10 +85,8 @@ class StudentController extends Controller
                 'alumni_retention_expires_at' => $now->copy()->addYear(),
             ])->save();
 
-            if ($student->user) {
-                $student->user->forceFill(['status' => 'inactive'])->save();
-                DB::table('sessions')->where('user_id', $student->user->id)->delete();
-            }
+            $studentUser->forceFill(['status' => 'inactive'])->save();
+            DB::table('sessions')->where('user_id', $studentUser->id)->delete();
 
             AuditLog::create([
                 'actor_user_id' => $actor->id,
