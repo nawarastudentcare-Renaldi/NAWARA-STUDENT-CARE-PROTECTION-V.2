@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ViolationCatalog extends Model
 {
+    protected $table = 'violation_catalog';
+
     protected $fillable = [
         'category',
         'description',
