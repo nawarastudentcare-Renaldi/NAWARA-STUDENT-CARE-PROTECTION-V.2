@@ -42,7 +42,7 @@ class ReportsAndNotificationsTest extends TestCase
             ->assertSee('Laporan')
             ->assertSee('Rekapitulasi NAWARA')
             ->assertSee('Ruang Cerita')
-            ->assertSee('Total poin aktif');
+            ->assertSee('Total poin terverifikasi');
 
         $export = $this->actingAs($admin)->get(route('admin.reports.export'));
         $export->assertOk()->assertHeader('content-type', 'application/pdf');
