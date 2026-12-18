@@ -211,8 +211,7 @@ class StaffAccountController extends Controller
                 ->first();
 
             if (! $staffProfile) {
-                $staffProfile = StaffProfile::create([
-                    'user_id' => $lockedUser->id,
+                $staffProfile = $lockedUser->staffProfile()->create([
                     'employment_status' => 'active',
                 ]);
                 $staffProfile = StaffProfile::query()->lockForUpdate()->findOrFail($staffProfile->id);
