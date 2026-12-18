@@ -5,11 +5,23 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class AdminAuditLogTest extends TestCase
 {
     use RefreshDatabase;
+
+    private function designateAdminUtama(User $admin): void
+    {
+        DB::table('story_identity_settings')->insert([
+            'id' => 1,
+            'code_hash' => hash('sha256', 'feature-test-code'),
+            'authorized_admin_user_id' => $admin->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
 
     private function user(string $role, string $username): User
     {
@@ -27,6 +39,7 @@ class AdminAuditLogTest extends TestCase
     public function test_admin_can_view_and_filter_audit_history(): void
     {
         $admin = $this->user('admin', 'admin-audit');
+        $this->designateAdminUtama($admin);
         AuditLog::create([
             'actor_user_id' => $admin->id,
             'event' => 'student.class_transferred',
@@ -61,6 +74,15 @@ class AdminAuditLogTest extends TestCase
             ->assertDontSee('staff_profile.updated');
     }
 
+    public function test_non_designated_approved_admin_cannot_open_audit_history(): void
+    {
+        $admin = $this->user('admin', 'admin-not-designated');
+
+        $this->actingAs($admin)
+            ->get(route('admin.audit-logs.index'))
+            ->assertForbidden();
+    }
+
     public function test_non_admin_and_unapproved_admin_cannot_open_audit_history(): void
     {
         $counselor = $this->user('guru_bk', 'bk-audit-forbidden');
@@ -79,6 +101,7 @@ class AdminAuditLogTest extends TestCase
     public function test_opening_audit_history_itself_is_recorded_without_copying_sensitive_log_contents(): void
     {
         $admin = $this->user('admin', 'admin-audit-read');
+        $this->designateAdminUtama($admin);
 
         AuditLog::create([
             'actor_user_id' => $admin->id,
