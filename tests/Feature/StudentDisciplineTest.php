@@ -86,6 +86,23 @@ class StudentDisciplineTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['event' => 'student.violation_revoked', 'actor_user_id' => $counselor->id]);
     }
 
+    public function test_admin_can_access_discipline_details_only_as_bk_substitute_when_no_active_counselor_exists(): void
+    {
+        $student = $this->student('murid-admin-substitute-discipline');
+        $admin = $this->user('admin', 'admin-substitute-discipline');
+        $counselor = $this->counselor('bk-active-discipline');
+
+        $this->actingAs($admin)
+            ->get(route('staff.discipline.show', $student->student))
+            ->assertForbidden();
+
+        $counselor->staffProfile()->update(['employment_status' => 'inactive']);
+
+        $this->actingAs($admin)
+            ->get(route('staff.discipline.show', $student->student))
+            ->assertOk();
+    }
+
     public function test_admin_can_monitor_discipline_summary_and_open_student_records(): void
     {
         $student = $this->student('murid-pemantauan-admin');
