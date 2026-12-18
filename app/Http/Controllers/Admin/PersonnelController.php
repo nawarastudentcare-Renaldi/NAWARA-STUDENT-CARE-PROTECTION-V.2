@@ -190,7 +190,14 @@ class PersonnelController extends Controller
                 ['user_id' => $user->id],
                 ['employment_status' => 'active'],
             );
-            abort_unless($profile->employment_status === 'active', 422, 'Penugasan hanya dapat diberikan kepada personel dengan status kepegawaian aktif.');
+            // Lock the profile row as the serialization point for assignment
+            // creation and employment-status changes for this staff member.
+            $profile = $profile->newQuery()->lockForUpdate()->findOrFail($profile->id);
+            abort_unless(
+                $user->status === 'approved' && $profile->employment_status === 'active',
+                422,
+                'Penugasan hanya dapat diberikan kepada personel dengan akun dan status kepegawaian aktif.'
+            );
 
             $duplicate = StaffAssignment::query()->where('staff_profile_id', $profile->id)
                 ->where('staff_position_id', $position->id)->whereNull('end_date')->exists();
