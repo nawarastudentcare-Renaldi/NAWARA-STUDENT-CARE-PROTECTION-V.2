@@ -869,9 +869,24 @@ class FormalComplaintController extends Controller
 
         $complaints = FormalComplaint::query()
             ->where('status', 'escalated')
-            ->with('student.user', 'assignee', 'teamAssignments.staffProfile.user')
+            ->with('student.user', 'assignee', 'assigner', 'teamAssignments.staffProfile.user')
             ->latest('escalated_at')
             ->paginate(15);
+
+        $eligibleHandlers = User::query()
+            ->where('role', UserRole::GuruBK->value)
+            ->where('status', 'approved')
+            ->whereHas('staffProfile', fn ($query) => $query->where('employment_status', 'active'))
+            ->orderBy('name')
+            ->get();
+
+        if ($eligibleHandlers->isEmpty()) {
+            $eligibleHandlers = User::query()
+                ->where('role', UserRole::Admin->value)
+                ->where('status', 'approved')
+                ->orderBy('name')
+                ->get();
+        }
 
         AuditLog::create([
             'actor_user_id' => $request->user()->id,
@@ -885,7 +900,92 @@ class FormalComplaintController extends Controller
             'created_at' => now(),
         ]);
 
-        return view('principal.complaints.index', compact('complaints'));
+        return view('principal.complaints.index', compact('complaints', 'eligibleHandlers'));
+    }
+
+    public function principalAssignCounselor(Request $request, FormalComplaint $complaint): RedirectResponse
+    {
+        abort_unless(
+            $request->user()->role === UserRole::Principal->value
+            && $request->user()->status === 'approved'
+            && $complaint->status === 'escalated'
+            && $complaint->escalated_at !== null,
+            403
+        );
+
+        $data = $request->validate([
+            'assigned_to_user_id' => ['required', 'integer', 'exists:users,id'],
+            'assignment_reason' => ['required', 'string', 'min:10', 'max:1500'],
+        ]);
+
+        DB::transaction(function () use ($request, $complaint, $data) {
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless(
+                $actor->role === UserRole::Principal->value && $actor->status === 'approved',
+                403
+            );
+
+            $locked = FormalComplaint::query()->lockForUpdate()->findOrFail($complaint->id);
+            abort_unless($locked->status === 'escalated' && $locked->escalated_at !== null, 403);
+
+            $target = User::query()->lockForUpdate()->findOrFail($data['assigned_to_user_id']);
+            abort_unless($target->status === 'approved', 422);
+
+            if ($target->role === UserRole::GuruBK->value) {
+                $profile = StaffProfile::query()
+                    ->where('user_id', $target->id)
+                    ->lockForUpdate()
+                    ->first();
+                abort_unless($profile?->employment_status === 'active', 422);
+            } elseif ($target->role === UserRole::Admin->value) {
+                $activeCounselorExists = StaffProfile::query()
+                    ->where('employment_status', 'active')
+                    ->whereHas('user', fn ($query) => $query
+                        ->where('role', UserRole::GuruBK->value)
+                        ->where('status', 'approved'))
+                    ->exists();
+
+                abort_unless(
+                    ! $activeCounselorExists,
+                    422,
+                    'Admin hanya dapat ditetapkan sebagai petugas pengganti jika tidak ada Guru BK aktif.'
+                );
+            } else {
+                abort(422, 'Penanggung jawab harus Guru BK aktif atau Admin pengganti yang memenuhi syarat.');
+            }
+
+            $old = $locked->only([
+                'assigned_to_user_id',
+                'assigned_by_user_id',
+                'assigned_at',
+                'assignment_reason',
+            ]);
+
+            $locked->forceFill([
+                'assigned_to_user_id' => $target->id,
+                'assigned_by_user_id' => $actor->id,
+                'assigned_at' => now(),
+                'assignment_reason' => $data['assignment_reason'],
+            ])->save();
+
+            $this->audit($request, $locked, 'complaint.counselor_assignment_changed', $old, [
+                'assigned_to_user_id' => $target->id,
+                'assigned_by_user_id' => $actor->id,
+                'assignment_reason' => $data['assignment_reason'],
+                'assignee_role' => $target->role,
+            ]);
+
+            InAppNotification::send(
+                $target,
+                'Penugasan pengaduan formal',
+                'Anda ditetapkan sebagai penanggung jawab pengaduan ' . $locked->reference_number . '.',
+                '/notifikasi',
+                'complaint.counselor_assigned'
+            );
+        });
+
+        return redirect()->route('principal.complaints.index')
+            ->with('success', 'Penanggung jawab Guru BK berhasil ditetapkan atau diperbarui.');
     }
 
     public function principalAssignTeam(Request $request, FormalComplaint $complaint): RedirectResponse
