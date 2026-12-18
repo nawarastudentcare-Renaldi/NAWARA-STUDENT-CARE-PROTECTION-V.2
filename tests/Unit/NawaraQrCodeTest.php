@@ -32,18 +32,16 @@ class NawaraQrCodeTest extends TestCase
         }
     }
 
-    public function test_version_five_and_six_include_all_three_alignment_patterns(): void
+    public function test_version_five_and_six_include_the_bottom_right_alignment_pattern(): void
     {
         foreach ([
             [NawaraQrCode::matrix('https://nawara.example/v/' . str_repeat('a', 64)), 30],
             [NawaraQrCode::matrix('https://nawara.example/v/' . str_repeat('b', 100)), 34],
         ] as [$matrix, $alignment]) {
-            foreach ([[6, $alignment], [$alignment, 6], [$alignment, $alignment]] as [$centerX, $centerY]) {
-                for ($dy = -2; $dy <= 2; $dy++) {
-                    for ($dx = -2; $dx <= 2; $dx++) {
-                        $expected = max(abs($dx), abs($dy)) !== 1;
-                        $this->assertSame($expected, $matrix[$centerY + $dy][$centerX + $dx]);
-                    }
+            for ($dy = -2; $dy <= 2; $dy++) {
+                for ($dx = -2; $dx <= 2; $dx++) {
+                    $expected = max(abs($dx), abs($dy)) !== 1;
+                    $this->assertSame($expected, $matrix[$alignment + $dy][$alignment + $dx]);
                 }
             }
         }
