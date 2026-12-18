@@ -11,6 +11,14 @@
 <main><a class="back" href="{{ auth()->user()->role === 'guru_bk' ? route('guru-bk.dashboard') : route('admin.dashboard') }}">← Kembali ke Dashboard</a>
 <div class="heading" style="margin-top:20px"><h1>Manajemen Data Murid</h1>@if(in_array(auth()->user()->role, ['admin', 'guru_bk'], true))<div style="display:flex;gap:9px;flex-wrap:wrap">@if(auth()->user()->role === 'admin')<a class="button" href="{{ route('admin.students.pending-registrations') }}">Pendaftaran Menunggu</a>@endif<a class="button" href="{{ route('admin.students.import') }}">Impor Excel</a><a class="button" href="{{ route('admin.students.create') }}">+ Tambah Murid</a></div>@endif</div>
 @if(session('success'))<div class="notice" role="status">{{ session('success') }}</div>@endif
+@if($retentionExpiredCount > 0 || $retentionExpiringCount > 0)
+<div class="notice" role="alert" style="background:#fff8e6;border-color:#e6c66d;color:#6b4d12">
+<strong>Pengingat Retensi Alumni</strong>
+@if($retentionExpiredCount > 0)<div>{{ $retentionExpiredCount }} alumni telah melewati masa retensi dan menunggu proses pengarsipan otomatis.</div>@endif
+@if($retentionExpiringCount > 0)<div>{{ $retentionExpiringCount }} alumni akan memasuki akhir masa retensi dalam 30 hari.</div>@endif
+<small>Data kasus, riwayat kelas, dan catatan pembinaan tetap dipertahankan saat pengarsipan.</small>
+</div>
+@endif
 <nav aria-label="Filter status murid" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
 <a class="button" style="background:{{ $status === 'all' ? '#102855' : '#697386' }}" href="{{ route('admin.students.index') }}">Semua</a>
 <a class="button" style="background:{{ $status === 'active' ? '#102855' : '#697386' }}" href="{{ route('admin.students.index', ['status' => 'active']) }}">Murid Aktif</a>
