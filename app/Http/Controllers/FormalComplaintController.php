@@ -550,13 +550,8 @@ class FormalComplaintController extends Controller
                         403
                     );
                 } else {
-                    $isSuperAdmin = (int) StoryIdentitySetting::query()
-                        ->lockForUpdate()
-                        ->value('authorized_admin_user_id') === (int) $user->id;
-                    abort_unless(
-                        $isSuperAdmin || $lockedComplaint->assigned_to_user_id === $user->id,
-                        403
-                    );
+                    // Approved Admin may inspect formal complaint evidence for school-wide oversight.
+                    // This visibility does not grant assignment or case-handling authority.
                 }
             } elseif ($user->role === UserRole::Principal->value) {
                 abort_unless($lockedComplaint->status === 'escalated', 403);
@@ -628,12 +623,8 @@ class FormalComplaintController extends Controller
             if ($actor->role === UserRole::GuruBK->value) {
                 abort_unless($lockedComplaint->assigned_to_user_id === $actor->id, 403);
             } else {
-                $isSuperAdmin = $setting
-                    && (int) $setting->authorized_admin_user_id === (int) $actor->id;
-                abort_unless(
-                    $isSuperAdmin || $lockedComplaint->assigned_to_user_id === $actor->id,
-                    403
-                );
+                // Approved Admin may download the confidential archive for oversight.
+                // This does not grant authority to assign or alter the case.
             }
 
             $this->audit($request, $lockedComplaint, 'complaint.archive_pdf_downloaded', null, [
