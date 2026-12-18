@@ -154,6 +154,35 @@ class StudentDisciplineController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $student, $data) {
+            // Revalidate the actor inside the write transaction so account/profile
+            // deactivation cannot race with a parent-summons record.
+            $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($actor->status === 'approved', 403);
+
+            if ($actor->role === 'guru_bk') {
+                $profile = StaffProfile::query()
+                    ->where('user_id', $actor->id)
+                    ->lockForUpdate()
+                    ->first();
+                abort_unless($profile?->employment_status === 'active', 403);
+            } else {
+                abort_unless($actor->role === 'admin', 403);
+                $setting = \\App\\Models\\StoryIdentitySetting::query()->lockForUpdate()->first();
+                abort_unless(
+                    ! $setting || (int) $setting->authorized_admin_user_id !== (int) $actor->id,
+                    403,
+                    'Admin Utama hanya memiliki akses pemantauan baca-saja.'
+                );
+
+                $activeCounselorExists = StaffProfile::query()
+                    ->where('employment_status', 'active')
+                    ->whereHas('user', fn ($query) => $query
+                        ->where('role', 'guru_bk')
+                        ->where('status', 'approved'))
+                    ->exists();
+                abort_unless(! $activeCounselorExists, 403);
+            }
+
             $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
             abort_unless($lockedStudent->enrollment_status === 'active', 422);
 
