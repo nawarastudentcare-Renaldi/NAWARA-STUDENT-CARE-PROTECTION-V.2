@@ -259,6 +259,21 @@ class ReportApprovalTest extends TestCase
             ->assertSee('SHA-256');
     }
 
+    public function test_official_aggregate_pdf_is_blocked_until_both_approvals_are_complete(): void
+    {
+        $issuer = $this->account('admin', 'issuer-download-pending');
+        $report = $this->report($issuer);
+
+        $this->actingAs($issuer)
+            ->get(route('admin.reports.download', $report))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('official_reports', [
+            'id' => $report->id,
+            'status' => 'pending_approval',
+        ]);
+    }
+
     public function test_public_qr_verification_route_uses_persisted_report_record(): void
     {
         $issuer = $this->account('admin', 'issuer-public-verify');
