@@ -7,6 +7,7 @@ use App\Models\OfficialReport;
 use App\Models\Student;
 use App\Models\StudentParentSummons;
 use App\Models\StaffProfile;
+use App\Models\StoryIdentitySetting;
 use App\Models\StudentSuspension;
 use App\Models\StudentViolation;
 use App\Models\User;
@@ -26,7 +27,7 @@ class StudentDisciplineController extends Controller
             return false;
         }
 
-        $designatedAdminId = \App\Models\StoryIdentitySetting::query()->whereKey(1)->value('authorized_admin_user_id');
+        $designatedAdminId = StoryIdentitySetting::query()->whereKey(1)->value('authorized_admin_user_id');
 
         return $designatedAdminId !== null && (int) $designatedAdminId === (int) $user->id;
     }
@@ -167,7 +168,7 @@ class StudentDisciplineController extends Controller
                 abort_unless($profile?->employment_status === 'active', 403);
             } else {
                 abort_unless($actor->role === 'admin', 403);
-                $setting = \App\Models\StoryIdentitySetting::query()->lockForUpdate()->first();
+                $setting = StoryIdentitySetting::query()->lockForUpdate()->first();
                 abort_unless(
                     ! $setting || (int) $setting->authorized_admin_user_id !== (int) $actor->id,
                     403,
