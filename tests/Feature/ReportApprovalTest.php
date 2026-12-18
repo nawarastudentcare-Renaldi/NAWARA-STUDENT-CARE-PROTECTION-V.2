@@ -276,6 +276,19 @@ class ReportApprovalTest extends TestCase
     {
         $issuer = $this->account('admin', 'issuer-download-security');
         $report = $this->report($issuer);
+        $counselor = $this->account('guru_bk', 'bk-download-security');
+        $principal = $this->account('principal', 'principal-download-security');
+        foreach ([[$counselor, 'guru_bk'], [$principal, 'principal']] as [$signer, $role]) {
+            ReportApproval::create([
+                'official_report_id' => $report->id,
+                'signer_user_id' => $signer->id,
+                'signer_role' => $role,
+                'report_hash' => $report->report_hash,
+                'signed_at' => now(),
+                'ip_address' => '127.0.0.1',
+                'user_agent' => 'test',
+            ]);
+        }
         $report->update(['status' => 'approved']);
 
         $student = $this->account('student', 'student-download-security');
