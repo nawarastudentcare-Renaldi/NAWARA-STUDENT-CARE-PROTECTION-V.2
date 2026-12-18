@@ -4,7 +4,7 @@ namespace App\Support;
 
 class NawaraPdfReport
 {
-    public static function render(array $lines, bool $confidential = false, string $documentTitle = 'LAPORAN RUANG CERITA', string $documentSubtitle = 'IDENTITAS MURID TIDAK DICANTUMKAN', ?string $verificationUrl = null): string
+    public static function render(array $lines, bool $confidential = false, string $documentTitle = 'LAPORAN RUANG CERITA', string $documentSubtitle = 'IDENTITAS MURID TIDAK DICANTUMKAN', ?string $verificationUrl = null, bool $customConfidentialTitle = false): string
     {
         $wrapped = [];
         foreach ($lines as $line) {
@@ -64,13 +64,16 @@ class NawaraPdfReport
                 "q", "BT /F1 " . ($confidential ? "27" : "38") . " Tf 0.86 0.84 0.78 rg 0.819 0.574 -0.574 0.819 72 355 Tm (" . $watermark . ") Tj ET Q",
                 "q", "0.06 0.15 0.31 rg", "0 780 595 62 re f", "Q",
                 "q", "0.85 0.70 0.27 rg", "38 774 519 3 re f", "Q"];
-            $title = $documentTitle;
+            $title = $confidential && ! $customConfidentialTitle ? 'LAPORAN INVESTIGASI' : $documentTitle;
+            $subtitle = $confidential && ! $customConfidentialTitle
+                ? 'RAHASIA - DOKUMEN INVESTIGASI KASUS'
+                : $documentSubtitle;
             $commands[] = self::text('NAWARA', 38, 814, 19, '1 1 1');
             $commands[] = self::text('STUDENT CARE & PROTECTION', 38, 798, 7, '0.91 0.92 0.95');
             $commands[] = self::text('SMP ISLAM AL AZHAR 52 BENGKULU', 350, 812, 8, '1 1 1');
             $commands[] = self::text('Dokumen laporan internal', 425, 798, 7, '0.91 0.92 0.95');
             $commands[] = self::text($title, 38, 744, 14, '0.06 0.15 0.31');
-            $commands[] = self::text($documentSubtitle, 38, 727, 8, '0.45 0.32 0.08');
+            $commands[] = self::text($subtitle, 38, 727, 8, '0.45 0.32 0.08');
 
             $y = 704;
             foreach ($chunk as $line) {
