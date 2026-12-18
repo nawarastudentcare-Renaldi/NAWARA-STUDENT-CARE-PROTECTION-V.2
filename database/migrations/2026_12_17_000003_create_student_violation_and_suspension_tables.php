@@ -15,7 +15,7 @@ return new class extends Migration
             $table->date('incident_date');
             $table->string('category', 80);
             $table->text('description');
-            $table->unsignedTinyInteger('points');
+            $table->unsignedSmallInteger('points');
             $table->string('status', 20)->default('active');
             $table->foreignId('revoked_by_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->text('revocation_reason')->nullable();
