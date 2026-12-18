@@ -40,6 +40,7 @@
 @if($violation->verification_note)<p><strong>Catatan verifikasi:</strong> {{ $violation->verification_note }}</p>@endif
 <form method="POST" action="{{ route('staff.discipline.violations.revoke',[$student,$violation]) }}">@csrf @method('PATCH')<label>Alasan pembatalan poin</label><textarea name="revocation_reason" required minlength="10" maxlength="1000"></textarea><button type="submit">Batalkan Catatan / Poin</button></form>
 @elseif($violation->verification_note)
+<p class="muted">Diperiksa oleh {{ $violation->verifier?->name ?? 'Petugas' }} · {{ $violation->verified_at?->format('d/m/Y H:i') }}</p>
 <p class="muted">Catatan keputusan: {{ $violation->verification_note }}</p>
 @endif
 </article>
