@@ -210,9 +210,16 @@ class StaffAccountController extends Controller
                 ->lockForUpdate()
                 ->first();
 
+            if (! $staffProfile) {
+                $staffProfile = StaffProfile::create([
+                    'user_id' => $lockedUser->id,
+                    'employment_status' => 'active',
+                ]);
+                $staffProfile = StaffProfile::query()->lockForUpdate()->findOrFail($staffProfile->id);
+            }
+
             $oldStatus = $lockedUser->status;
             $newStatus = $oldStatus === 'approved' ? 'inactive' : 'approved';
-            abort_unless($staffProfile, 422, 'Profil kepegawaian petugas belum tersedia.');
 
             if ($newStatus === 'approved') {
                 abort_unless(
