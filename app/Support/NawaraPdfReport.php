@@ -48,6 +48,8 @@ class NawaraPdfReport
         $maxLines = $verificationUrl !== null ? 36 : 42;
         $chunks = array_chunk($wrapped ?: ['Tidak ada data untuk ditampilkan.'], $maxLines);
         $qrMatrix = $verificationUrl !== null ? NawaraQrCode::matrix($verificationUrl) : null;
+        $brandImages = self::loadBrandImages();
+        $hasBrandImages = isset($brandImages['nawara'], $brandImages['school']);
         $objects = [];
         $pageIds = [];
         $fontId = 3 + (count($chunks) * 2);
@@ -68,10 +70,18 @@ class NawaraPdfReport
             $subtitle = $confidential && ! $customConfidentialTitle
                 ? 'RAHASIA - DOKUMEN INVESTIGASI KASUS'
                 : $documentSubtitle;
-            $commands[] = self::text('NAWARA', 38, 814, 19, '1 1 1');
-            $commands[] = self::text('STUDENT CARE & PROTECTION', 38, 798, 7, '0.91 0.92 0.95');
-            $commands[] = self::text('SMP ISLAM AL AZHAR 52 BENGKULU', 350, 812, 8, '1 1 1');
-            $commands[] = self::text('Dokumen laporan internal', 425, 798, 7, '0.91 0.92 0.95');
+            if ($hasBrandImages) {
+                $commands[] = 'q 0.96 0.95 0.90 rg 34 782 86 58 re f Q';
+                $commands[] = 'q 0.96 0.95 0.90 rg 506 787 46 46 re f Q';
+                $commands[] = 'q 78 0 0 55 38 783 cm /LogoNawara Do Q';
+                $commands[] = 'q 41 0 0 42 508.5 789 cm /LogoSchool Do Q';
+                $commands[] = self::text('STUDENT CARE & PROTECTION', 125, 812, 8, '0.91 0.92 0.95');
+            } else {
+                $commands[] = self::text('NAWARA', 38, 814, 19, '1 1 1');
+                $commands[] = self::text('STUDENT CARE & PROTECTION', 38, 798, 7, '0.91 0.92 0.95');
+            }
+            $commands[] = self::text('SMP ISLAM AL AZHAR 52 BENGKULU', 320, 812, 8, '1 1 1');
+            $commands[] = self::text('Dokumen laporan internal', 395, 798, 7, '0.91 0.92 0.95');
             $commands[] = self::text($title, 38, 744, 14, '0.06 0.15 0.31');
             $commands[] = self::text($subtitle, 38, 727, 8, '0.45 0.32 0.08');
 
@@ -123,12 +133,22 @@ class NawaraPdfReport
             $commands[] = self::text('Developed by M. Renaldi A.S.', 38, 19, 7, '0.35 0.39 0.45');
             $commands[] = self::text('Halaman ' . ($index + 1) . ' dari ' . count($chunks), 420, 19, 7, '0.35 0.39 0.45');
             $stream = implode("\n", $commands) . "\n";
-            $objects[$pageId] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ' . $fontId . ' 0 R >> >> /Contents ' . $streamId . ' 0 R >>';
+            $resources = '<< /Font << /F1 ' . $fontId . ' 0 R >>';
+            if ($hasBrandImages) {
+                $resources .= ' /XObject << /LogoNawara ' . ($fontId + 1) . ' 0 R /LogoSchool ' . ($fontId + 2) . ' 0 R >>';
+            }
+            $resources .= ' >>';
+            $objects[$pageId] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources ' . $resources . ' /Contents ' . $streamId . ' 0 R >>';
             $objects[$streamId] = '<< /Length ' . strlen($stream) . " >>\nstream\n" . $stream . "endstream";
         }
 
         $objects[2] = '<< /Type /Pages /Kids [' . implode(' ', $pageIds) . '] /Count ' . count($chunks) . ' >>';
         $objects[$fontId] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+
+        if ($hasBrandImages) {
+            $objects[$fontId + 1] = self::jpegImageObject($brandImages['nawara']);
+            $objects[$fontId + 2] = self::jpegImageObject($brandImages['school']);
+        }
         ksort($objects);
 
         $pdf = "%PDF-1.4\n";
@@ -145,6 +165,90 @@ class NawaraPdfReport
         }
         $pdf .= "trailer\n<< /Size " . $count . " /Root 1 0 R >>\nstartxref\n" . $xref . "\n%%EOF";
         return $pdf;
+    }
+
+    private static function loadBrandImages(): array
+    {
+        $assets = [];
+
+        foreach ([
+            'nawara' => 'public/images/brand/nawara-logo.jpg',
+            'school' => 'public/images/brand/school-logo.jpg',
+        ] as $key => $relativePath) {
+            $path = base_path($relativePath);
+
+            if (! is_file($path)) {
+                continue;
+            }
+
+            $data = file_get_contents($path);
+            if (! is_string($data)) {
+                continue;
+            }
+
+            $dimensions = self::jpegDimensions($data);
+            if ($dimensions === null) {
+                continue;
+            }
+
+            $assets[$key] = [
+                'data' => $data,
+                'width' => $dimensions[0],
+                'height' => $dimensions[1],
+            ];
+        }
+
+        return $assets;
+    }
+
+    private static function jpegDimensions(string $data): ?array
+    {
+        if (substr($data, 0, 2) !== "\xFF\xD8") {
+            return null;
+        }
+
+        $length = strlen($data);
+        $offset = 2;
+
+        while ($offset + 9 < $length) {
+            if (ord($data[$offset]) !== 0xFF) {
+                $offset++;
+                continue;
+            }
+
+            $marker = ord($data[$offset + 1]);
+            $offset += 2;
+
+            if ($marker === 0xD8 || $marker === 0xD9 || $marker === 0x01 || ($marker >= 0xD0 && $marker <= 0xD7)) {
+                continue;
+            }
+
+            $segmentLength = unpack('n', substr($data, $offset, 2))[1] ?? 0;
+            if ($segmentLength < 2 || $offset + $segmentLength > $length) {
+                return null;
+            }
+
+            if (in_array($marker, [0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF], true)) {
+                $height = unpack('n', substr($data, $offset + 3, 2))[1] ?? 0;
+                $width = unpack('n', substr($data, $offset + 5, 2))[1] ?? 0;
+
+                return $width > 0 && $height > 0 ? [$width, $height] : null;
+            }
+
+            $offset += $segmentLength;
+        }
+
+        return null;
+    }
+
+    private static function jpegImageObject(array $image): string
+    {
+        $data = $image['data'];
+
+        return '<< /Type /XObject /Subtype /Image /Width ' . $image['width']
+            . ' /Height ' . $image['height']
+            . ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' . strlen($data)
+            . " >>\nstream\n" . $data . "\nendstream";
     }
 
     private static function text(string $value, float $x, float $y, float $size, string $color): string
