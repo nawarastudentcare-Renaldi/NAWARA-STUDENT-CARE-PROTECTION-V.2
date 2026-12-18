@@ -200,6 +200,7 @@ class ReportApprovalTest extends TestCase
             'Kepala Sekolah Penanda Tangan',
             'SCAN UNTUK VERIFIKASI',
             '/v/' . $report->report_hash,
+            'Hash SHA-256 data laporan: ' . $report->report_hash,
         ] as $expected) {
             $this->assertStringContainsString($expected, $pdf->getContent());
         }
