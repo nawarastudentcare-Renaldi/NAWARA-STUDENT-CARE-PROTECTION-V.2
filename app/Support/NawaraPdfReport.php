@@ -89,15 +89,15 @@ class NawaraPdfReport
 
                 // Verification links and fingerprints use a full-width panel;
                 // protocol colons are not field separators.
-                if (preg_match('/^https?:\\/\\//i', $line)) {
+                if (preg_match('/^https?:\/\//i', $line)) {
                     $commands[] = "q 0.94 0.96 0.98 rg 38 " . ($y - 7) . " 519 23 re f Q";
                     $commands[] = self::text(mb_substr($line, 0, 92), 44, $y + 1, 6.2, '0.06 0.15 0.31');
                     $y -= 29;
-                } elseif (preg_match('/^Hash SHA-256 data laporan:\\s*([a-f0-9]{64})$/i', $line, $hashMatch)) {
+                } elseif (preg_match('/^Hash SHA-256 data laporan:\s*([a-f0-9]{64})$/i', $line, $hashMatch)) {
                     $commands[] = "q 0.94 0.96 0.98 rg 38 " . ($y - 7) . " 519 23 re f Q";
                     $commands[] = self::text('SHA-256: ' . $hashMatch[1], 44, $y + 1, 6.1, '0.06 0.15 0.31');
                     $y -= 29;
-                } elseif (preg_match('/^([^:]{2,72}):\\s*(.*)$/u', $line, $match)) {
+                } elseif (preg_match('/^([^:]{2,90}):\s*(.*)$/u', $line, $match)) {
                     // Key/value lines become aligned two-column table rows.
                     $label = trim($match[1]);
                     $value = trim($match[2]);
