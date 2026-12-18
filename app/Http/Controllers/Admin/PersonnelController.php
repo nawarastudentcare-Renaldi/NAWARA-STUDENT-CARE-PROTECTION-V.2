@@ -230,14 +230,19 @@ class PersonnelController extends Controller
     {
         DB::transaction(function () use ($request, $assignment): void {
             $this->lockAdminActor($request);
-            // Resolve the parent first, then lock User -> StaffProfile ->
-            // Assignment, matching the lock order used by personnel updates.
+            // Resolve the parent first, then lock User -> StaffPosition ->
+            // StaffProfile -> Assignment, matching assignment creation.
             $assignmentReference = StaffAssignment::query()->findOrFail($assignment->id);
             $profileReference = $assignmentReference->staffProfile()->firstOrFail();
             $lockedUser = User::query()->lockForUpdate()->findOrFail($profileReference->user_id);
+            $lockedPosition = StaffPosition::query()
+                ->lockForUpdate()
+                ->findOrFail($assignmentReference->staff_position_id);
+            abort_unless($lockedPosition->exists, 404);
             $lockedProfile = $lockedUser->staffProfile()->lockForUpdate()->firstOrFail();
             $lockedAssignment = StaffAssignment::query()
                 ->where('staff_profile_id', $lockedProfile->id)
+                ->where('staff_position_id', $lockedPosition->id)
                 ->lockForUpdate()
                 ->findOrFail($assignment->id);
 
