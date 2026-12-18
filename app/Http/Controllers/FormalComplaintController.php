@@ -284,6 +284,25 @@ class FormalComplaintController extends Controller
             abort_unless($complaint->assigned_to_user_id === $request->user()->id, 403);
         }
 
+        if ($request->user()->role === UserRole::AntiBullying->value) {
+            $profile = StaffProfile::query()
+                ->where('user_id', $request->user()->id)
+                ->where('employment_status', 'active')
+                ->first();
+
+            abort_unless(
+                $request->user()->status === 'approved'
+                    && $profile
+                    && $complaint->status === 'escalated'
+                    && FormalComplaintTeamAssignment::query()
+                        ->where('formal_complaint_id', $complaint->id)
+                        ->where('staff_profile_id', $profile->id)
+                        ->whereNull('ended_at')
+                        ->exists(),
+                403
+            );
+        }
+
         $this->audit($request, $complaint, 'complaint.detail_viewed', null, [
             'reference_number' => $complaint->reference_number,
             'actor_role' => $request->user()->role,
