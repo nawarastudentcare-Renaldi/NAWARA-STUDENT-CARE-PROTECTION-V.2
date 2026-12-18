@@ -299,4 +299,20 @@ class ReportApprovalTest extends TestCase
             ->assertSee('LAPORAN BELUM DISETUJUI LENGKAP');
     }
 
+
+    public function test_admin_cannot_approve_official_reports_even_when_admin_is_report_issuer(): void
+    {
+        $admin = $this->account('admin', 'admin-approval-forbidden');
+        $report = $this->report($admin);
+
+        $this->actingAs($admin)
+            ->post(route('reports.approvals.store', $report))
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('report_approvals', 0);
+        $this->assertDatabaseHas('official_reports', [
+            'id' => $report->id,
+            'status' => 'pending_approval',
+        ]);
+    }
 }
