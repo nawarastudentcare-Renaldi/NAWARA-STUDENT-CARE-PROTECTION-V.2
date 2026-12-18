@@ -351,4 +351,32 @@ class ReportApprovalTest extends TestCase
             'status' => 'pending_approval',
         ]);
     }
+    public function test_approval_must_match_current_report_hash_for_download_and_public_verification(): void
+    {
+        $issuer = $this->account('admin', 'issuer-hash-binding');
+        $counselor = $this->account('guru_bk', 'bk-hash-binding');
+        $counselor->staffProfile()->create(['employment_status' => 'active']);
+        $principal = $this->account('principal', 'principal-hash-binding');
+        $report = $this->report($issuer);
+
+        $this->actingAs($counselor)
+            ->post(route('reports.approvals.store', $report))
+            ->assertRedirect();
+        $this->actingAs($principal)
+            ->post(route('reports.approvals.store', $report))
+            ->assertRedirect();
+
+        $report->update(['report_hash' => hash('sha256', 'snapshot-yang-berubah')]);
+
+        $this->actingAs($principal)
+            ->get(route('admin.reports.download', $report->fresh()))
+            ->assertForbidden();
+
+        $this->get(route('reports.verify.public', $report->fresh()->report_hash))
+            ->assertOk()
+            ->assertSee('LAPORAN BELUM DISETUJUI LENGKAP')
+            ->assertDontSee('Guru BK Penguji')
+            ->assertSee('Belum ada persetujuan tercatat.');
+    }
+
 }
