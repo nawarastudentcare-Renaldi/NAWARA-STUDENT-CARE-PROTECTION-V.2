@@ -160,11 +160,29 @@ class ReportController extends Controller
             'Total poin pelanggaran terverifikasi pada periode: ' . $summary['verified_violation_points'],
             '', 'RINCIAN STATUS PENGADUAN FORMAL',
         ];
-        foreach ($summary['complaint_statuses'] as $status => $total) { $lines[] = str_replace('_', ' ', ucfirst($status)) . ': ' . $total; }
+        if ($summary['complaint_statuses'] === []) {
+            $lines[] = 'Tidak ada pengaduan pada periode ini.';
+        } else {
+            foreach ($summary['complaint_statuses'] as $status => $total) {
+                $lines[] = str_replace('_', ' ', ucfirst($status)) . ': ' . $total;
+            }
+        }
         $lines[] = ''; $lines[] = 'RINCIAN STATUS KONSULTASI BK';
-        foreach ($summary['consultation_statuses'] as $status => $total) { $lines[] = ucfirst($status) . ': ' . $total; }
+        if ($summary['consultation_statuses'] === []) {
+            $lines[] = 'Tidak ada konsultasi BK pada periode ini.';
+        } else {
+            foreach ($summary['consultation_statuses'] as $status => $total) {
+                $lines[] = ucfirst($status) . ': ' . $total;
+            }
+        }
         $lines[] = ''; $lines[] = 'RINCIAN STATUS RUANG CERITA';
-        foreach ($summary['story_statuses'] as $status => $total) { $lines[] = str_replace('_', ' ', ucfirst($status)) . ': ' . $total; }
+        if ($summary['story_statuses'] === []) {
+            $lines[] = 'Tidak ada percakapan Ruang Cerita pada periode ini.';
+        } else {
+            foreach ($summary['story_statuses'] as $status => $total) {
+                $lines[] = str_replace('_', ' ', ucfirst($status)) . ': ' . $total;
+            }
+        }
         $lines[] = '';
         $lines[] = 'CATATAN PRIVASI: Dokumen ini hanya berisi rekapitulasi agregat. Identitas murid, isi cerita, uraian kasus, bukti, dan catatan internal tidak disertakan.';
         $lines[] = ''; $lines[] = 'VERIFIKASI DOKUMEN';
