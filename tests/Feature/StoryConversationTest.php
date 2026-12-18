@@ -1277,6 +1277,8 @@ class StoryConversationTest extends TestCase
         $this->assertStringContainsString('0.85 0.70 0.27 rg', $pdf); // Gold accent.
         $this->assertStringContainsString('/LogoNawara Do', $pdf);
         $this->assertStringContainsString('/LogoSchool Do', $pdf);
+        $this->assertSame(2, substr_count($pdf, '/Subtype /Image'));
+        $this->assertSame(2, substr_count($pdf, '/Filter /DCTDecode'));
         $this->assertStringContainsString('(NAWARA - INTERNAL) Tj', $pdf);
 
         $confidentialPdf = \App\Support\NawaraPdfReport::render(['Data investigasi.'], true);
