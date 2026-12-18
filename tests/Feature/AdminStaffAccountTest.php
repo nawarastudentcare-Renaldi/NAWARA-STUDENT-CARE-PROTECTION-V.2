@@ -62,17 +62,17 @@ class AdminStaffAccountTest extends TestCase
             'email' => 'petugas-tidak-diizinkan@example.test',
             'role' => 'guru_bk',
             'initial_password' => 'PasswordAwal123',
-        ])->assertForbidden();
+        ])->assertUnauthorized();
 
         $this->put(route('admin.staff-accounts.update', $staff), [
             'name' => 'Nama Tidak Diizinkan',
             'username' => 'nama-tidak-diizinkan',
             'email' => 'nama-tidak-diizinkan@example.test',
             'employee_number' => 'BK-SEC-001',
-        ])->assertForbidden();
+        ])->assertUnauthorized();
 
         $this->patch(route('admin.staff-accounts.status', $staff))
-            ->assertForbidden();
+            ->assertUnauthorized();
 
         $this->assertDatabaseMissing('users', ['username' => 'petugas-tidak-diizinkan']);
         $this->assertSame('Pengguna Uji', $staff->fresh()->name);
