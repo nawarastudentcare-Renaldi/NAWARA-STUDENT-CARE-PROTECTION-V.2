@@ -24,10 +24,10 @@ class StudentDisciplinePdfReport
             '',
             'RINGKASAN KATEGORI PEMBINAAN',
             'Kategori: MERAH',
-            'Total poin pelanggaran aktif: ' . (int) ($summary['total_points'] ?? 0),
+            'Total poin pelanggaran terverifikasi: ' . (int) ($summary['total_points'] ?? 0),
             'Batas kategori merah: 50 poin atau lebih',
             '',
-            'RINCIAN PELANGGARAN AKTIF',
+            'RINCIAN PELANGGARAN TERVERIFIKASI',
         ];
 
         $violations = $summary['violations'] ?? [];
