@@ -22,9 +22,9 @@
 <section class="panel"><h2>Riwayat Pelanggaran</h2>
 @forelse($student->violations as $violation)
 <article class="record">
-<strong>{{ $violation->category }} · {{ in_array($violation->status,['verified','active'],true) ? $violation->points.' poin dihitung' : '0 poin dihitung' }}</strong>
+<strong>{{ $violation->category }} · {{ $violation->status === 'verified' ? $violation->points.' poin dihitung' : '0 poin dihitung' }}</strong>
 <p class="muted">{{ $violation->incident_date?->format('d/m/Y') }} ·
-{{ match($violation->status) {'pending_verification'=>'Menunggu Verifikasi','verified'=>'Terverifikasi','unproven'=>'Tidak Terbukti','revoked'=>'Dibatalkan','active'=>'Terverifikasi (data lama)',default=>'Status tidak diketahui'} }}
+{{ match($violation->status) {'pending_verification'=>'Menunggu Verifikasi','verified'=>'Terverifikasi','unproven'=>'Tidak Terbukti','revoked'=>'Dibatalkan','active'=>'Data lama (tidak dihitung)',default=>'Status tidak diketahui'} }}
 · Dicatat {{ $violation->recorder?->name ?? '—' }}</p>
 <p>{{ $violation->description }}</p>
 @if($violation->student_response)
