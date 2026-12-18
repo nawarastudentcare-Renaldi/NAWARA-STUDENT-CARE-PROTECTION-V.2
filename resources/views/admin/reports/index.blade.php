@@ -38,7 +38,11 @@
 @endforelse
 </td>
 <td>
+@if($officialReport->status === 'approved')
 <a class="export" href="{{ route('admin.reports.download', $officialReport) }}">Unduh PDF resmi</a>
+@else
+<span class="muted">PDF final tersedia setelah persetujuan lengkap.</span>
+@endif
 @if(auth()->user()->role === 'guru_bk' && $officialReport->status === 'pending_approval')
 <form method="POST" action="{{ route('reports.approvals.store', $officialReport) }}">@csrf<button type="submit">Setujui sebagai Guru BK</button></form>
 @elseif(auth()->user()->role === 'principal' && $officialReport->status === 'awaiting_principal')
