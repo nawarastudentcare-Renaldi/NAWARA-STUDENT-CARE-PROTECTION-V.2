@@ -15,14 +15,10 @@ class EnsurePasswordChanged
         $user = $request->user();
 
         if ($user && $user->status !== 'approved') {
-            // Revoke sessions for accounts that are no longer approved.
-            // Role and active-employment authorization is enforced by role middleware.
-            $statusCode = $user->status === 'pending' ? 401 : 403;
-            auth()->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            abort($statusCode, 'Akun tidak aktif atau belum disetujui.');
+            // Keep the denied session stable so every protected request receives
+            // the same authorization response. Staff deactivation revokes database
+            // sessions transactionally in the account-management controller.
+            abort(401, 'Akun tidak aktif atau belum disetujui.');
         }
 
         if (
