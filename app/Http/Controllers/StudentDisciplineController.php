@@ -36,6 +36,13 @@ class StudentDisciplineController extends Controller
             return;
         }
 
+        $designatedAdminId = \App\Models\StoryIdentitySetting::query()->whereKey(1)->value('authorized_admin_user_id');
+        abort_unless(
+            (int) $designatedAdminId !== (int) $user->id,
+            403,
+            'Admin Utama memiliki akses pemantauan baca-saja dan tidak menjalankan fungsi Guru BK pengganti.'
+        );
+
         $activeCounselorExists = StaffProfile::query()
             ->where('employment_status', 'active')
             ->whereHas('user', fn ($query) => $query
