@@ -615,7 +615,6 @@ class FormalComplaintController extends Controller
                 abort(403);
             }
 
-            $setting = StoryIdentitySetting::query()->lockForUpdate()->first();
             $lockedComplaint = FormalComplaint::query()
                 ->lockForUpdate()
                 ->findOrFail($complaint->id);
