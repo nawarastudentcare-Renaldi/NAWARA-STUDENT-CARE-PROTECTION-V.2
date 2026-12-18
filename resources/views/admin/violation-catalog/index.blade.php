@@ -17,7 +17,7 @@
 <div class="grid">
 <div><label>Jenis pelanggaran</label><input name="category" minlength="3" maxlength="120" required value="{{ old('category') }}"></div>
 <div><label>Dasar / keterangan resmi</label><input name="description" minlength="10" maxlength="2000" required value="{{ old('description') }}"></div>
-<div><label>Bobot poin</label><input type="number" name="points" min="1" max="50" required value="{{ old('points') }}"></div>
+<div><label>Bobot poin</label><input type="number" name="points" min="1"  required value="{{ old('points') }}"></div>
 </div><button type="submit">Tambah Katalog</button>
 </form>
 </section>
@@ -33,7 +33,7 @@
 <form method="POST" action="{{ route('admin.violation-catalog.update',$item) }}">@csrf @method('PATCH')
 <label>Jenis</label><input name="category" required maxlength="120" value="{{ $item->category }}">
 <label>Dasar / keterangan</label><textarea name="description" required minlength="10" maxlength="2000">{{ $item->description }}</textarea>
-<label>Poin</label><input type="number" name="points" min="1" max="50" required value="{{ $item->points }}">
+<label>Poin</label><input type="number" name="points" min="1"  required value="{{ $item->points }}">
 <button type="submit">Simpan Perubahan</button>
 </form>
 <form method="POST" action="{{ route('admin.violation-catalog.toggle',$item) }}">@csrf @method('PATCH')
