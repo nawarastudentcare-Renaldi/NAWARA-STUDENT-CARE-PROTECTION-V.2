@@ -5,7 +5,7 @@
 </style></head><body><main>
 <header><h1>Laporan & Rekapitulasi NAWARA</h1><p>Ringkasan agregat seluruh modul untuk pemantauan Admin dan Guru BK. Tidak menampilkan isi cerita, identitas anonim, deskripsi kasus, atau catatan internal.</p></header>
 <p><a href="{{ auth()->user()->role === 'guru_bk' ? route('guru-bk.dashboard') : route('admin.dashboard') }}">← Kembali ke Dashboard</a></p>
-<section class="panel"><h2>Filter Periode</h2><form method="GET" action="{{ route('admin.reports.index') }}"><label>Dari <input type="date" name="date_from" value="{{ $filters['date_from'] ?? '' }}"></label> <label>Sampai <input type="date" name="date_to" value="{{ $filters['date_to'] ?? '' }}"></label><button type="submit">Terapkan</button><a class="export" href="{{ route('admin.reports.export', request()->query()) }}">Ekspor CSV</a> <a class="export" href="{{ route('admin.reports.print', request()->query()) }}" target="_blank" rel="noopener">Cetak / Simpan PDF</a></form></section>
+<section class="panel"><h2>Filter Periode</h2><form method="GET" action="{{ route('admin.reports.index') }}"><label>Dari <input type="date" name="date_from" value="{{ $filters['date_from'] ?? '' }}"></label> <label>Sampai <input type="date" name="date_to" value="{{ $filters['date_to'] ?? '' }}"></label><button type="submit">Terapkan</button><a class="export" href="{{ route('admin.reports.print', request()->query()) }}" target="_blank" rel="noopener">Cetak / Simpan PDF</a></form></section>
 <section class="grid">
 <div class="metric">Pengaduan formal<strong>{{ $summary['complaint_total'] }}</strong><span class="muted">Semua status</span></div>
 <div class="metric">Konsultasi BK<strong>{{ $summary['consultation_total'] }}</strong><span class="muted">Semua status</span></div>
