@@ -63,7 +63,7 @@ class ReportController extends Controller
                 ->where('declaration_version', AntiBullyingDeclarationVersion::query()->where('status', 'published')->latest('published_at')->value('version'))
                 ->distinct('user_id')->count('user_id'),
             'violation_records' => (clone $violations)->count(),
-            'active_violation_points' => (int) (clone $violations)->sum('points'),
+            'verified_violation_points' => (int) (clone $violations)->sum('points'),
             'active_suspensions' => (clone $suspensions)->whereDate('starts_on', '<=', now()->toDateString())->whereDate('ends_on', '>=', now()->toDateString())->count(),
         ];
     }
@@ -157,7 +157,7 @@ class ReportController extends Controller
             'Murid yang menyatakan Deklarasi Anti-Bullying: ' . $summary['declaration_participants'],
             'Skorsing yang sedang berlangsung: ' . $summary['active_suspensions'],
             'Pelanggaran terverifikasi pada periode: ' . $summary['violation_records'],
-            'Total poin pelanggaran terverifikasi pada periode: ' . $summary['active_violation_points'],
+            'Total poin pelanggaran terverifikasi pada periode: ' . $summary['verified_violation_points'],
             '', 'RINCIAN STATUS PENGADUAN FORMAL',
         ];
         foreach ($summary['complaint_statuses'] as $status => $total) { $lines[] = str_replace('_', ' ', ucfirst($status)) . ': ' . $total; }
@@ -317,7 +317,7 @@ class ReportController extends Controller
             'Murid yang menyatakan Deklarasi Anti-Bullying: ' . ($summary['declaration_participants'] ?? 0),
             'Skorsing yang sedang berlangsung: ' . ($summary['active_suspensions'] ?? 0),
             'Catatan pelanggaran aktif pada periode: ' . ($summary['violation_records'] ?? 0),
-            'Total poin pelanggaran aktif pada periode: ' . ($summary['active_violation_points'] ?? 0),
+            'Total poin pelanggaran aktif pada periode: ' . ($summary['verified_violation_points'] ?? 0),
             '',
             'CATATAN PRIVASI: Dokumen ini memuat rekapitulasi agregat tanpa identitas murid, isi cerita, uraian pengaduan, bukti, atau catatan internal.',
             '',
