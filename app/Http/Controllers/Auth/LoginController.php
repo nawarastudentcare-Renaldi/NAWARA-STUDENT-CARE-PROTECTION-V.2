@@ -40,9 +40,27 @@ class LoginController extends Controller
                 ->onlyInput('username');
         }
 
+        $authenticatedUser = $request->user();
+
+        // Do not establish a usable session for a Guru BK whose employment has ended.
+        if (
+            $authenticatedUser->role === 'guru_bk'
+            && $authenticatedUser->staffProfile()->value('employment_status') !== 'active'
+        ) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()
+                ->withErrors([
+                    'username' => 'NIS/username atau password salah, atau akun belum disetujui.',
+                ])
+                ->onlyInput('username');
+        }
+
         $request->session()->regenerate();
 
-        if ($request->user()->must_change_password) {
+        if ($authenticatedUser->must_change_password) {
             return redirect()->route('password.change');
         }
 
