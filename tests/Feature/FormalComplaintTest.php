@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\FormalComplaint;
 use App\Models\FormalComplaintTeamAssignment;
+use App\Models\FormalComplaintMessage;
+use App\Models\StoryIdentitySetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -47,6 +49,65 @@ class FormalComplaintTest extends TestCase
         $user = $this->user($role, $username);
         $user->staffProfile()->create(['employment_status' => 'active']);
         return $user;
+    }
+
+    public function test_designated_admin_can_monitor_all_complaint_messages_read_only_while_regular_admin_cannot_read_private_history(): void
+    {
+        $student = $this->student('murid-admin-utama-monitor');
+        $counselor = $this->staff('guru_bk', 'bk-admin-utama-monitor');
+        $designatedAdmin = $this->user('admin', 'admin-utama-monitor');
+        $regularAdmin = $this->user('admin', 'admin-biasa-monitor');
+
+        StoryIdentitySetting::query()->forceCreate([
+            'id' => 1,
+            'code_hash' => Hash::make('KodeRahasia-NAWARA-2026'),
+            'authorized_admin_user_id' => $designatedAdmin->id,
+            'changed_by_user_id' => $designatedAdmin->id,
+        ]);
+
+        $complaint = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $counselor->id,
+            'reference_number' => 'NWR-ADMIN-UTAMA-READONLY',
+            'category' => 'perundungan_verbal',
+            'title' => 'Kasus untuk pemantauan Admin Utama',
+            'description' => 'Uraian pengaduan untuk menguji akses pemantauan dan kerahasiaan riwayat.',
+            'status' => 'in_review',
+            'assigned_at' => now(),
+        ]);
+
+        FormalComplaintMessage::create([
+            'formal_complaint_id' => $complaint->id,
+            'sender_user_id' => $counselor->id,
+            'message' => 'Riwayat percakapan privat yang hanya dapat dibaca Admin Utama dan petugas terkait.',
+        ]);
+
+        $this->actingAs($designatedAdmin)
+            ->get(route('guru-bk.complaints.show', $complaint))
+            ->assertOk()
+            ->assertSee('Riwayat percakapan privat yang hanya dapat dibaca Admin Utama');
+
+        $this->actingAs($regularAdmin)
+            ->get(route('guru-bk.complaints.show', $complaint))
+            ->assertOk()
+            ->assertDontSee('Riwayat percakapan privat yang hanya dapat dibaca Admin Utama');
+
+        $ownedByDesignated = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $designatedAdmin->id,
+            'reference_number' => 'NWR-ADMIN-UTAMA-READONLY-2',
+            'category' => 'lainnya',
+            'title' => 'Kasus simulasi penugasan lama',
+            'description' => 'Simulasi penugasan lama untuk memastikan Admin Utama tetap baca-saja.',
+            'status' => 'in_review',
+            'assigned_at' => now(),
+        ]);
+
+        $this->actingAs($designatedAdmin)
+            ->post(route('admin.complaints.reply', $ownedByDesignated), [
+                'message' => 'Admin Utama tidak boleh membalas atas nama petugas.',
+            ])
+            ->assertForbidden();
     }
 
     public function test_student_complaint_is_automatically_assigned_to_lowest_workload_counselor(): void
