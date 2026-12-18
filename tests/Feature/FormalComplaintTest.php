@@ -255,6 +255,93 @@ class FormalComplaintTest extends TestCase
         ])->assertForbidden();
     }
 
+    public function test_only_principal_can_reassign_escalated_complaint_to_an_eligible_handler(): void
+    {
+        $student = $this->student('murid-reassign-principal');
+        $first = $this->staff('guru_bk', 'bk-reassign-first');
+        $second = $this->staff('guru_bk', 'bk-reassign-second');
+        $admin = $this->user('admin', 'admin-reassign-denied');
+        $principal = $this->user('principal', 'principal-reassign-handler');
+
+        $complaint = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $first->id,
+            'reference_number' => 'NWR-REASSIGN-001',
+            'category' => 'perundungan_verbal',
+            'title' => 'Kasus eskalasi untuk uji penugasan',
+            'description' => 'Uraian kasus eskalasi untuk pengujian penetapan ulang penanggung jawab.',
+            'status' => 'escalated',
+            'assigned_at' => now()->subDay(),
+            'escalated_at' => now(),
+            'escalation_note' => 'Kasus memerlukan koordinasi dan penetapan penanggung jawab oleh Kepala Sekolah.',
+        ]);
+
+        $payload = [
+            'assigned_to_user_id' => $second->id,
+            'assignment_reason' => 'Perubahan dilakukan untuk memastikan kesinambungan pendampingan kasus eskalasi.',
+        ];
+
+        $this->actingAs($admin)
+            ->patch(route('principal.complaints.counselor.assign', $complaint), $payload)
+            ->assertForbidden();
+
+        $this->actingAs($principal)
+            ->patch(route('principal.complaints.counselor.assign', $complaint), $payload)
+            ->assertRedirect(route('principal.complaints.index'));
+
+        $this->assertDatabaseHas('formal_complaints', [
+            'id' => $complaint->id,
+            'assigned_to_user_id' => $second->id,
+            'assigned_by_user_id' => $principal->id,
+            'assignment_reason' => $payload['assignment_reason'],
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $principal->id,
+            'event' => 'complaint.counselor_assignment_changed',
+            'subject_id' => $complaint->id,
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'notifiable_id' => $second->id,
+        ]);
+    }
+
+    public function test_principal_can_assign_admin_as_substitute_only_when_no_active_counselor_exists(): void
+    {
+        $student = $this->student('murid-admin-substitute');
+        $admin = $this->user('admin', 'admin-substitute-principal');
+        $principal = $this->user('principal', 'principal-admin-substitute');
+        $complaint = FormalComplaint::create([
+            'student_id' => $student->student->id,
+            'assigned_to_user_id' => $admin->id,
+            'reference_number' => 'NWR-SUBSTITUTE-001',
+            'category' => 'perundungan_verbal',
+            'title' => 'Kasus petugas pengganti',
+            'description' => 'Uraian kasus untuk menguji penugasan Admin sebagai petugas pengganti.',
+            'status' => 'escalated',
+            'assigned_at' => now(),
+            'escalated_at' => now(),
+            'escalation_note' => 'Tidak tersedia Guru BK aktif sehingga diperlukan petugas pengganti.',
+        ]);
+
+        $this->actingAs($principal)
+            ->patch(route('principal.complaints.counselor.assign', $complaint), [
+                'assigned_to_user_id' => $admin->id,
+                'assignment_reason' => 'Admin ditetapkan sebagai pengganti karena tidak ada Guru BK aktif.',
+            ])
+            ->assertRedirect(route('principal.complaints.index'));
+
+        $activeCounselor = $this->staff('guru_bk', 'bk-substitute-blocked');
+        $this->actingAs($principal)
+            ->patch(route('principal.complaints.counselor.assign', $complaint), [
+                'assigned_to_user_id' => $admin->id,
+                'assignment_reason' => 'Pengujian penolakan Admin ketika Guru BK aktif sudah tersedia.',
+            ])
+            ->assertSessionHasErrors('assigned_to_user_id');
+
+        $this->assertSame($admin->id, $complaint->fresh()->assigned_to_user_id);
+        $this->assertNotNull($activeCounselor->fresh()->staffProfile);
+    }
+
     public function test_only_principal_can_assign_anti_bullying_team_after_escalation(): void
     {
         $student = $this->student();
