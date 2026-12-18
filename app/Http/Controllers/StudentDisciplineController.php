@@ -69,7 +69,7 @@ class StudentDisciplineController extends Controller
 
         $students = Student::query()
             ->with(['user', 'classHistories' => fn ($query) => $query->where('status', 'active')->with('schoolClass')])
-            ->withSum(['violations as active_violation_points' => fn ($query) => $query->where('status', 'active')], 'points')
+            ->withSum(['violations as active_violation_points' => fn ($query) => $query->whereIn('status', ['verified', 'active'])], 'points')
             ->orderBy('id')
             ->paginate(25);
 
@@ -86,14 +86,19 @@ class StudentDisciplineController extends Controller
         $this->authorizeStaff($request);
 
         $student->load(['user', 'classHistories' => fn ($query) => $query->where('status', 'active')->with('schoolClass')]);
-        $student->load(['violations' => fn ($query) => $query->with('recorder')->latest('incident_date')->latest()]);
+        $student->load(['violations' => fn ($query) => $query->with(['recorder', 'verifier', 'catalog'])->latest('incident_date')->latest()]);
         $student->load(['suspensions' => fn ($query) => $query->with(['creator', 'tasks'])->latest()]);
         $student->load(['parentSummons' => fn ($query) => $query->with('recorder')->latest('summons_date')->latest()]);
 
         $points = $this->pointsFor($student);
         $level = $this->levelFor($points);
 
-        return view('staff.discipline.show', compact('student', 'points', 'level'));
+        $catalog = \App\Models\ViolationCatalog::query()
+            ->where('is_active', true)
+            ->orderBy('category')
+            ->get();
+
+        return view('staff.discipline.show', compact('student', 'points', 'level', 'catalog'));
     }
 
     public function storeParentSummons(Request $request, Student $student): RedirectResponse
