@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AntiBullyingDeclaration;
 use App\Models\AntiBullyingDeclarationVersion;
+use App\Models\FormalComplaint;
 use App\Models\StudentSuspension;
 use App\Models\StudentViolation;
 use App\Models\User;
@@ -48,6 +49,47 @@ class ReportsAndNotificationsTest extends TestCase
         $this->assertStringContainsString('LAPORAN & REKAPITULASI', $export->getContent());
         $this->assertStringContainsString('CATATAN PRIVASI:', $export->getContent());
         $this->assertStringNotContainsString('description', $export->getContent());
+    }
+
+    public function test_aggregate_pdf_excludes_complaint_identity_and_confidential_case_content(): void
+    {
+        $admin = $this->account('admin', 'admin-report-privacy');
+        $studentUser = $this->account('student', 'student-report-privacy');
+        $student = $studentUser->student()->create([
+            'nis' => 'NIS-PRIVATE-REPORT-001',
+            'gender' => 'P',
+            'program' => 'bilingual',
+            'enrollment_status' => 'active',
+        ]);
+
+        FormalComplaint::create([
+            'student_id' => $student->id,
+            'assigned_to_user_id' => $admin->id,
+            'reference_number' => 'NWR-PRIVATE-REPORT-001',
+            'category' => 'lainnya',
+            'title' => 'JUDUL KASUS SANGAT RAHASIA',
+            'description' => 'URAIAN KASUS YANG TIDAK BOLEH MASUK PDF AGREGAT',
+            'status' => 'submitted',
+        ]);
+
+        $pdf = $this->actingAs($admin)->get(route('admin.reports.print'));
+        $pdf->assertOk()->assertHeader('content-type', 'application/pdf');
+
+        foreach ([
+            'JUDUL KASUS SANGAT RAHASIA',
+            'URAIAN KASUS YANG TIDAK BOLEH MASUK PDF AGREGAT',
+            'NWR-PRIVATE-REPORT-001',
+            'NIS-PRIVATE-REPORT-001',
+            $studentUser->name,
+        ] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $pdf->getContent());
+        }
+
+        $this->assertStringContainsString('Pengaduan formal: 1', $pdf->getContent());
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $admin->id,
+            'event' => 'report.aggregate_pdf_downloaded',
+        ]);
     }
 
     public function test_global_report_counts_only_participants_of_the_current_published_declaration_version(): void
