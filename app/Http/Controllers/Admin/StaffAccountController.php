@@ -67,6 +67,7 @@ class StaffAccountController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $validated): void {
+            $this->lockAdminActor($request);
             $user = new User();
             $user->forceFill([
                 'name' => $validated['name'],
@@ -134,6 +135,7 @@ class StaffAccountController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $user, $validated): void {
+            $this->lockAdminActor($request);
             // Serialize profile edits with account status changes and personnel
             // management so audit values are read from locked, current rows.
             $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
@@ -197,6 +199,7 @@ class StaffAccountController extends Controller
         abort_unless($this->isManagedStaff($user), 404);
 
         $newStatus = DB::transaction(function () use ($request, $user): string {
+            $this->lockAdminActor($request);
             // Use the same User -> StaffProfile lock order as student intake
             // and personnel updates to avoid cross-flow deadlocks.
             $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
@@ -289,6 +292,19 @@ class StaffAccountController extends Controller
             ->with('success', $newStatus === 'approved'
                 ? 'Akun petugas berhasil diaktifkan.'
                 : 'Akun petugas berhasil dinonaktifkan.');
+    }
+
+    private function lockAdminActor(Request $request): User
+    {
+        $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+
+        abort_unless(
+            $actor->role === UserRole::Admin->value && $actor->status === 'approved',
+            403,
+            'Aksi ini hanya dapat dilakukan oleh Admin Sekolah dengan akun aktif.'
+        );
+
+        return $actor;
     }
 
     private function isManagedStaff(User $user): bool
