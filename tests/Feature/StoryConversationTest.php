@@ -91,6 +91,41 @@ class StoryConversationTest extends TestCase
         return (string) ($notice?->id ?? '');
     }
 
+    public function test_admin_utama_can_monitor_story_history_but_cannot_reply_as_substitute(): void
+    {
+        $student = $this->student();
+        $counselor = $this->counselor('bk-admin-utama-readonly');
+        $designatedAdmin = $this->user('admin', 'admin-utama-story-readonly');
+
+        StoryIdentitySetting::query()->forceCreate([
+            'id' => 1,
+            'code_hash' => Hash::make('KodeRahasia-NAWARA-2026'),
+            'authorized_admin_user_id' => $designatedAdmin->id,
+            'changed_by_user_id' => $designatedAdmin->id,
+        ]);
+
+        $this->actingAs($student)->post(route('student.stories.store'), [
+            'counselor_staff_profile_id' => $counselor->staffProfile->id,
+            'is_anonymous' => '1',
+            'message' => 'Riwayat cerita untuk pemantauan Admin Utama secara baca-saja.',
+        ])->assertRedirect();
+
+        $conversation = StoryConversation::query()->firstOrFail();
+        $counselor->staffProfile()->update(['employment_status' => 'inactive']);
+
+        $this->actingAs($designatedAdmin)
+            ->get(route('admin.stories.show', $conversation))
+            ->assertOk()
+            ->assertSee('Riwayat cerita untuk pemantauan Admin Utama secara baca-saja.')
+            ->assertDontSee('Kirim Balasan sebagai Admin Pengganti');
+
+        $this->actingAs($designatedAdmin)
+            ->post(route('admin.stories.substitute-reply', $conversation), [
+                'message' => 'Admin Utama tidak boleh membalas atas nama petugas.',
+            ])
+            ->assertForbidden();
+    }
+
     public function test_student_can_create_anonymous_story_and_choose_active_counselor(): void
     {
         $student = $this->student();
