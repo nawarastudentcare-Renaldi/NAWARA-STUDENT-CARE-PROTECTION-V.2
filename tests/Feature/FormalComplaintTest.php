@@ -84,12 +84,12 @@ class FormalComplaintTest extends TestCase
         ]);
 
         $this->actingAs($designatedAdmin)
-            ->get(route('guru-bk.complaints.show', $complaint))
+            ->get(route('admin.complaints.show', $complaint))
             ->assertOk()
             ->assertSee('Riwayat percakapan privat yang hanya dapat dibaca Admin Utama');
 
         $this->actingAs($regularAdmin)
-            ->get(route('guru-bk.complaints.show', $complaint))
+            ->get(route('admin.complaints.show', $complaint))
             ->assertOk()
             ->assertDontSee('Riwayat percakapan privat yang hanya dapat dibaca Admin Utama');
 
@@ -289,7 +289,7 @@ class FormalComplaintTest extends TestCase
             'assigned_at' => now(),
         ]);
 
-        $this->actingAs($other)->get(route('guru-bk.complaints.show', $complaint))->assertForbidden();
+        $this->actingAs($other)->get(route('admin.complaints.show', $complaint))->assertForbidden();
 
         $this->actingAs($assigned)->post(route('guru-bk.complaints.escalate', $complaint), [
             'escalation_note' => 'Kasus ini memerlukan kewenangan dan dukungan lintas pihak.',
