@@ -87,8 +87,9 @@ class ReportsAndNotificationsTest extends TestCase
         }
 
         $this->assertStringContainsString('Pengaduan formal: 1', $pdf->getContent());
-        $this->assertMatchesRegularExpression('/Hash SHA-256 dokumen: [A-F0-9]{16}\.\.\./', $pdf->getContent());
-        $this->assertStringContainsString('Hash lengkap 64 karakter tersedia pada halaman verifikasi resmi.', $pdf->getContent());
+        $report = OfficialReport::query()->latest('id')->firstOrFail();
+        $this->assertStringContainsString('Hash SHA-256 data laporan: ' . $report->report_hash, $pdf->getContent());
+        $this->assertStringContainsString('Hash ini memverifikasi snapshot data laporan, bukan byte PDF setelah diunduh.', $pdf->getContent());
         $this->assertDatabaseHas('audit_logs', [
             'actor_user_id' => $admin->id,
             'event' => 'report.aggregate_pdf_downloaded',
