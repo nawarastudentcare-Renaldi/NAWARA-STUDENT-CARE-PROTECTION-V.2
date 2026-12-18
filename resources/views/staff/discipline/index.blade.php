@@ -5,6 +5,7 @@
 </style></head><body><main>
 <header><h1>Poin Pelanggaran & Skorsing</h1><p>Pencatatan internal untuk Admin dan Guru BK. Rincian poin tidak ditampilkan kepada murid maupun wali murid.</p></header>
 <p><a href="{{ route(auth()->user()->role === 'admin' ? 'admin.dashboard' : 'guru-bk.dashboard') }}">← Kembali ke Dashboard</a></p>
+@if($isAdminUtamaReadOnly)<p class="muted">Mode Admin Utama: pemantauan baca-saja. Anda dapat melihat ringkasan dan rincian pembinaan, tetapi tidak dapat mengubah catatan atau keputusan.</p>@endif
 <section class="panel"><h2>Daftar Murid</h2><p class="muted">Hijau: di bawah 30 poin · Kuning: 30–49 poin · Merah: 50 poin atau lebih. Poin dihitung dari catatan aktif.</p>
 <div class="table-wrap"><table><thead><tr><th>Murid</th><th>NIS</th><th>Kelas aktif</th><th>Total poin terverifikasi</th><th>Status pembinaan</th><th></th></tr></thead><tbody>
 @forelse($students as $student)
