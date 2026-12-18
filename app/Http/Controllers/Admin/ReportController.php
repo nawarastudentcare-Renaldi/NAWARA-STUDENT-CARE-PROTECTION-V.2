@@ -103,10 +103,23 @@ class ReportController extends Controller
         $reportHash = hash('sha256', json_encode(['filters' => $filters, 'summary' => $summary, 'issued_at' => $issuedAt->toIso8601String()], JSON_THROW_ON_ERROR));
         $verificationUrl = URL::signedRoute('reports.verify', ['hash' => $reportHash, 'date_from' => $filters['date_from'] ?? null, 'date_to' => $filters['date_to'] ?? null, 'issued_at' => $issuedAt->timestamp]);
         $reportNumber = 'NWR-' . strtoupper(substr($reportHash, 0, 12));
+
+        // Each generated PDF becomes a distinct official record that can enter
+        // the two-stage approval workflow; the original snapshot is immutable.
+        $officialReport = OfficialReport::create([
+            'report_number' => $reportNumber,
+            'report_hash' => $reportHash,
+            'filters' => $filters,
+            'summary' => $summary,
+            'issued_by_user_id' => $request->user()->id,
+            'issued_at' => $issuedAt,
+            'status' => 'pending_approval',
+        ]);
+
         $lines = [
             'Nomor dokumen: ' . $reportNumber,
             'Periode laporan: ' . ($filters['date_from'] ?? 'Semua tanggal') . ' s.d. ' . ($filters['date_to'] ?? 'Semua tanggal'),
-            'Tanggal diterbitkan: ' . $issuedAt->format('d-m-Y H:i:s'),
+            'Tanggal diterbitkan: ' . $issuedAt->format('d-m-Y H:i:s'),\n            'Status pengesahan: Menunggu persetujuan Guru BK dan Kepala Sekolah',
             '', 'RINGKASAN UTAMA',
             'Pengaduan formal: ' . $summary['complaint_total'],
             'Konsultasi BK: ' . $summary['consultation_total'],
