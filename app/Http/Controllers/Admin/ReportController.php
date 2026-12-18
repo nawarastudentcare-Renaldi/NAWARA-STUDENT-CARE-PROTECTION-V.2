@@ -109,7 +109,7 @@ class ReportController extends Controller
             'issued_at' => $issuedAt->toIso8601String(),
             'document_nonce' => bin2hex(random_bytes(16)),
         ], JSON_THROW_ON_ERROR));
-        $verificationUrl = URL::signedRoute('reports.verify', ['hash' => $reportHash, 'date_from' => $filters['date_from'] ?? null, 'date_to' => $filters['date_to'] ?? null, 'issued_at' => $issuedAt->timestamp]);
+        $verificationUrl = URL::to('/v/' . $reportHash);
         $reportNumber = 'NWR-' . strtoupper(substr($reportHash, 0, 12));
 
         // Each generated PDF becomes a distinct official record that can enter
@@ -151,7 +151,7 @@ class ReportController extends Controller
         $lines[] = $verificationUrl;
         $lines[] = 'Hash SHA-256 dokumen: ' . strtoupper(substr($reportHash, 0, 16)) . '...';
         $lines[] = 'Hash lengkap 64 karakter tersedia pada halaman verifikasi resmi.';
-        $pdf = \App\Support\NawaraPdfReport::render($lines, false, 'LAPORAN & REKAPITULASI', 'DOKUMEN INTERNAL - REKAPITULASI AGREGAT');
+        $pdf = \App\Support\NawaraPdfReport::render($lines, false, 'LAPORAN & REKAPITULASI', 'DOKUMEN INTERNAL - REKAPITULASI AGREGAT', $verificationUrl);
 
         AuditLog::create([
             'actor_user_id' => $request->user()->id,
@@ -202,6 +202,25 @@ class ReportController extends Controller
                 && ($report->filters['date_to'] ?? null) === ($metadata['date_to'] ?? null),
             404
         );
+
+        return $this->verificationView($report);
+    }
+
+    public function verifyPublic(Request $request, string $hash): View
+    {
+        abort_unless(preg_match('/^[a-f0-9]{64}$/', $hash) === 1, 404);
+
+        $report = OfficialReport::query()
+            ->with(['approvals.signer'])
+            ->where('report_hash', $hash)
+            ->firstOrFail();
+
+        return $this->verificationView($report);
+    }
+
+    private function verificationView(OfficialReport $report): View
+    {
+        $report->loadMissing(['approvals.signer']);
 
         return view('reports.verify', [
             'report' => $report,
