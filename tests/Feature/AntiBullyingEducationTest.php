@@ -19,7 +19,7 @@ class AntiBullyingEducationTest extends TestCase
 
     private function user(string $role, string $username): User
     {
-        $user = User::forceCreate([
+        return User::forceCreate([
             'name' => 'Nama '.$username,
             'username' => $username,
             'email' => $username.'@example.test',
@@ -28,12 +28,6 @@ class AntiBullyingEducationTest extends TestCase
             'password' => 'Password12345',
             'must_change_password' => false,
         ]);
-
-        if ($role === 'guru_bk') {
-            $user->staffProfile()->create(['employment_status' => 'active']);
-        }
-
-        return $user;
     }
 
     public function test_admin_can_create_and_publish_anti_bullying_material(): void
