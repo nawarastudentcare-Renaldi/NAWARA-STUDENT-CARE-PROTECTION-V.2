@@ -6,6 +6,7 @@ use App\Models\OfficialReport;
 use App\Models\ReportApproval;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class ReportApprovalTest extends TestCase
@@ -126,4 +127,48 @@ class ReportApprovalTest extends TestCase
             'status' => 'awaiting_principal',
         ]);
     }
+
+    public function test_signed_verification_page_matches_persisted_report_and_displays_approvers(): void
+    {
+        $issuer = $this->account('admin', 'issuer-verify');
+        $counselor = $this->account('guru_bk', 'bk-verify');
+        $counselor->update(['name' => 'Guru BK Penguji']);
+        $counselor->staffProfile()->create(['employment_status' => 'active']);
+        $principal = $this->account('principal', 'principal-verify');
+        $principal->update(['name' => 'Kepala Sekolah Penguji']);
+        $report = $this->report($issuer);
+        $report->update(['filters' => ['date_from' => '2026-01-01', 'date_to' => '2026-12-31']]);
+
+        $this->actingAs($counselor)->post(route('reports.approvals.store', $report))->assertRedirect();
+        $this->actingAs($principal)->post(route('reports.approvals.store', $report))->assertRedirect();
+
+        $url = URL::signedRoute('reports.verify', [
+            'hash' => $report->report_hash,
+            'date_from' => '2026-01-01',
+            'date_to' => '2026-12-31',
+            'issued_at' => $report->fresh()->issued_at->timestamp,
+        ]);
+
+        $this->get($url)
+            ->assertOk()
+            ->assertSee('LAPORAN DISETUJUI')
+            ->assertSee('Guru BK Penguji')
+            ->assertSee('Kepala Sekolah Penguji')
+            ->assertSee($report->report_number)
+            ->assertSee($report->report_hash);
+    }
+
+    public function test_signed_verification_rejects_metadata_that_does_not_match_report_record(): void
+    {
+        $issuer = $this->account('admin', 'issuer-verify-mismatch');
+        $report = $this->report($issuer);
+
+        $url = URL::signedRoute('reports.verify', [
+            'hash' => $report->report_hash,
+            'issued_at' => $report->issued_at->timestamp + 60,
+        ]);
+
+        $this->get($url)->assertNotFound();
+    }
+
 }
