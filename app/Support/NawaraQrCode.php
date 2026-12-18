@@ -94,7 +94,16 @@ class NawaraQrCode
         self::finder($matrix, 0, $size - 7);
 
         $alignment = $version === 5 ? 30 : 34;
-        self::alignment($matrix, $alignment, $alignment);
+        foreach ([6, $alignment] as $centerY) {
+            foreach ([6, $alignment] as $centerX) {
+                // The three finder corners already occupy (6,6), (6,max), and (max,6).
+                if ($centerX === 6 && $centerY === 6) {
+                    continue;
+                }
+
+                self::alignment($matrix, $centerX, $centerY);
+            }
+        }
 
         for ($i = 8; $i < $size - 8; $i++) {
             $dark = ($i % 2) === 0;
