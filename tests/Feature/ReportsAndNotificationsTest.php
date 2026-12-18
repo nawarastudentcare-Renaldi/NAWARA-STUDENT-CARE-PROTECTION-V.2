@@ -267,6 +267,13 @@ class ReportsAndNotificationsTest extends TestCase
             ->assertOk()
             ->assertSee('Pelanggaran terverifikasi')
             ->assertSee('Total poin terverifikasi 7');
+
+        $pdf = $this->actingAs($counselor)
+            ->get(route('admin.reports.print', ['date_from' => '2026-01-01', 'date_to' => '2026-01-31']));
+
+        $pdf->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('Pelanggaran terverifikasi pada periode: 1', $pdf->getContent());
+        $this->assertStringContainsString('Total poin pelanggaran terverifikasi pada periode: 7', $pdf->getContent());
     }
 
     public function test_notification_inbox_only_shows_the_authenticated_users_notifications(): void
