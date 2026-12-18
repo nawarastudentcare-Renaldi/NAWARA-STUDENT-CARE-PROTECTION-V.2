@@ -31,7 +31,7 @@ class ReportsAndNotificationsTest extends TestCase
         ]);
     }
 
-    public function test_admin_can_open_aggregate_report_and_export_csv(): void
+    public function test_admin_can_open_aggregate_report_and_export_standard_pdf(): void
     {
         $admin = $this->account('admin', 'admin-report');
 
@@ -43,11 +43,11 @@ class ReportsAndNotificationsTest extends TestCase
             ->assertSee('Total poin aktif');
 
         $export = $this->actingAs($admin)->get(route('admin.reports.export'));
-        $export->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
-        $this->assertStringContainsString('Pengaduan formal', $export->streamedContent());
-        $csv = $export->streamedContent();
-        $this->assertStringContainsString('Catatan privasi', $csv);
-        $this->assertStringNotContainsString('description', $csv);
+        $export->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-1.4', $export->getContent());
+        $this->assertStringContainsString('LAPORAN & REKAPITULASI', $export->getContent());
+        $this->assertStringContainsString('CATATAN PRIVASI:', $export->getContent());
+        $this->assertStringNotContainsString('description', $export->getContent());
     }
 
     public function test_global_report_counts_only_participants_of_the_current_published_declaration_version(): void
@@ -91,12 +91,9 @@ class ReportsAndNotificationsTest extends TestCase
             ->assertOk()
             ->assertSee('Deklarasi Anti-Bullying<strong>1</strong>', false);
 
-        $csv = $this->actingAs($admin)->get(route('admin.reports.export'))->streamedContent();
-        $rows = array_map(
-            fn (string $line): array => str_getcsv($line, ';'),
-            array_filter(explode("\n", preg_replace('/^\\xEF\\xBB\\xBF/', '', $csv)))
-        );
-        $this->assertContains(['Murid yang menyatakan Deklarasi Anti-Bullying', '1'], $rows);
+        $exportedPdf = $this->actingAs($admin)->get(route('admin.reports.export'));
+        $exportedPdf->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('Murid yang menyatakan Deklarasi Anti-Bullying: 1', $exportedPdf->getContent());
 
         $pdf = $this->actingAs($admin)->get(route('admin.reports.print'));
         $pdf->assertOk()->assertHeader('content-type', 'application/pdf');
@@ -311,10 +308,10 @@ class ReportsAndNotificationsTest extends TestCase
         $this->assertStringContainsString('2026-01-01', $bkPdf->getContent());
         $this->assertStringContainsString('CATATAN PRIVASI:', $bkPdf->getContent());
 
-        $this->actingAs($bk)
-            ->get(route('admin.reports.export', ['date_from' => '2026-01-01', 'date_to' => '2026-12-31']))
-            ->assertOk()
-            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        $bkExport = $this->actingAs($bk)
+            ->get(route('admin.reports.export', ['date_from' => '2026-01-01', 'date_to' => '2026-12-31']));
+        $bkExport->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-1.4', $bkExport->getContent());
 
         $student = $this->account('student', 'student-print-report');
         $this->actingAs($student)->get(route('admin.reports.print'))->assertForbidden();
