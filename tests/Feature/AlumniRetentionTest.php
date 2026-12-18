@@ -211,4 +211,31 @@ class AlumniRetentionTest extends TestCase
         $this->assertDatabaseHas('formal_complaints', ['id' => $complaint->id, 'student_id' => $student->id]);
     }
 
+
+    public function test_student_roster_shows_retention_alerts_for_due_and_expiring_alumni_only(): void
+    {
+        $admin = User::forceCreate([
+            'name' => 'Admin Retention Alerts',
+            'username' => 'admin-retention-alerts',
+            'email' => 'admin-retention-alerts@example.test',
+            'role' => 'admin',
+            'status' => 'approved',
+            'password' => 'Password12345',
+            'must_change_password' => false,
+        ]);
+
+        [, $due] = $this->makeAlumni('alert-due', now()->subDay()->toDateTimeString());
+        [, $soon] = $this->makeAlumni('alert-soon', now()->addDays(15)->toDateTimeString());
+        [, $archived] = $this->makeAlumni('alert-archived', now()->subDay()->toDateTimeString());
+        $archived->forceFill(['enrollment_status' => 'archived', 'alumni_archived_at' => now()])->save();
+
+        $this->actingAs($admin)
+            ->get(route('admin.students.index'))
+            ->assertOk()
+            ->assertSee('Pengingat Retensi Alumni')
+            ->assertSee('1 alumni telah melewati masa retensi')
+            ->assertSee('1 alumni akan memasuki akhir masa retensi dalam 30 hari')
+            ->assertSee('Data kasus, riwayat kelas, dan catatan pembinaan tetap dipertahankan');
+    }
+
 }
