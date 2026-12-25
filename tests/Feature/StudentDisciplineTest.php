@@ -223,6 +223,55 @@ class StudentDisciplineTest extends TestCase
             ->assertSee('Saya akan menghargai teman dan tidak melakukan tindakan perundungan.');
     }
 
+    public function test_student_violation_response_is_owner_only_single_submission_and_audited_without_response_text(): void
+    {
+        $owner = $this->student('murid-tanggapan-pelanggaran');
+        $other = $this->student('murid-tanggapan-lain');
+        $counselor = $this->counselor('bk-tanggapan-pelanggaran');
+
+        $violation = StudentViolation::create([
+            'student_id' => $owner->student->id,
+            'recorded_by_user_id' => $counselor->id,
+            'incident_date' => now()->toDateString(),
+            'category' => 'Kedisiplinan',
+            'description' => 'Deskripsi internal pelanggaran yang tidak ditampilkan pada portal murid.',
+            'points' => 10,
+            'status' => 'pending_verification',
+            'verification_note' => 'Catatan pemeriksaan internal rahasia petugas.',
+        ]);
+
+        $this->actingAs($other)->post(route('student.discipline.respond', $violation), [
+            'student_response' => 'Saya ingin menanggapi laporan yang bukan milik akun saya.',
+        ])->assertNotFound();
+
+        $this->actingAs($owner)->get(route('student.discipline.summary'))
+            ->assertOk()
+            ->assertSee('Kedisiplinan')
+            ->assertDontSee('Deskripsi internal pelanggaran')
+            ->assertDontSee('Catatan pemeriksaan internal rahasia');
+
+        $responseText = 'Saya ingin menjelaskan kronologi kejadian dan menyampaikan tanggapan saya.';
+        $this->actingAs($owner)->post(route('student.discipline.respond', $violation), [
+            'student_response' => $responseText,
+        ])->assertRedirect(route('student.discipline.summary'));
+
+        $this->actingAs($owner)->post(route('student.discipline.respond', $violation), [
+            'student_response' => 'Saya mencoba mengirim tanggapan kedua yang seharusnya ditolak.',
+        ])->assertStatus(409);
+
+        $this->assertDatabaseHas('student_violations', [
+            'id' => $violation->id,
+            'student_response' => $responseText,
+            'status' => 'pending_verification',
+        ]);
+        $audit = \\App\\Models\\AuditLog::query()
+            ->where('event', 'student.violation_response_submitted')
+            ->where('subject_id', $violation->id)
+            ->firstOrFail();
+        $this->assertSame(['has_student_response' => true, 'response_length' => mb_strlen($responseText)], $audit->new_values);
+        $this->assertStringNotContainsString($responseText, json_encode($audit->new_values));
+    }
+
     public function test_counselor_can_create_suspension_and_student_can_submit_online_task_without_seeing_internal_reason(): void
     {
         $student = $this->student('murid-skors');
