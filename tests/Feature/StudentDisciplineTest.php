@@ -329,7 +329,7 @@ class StudentDisciplineTest extends TestCase
 
         $this->actingAs($student)->get(route('student.suspension-tasks.index'))
             ->assertOk()
-            ->assertSee('Jawaban sudah dikirim')
+            ->assertSee('Jawaban yang sudah dikirim:')
             ->assertSee('Tugas sudah diperiksa.')
             ->assertSee('Jawaban diterima. Pertahankan komitmen perilaku positif.')
             ->assertDontSee('Kirim Jawaban');
