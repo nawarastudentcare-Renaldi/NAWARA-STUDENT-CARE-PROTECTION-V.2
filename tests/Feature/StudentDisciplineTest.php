@@ -333,6 +333,39 @@ class StudentDisciplineTest extends TestCase
             ->assertSee('Tugas sudah diperiksa.')
             ->assertSee('Jawaban diterima. Pertahankan komitmen perilaku positif.')
             ->assertDontSee('Kirim Jawaban');
+
+        // A reviewed task cannot be reviewed a second time.
+        $this->actingAs($counselor)->patch(route('staff.discipline.tasks.review', [$suspension, $task]), [
+            'review_feedback' => 'Percobaan pemeriksaan ulang yang harus ditolak.',
+        ])->assertNotFound();
+
+        // A submitted task cannot be reviewed through a different suspension.
+        $anotherTask = $suspension->tasks()->create([
+            'created_by_user_id' => $counselor->id,
+            'title' => 'Tugas kedua untuk uji relasi',
+            'instructions' => 'Tugas untuk memastikan relasi skorsing selalu diperiksa.',
+            'student_response' => 'Saya sudah menyelesaikan tugas kedua dengan baik.',
+            'status' => 'submitted',
+            'submitted_at' => now(),
+        ]);
+        $otherSuspension = StudentSuspension::create([
+            'student_id' => $studentModel->id,
+            'created_by_user_id' => $counselor->id,
+            'starts_on' => now()->toDateString(),
+            'ends_on' => now()->addDays(2)->toDateString(),
+            'internal_reason' => 'Skorsing kedua untuk pengujian kecocokan relasi tugas.',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($counselor)->patch(route('staff.discipline.tasks.review', [$otherSuspension, $anotherTask]), [
+            'review_feedback' => 'Percobaan pemeriksaan melalui skorsing yang salah.',
+        ])->assertNotFound();
+
+        $this->assertDatabaseHas('suspension_tasks', [
+            'id' => $anotherTask->id,
+            'status' => 'submitted',
+            'reviewed_by_user_id' => null,
+        ]);
     }
 
 
