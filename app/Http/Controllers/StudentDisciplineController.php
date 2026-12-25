@@ -627,8 +627,14 @@ class StudentDisciplineController extends Controller
                 404
             );
             abort_unless(
-                $locked->status !== 'reviewed' && (!$locked->due_date || $locked->due_date->endOfDay()->isFuture()),
-                403
+                $locked->status === 'assigned',
+                409,
+                'Tugas sudah dikirim atau diperiksa; jawaban tidak dapat ditimpa.'
+            );
+            abort_unless(
+                ! $locked->due_date || $locked->due_date->endOfDay()->isFuture(),
+                403,
+                'Batas waktu pengumpulan tugas telah lewat.'
             );
 
             $old = ['status' => $locked->status];
