@@ -372,6 +372,39 @@ class StudentDisciplineTest extends TestCase
         $this->assertSame('submitted', $audit->new_values['status'] ?? null);
     }
 
+    public function test_student_cannot_submit_suspension_task_after_due_date_while_suspension_is_active(): void
+    {
+        $student = $this->student('murid-tugas-terlambat');
+        $counselor = $this->counselor('bk-tugas-terlambat');
+
+        $suspension = StudentSuspension::create([
+            'student_id' => $student->student->id,
+            'created_by_user_id' => $counselor->id,
+            'starts_on' => now()->subDay()->toDateString(),
+            'ends_on' => now()->addDays(2)->toDateString(),
+            'internal_reason' => 'Alasan internal untuk menguji batas waktu pengumpulan tugas.',
+            'status' => 'active',
+        ]);
+        $task = $suspension->tasks()->create([
+            'created_by_user_id' => $counselor->id,
+            'title' => 'Tugas dengan tenggat lewat',
+            'instructions' => 'Tugas ini harus ditolak setelah batas pengumpulan berlalu.',
+            'due_date' => now()->subDay()->toDateString(),
+            'status' => 'assigned',
+        ]);
+
+        $this->actingAs($student)->post(route('student.suspension-tasks.submit', $task), [
+            'student_response' => 'Saya mencoba mengirim tugas setelah tenggat waktu yang ditentukan.',
+        ])->assertForbidden();
+
+        $this->assertDatabaseHas('suspension_tasks', [
+            'id' => $task->id,
+            'status' => 'assigned',
+            'student_response' => null,
+            'submitted_at' => null,
+        ]);
+    }
+
     public function test_suspension_task_deadline_cannot_extend_beyond_suspension_end_date(): void
     {
         $student = $this->student('murid-batas-tugas-skors');
