@@ -326,6 +326,13 @@ class StudentDisciplineTest extends TestCase
             'status' => 'reviewed',
             'reviewed_by_user_id' => $counselor->id,
         ]);
+
+        $this->actingAs($student)->get(route('student.suspension-tasks.index'))
+            ->assertOk()
+            ->assertSee('Jawaban sudah dikirim')
+            ->assertSee('Tugas sudah diperiksa.')
+            ->assertSee('Jawaban diterima. Pertahankan komitmen perilaku positif.')
+            ->assertDontSee('Kirim Jawaban');
     }
 
 
