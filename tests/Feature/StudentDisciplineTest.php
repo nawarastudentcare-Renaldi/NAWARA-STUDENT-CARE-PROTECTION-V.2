@@ -315,6 +315,8 @@ class StudentDisciplineTest extends TestCase
             'status' => 'submitted',
         ]);
 
+        $this->actingAs($student)->get(route('student.suspension-tasks.index'))->assertOk()->assertSee('Jawaban sudah dikirim dan menunggu pemeriksaan Guru BK.')->assertDontSee('Kirim Jawaban');
+
         $this->actingAs($counselor)->patch(route('staff.discipline.tasks.review', [$suspension, $task]), [
             'review_feedback' => 'Jawaban diterima. Pertahankan komitmen perilaku positif.',
         ])->assertRedirect(route('staff.discipline.show', $studentModel));
