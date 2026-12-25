@@ -224,6 +224,51 @@ class StudentDisciplineTest extends TestCase
             ->assertSee('Saya akan menghargai teman dan tidak melakukan tindakan perundungan.');
     }
 
+    public function test_admin_utama_cannot_review_suspension_task_even_when_no_counselor_is_active(): void
+    {
+        $student = $this->student('murid-admin-utama-review-tugas');
+        $designatedAdmin = $this->user('admin', 'admin-utama-review-tugas');
+
+        StoryIdentitySetting::query()->forceCreate([
+            'id' => 1,
+            'code_hash' => Hash::make('KodeRahasia-NAWARA-2026'),
+            'authorized_admin_user_id' => $designatedAdmin->id,
+            'changed_by_user_id' => $designatedAdmin->id,
+        ]);
+
+        $suspension = StudentSuspension::create([
+            'student_id' => $student->student->id,
+            'created_by_user_id' => $designatedAdmin->id,
+            'starts_on' => now()->toDateString(),
+            'ends_on' => now()->addDays(2)->toDateString(),
+            'internal_reason' => 'Alasan internal untuk uji batas akses Admin Utama.',
+            'status' => 'active',
+        ]);
+        $task = $suspension->tasks()->create([
+            'created_by_user_id' => $designatedAdmin->id,
+            'title' => 'Tugas yang menunggu pemeriksaan',
+            'instructions' => 'Tugas untuk memastikan Admin Utama hanya dapat memantau.',
+            'student_response' => 'Saya sudah menyelesaikan tugas dan mengirimkan jawaban.',
+            'status' => 'submitted',
+            'submitted_at' => now(),
+        ]);
+
+        $this->actingAs($designatedAdmin)->patch(route('staff.discipline.tasks.review', [$suspension, $task]), [
+            'review_feedback' => 'Jawaban diterima.',
+        ])->assertForbidden();
+
+        $this->assertDatabaseHas('suspension_tasks', [
+            'id' => $task->id,
+            'status' => 'submitted',
+            'reviewed_by_user_id' => null,
+            'review_feedback' => null,
+        ]);
+        $this->assertDatabaseMissing('audit_logs', [
+            'event' => 'student.suspension_task_reviewed',
+            'subject_id' => $task->id,
+        ]);
+    }
+
     public function test_student_violation_response_is_owner_only_single_submission_and_audited_without_response_text(): void
     {
         $owner = $this->student('murid-tanggapan-pelanggaran');
