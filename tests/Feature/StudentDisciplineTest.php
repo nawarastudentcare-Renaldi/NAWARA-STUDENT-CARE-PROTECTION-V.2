@@ -305,6 +305,16 @@ class StudentDisciplineTest extends TestCase
             'status' => 'submitted',
         ]);
 
+        $this->actingAs($student)->post(route('student.suspension-tasks.submit', $task), [
+            'student_response' => 'Jawaban kedua ini tidak boleh menimpa jawaban pertama yang telah dikirim.',
+        ])->assertStatus(409);
+
+        $this->assertDatabaseHas('suspension_tasks', [
+            'id' => $task->id,
+            'student_response' => 'Saya akan menghormati teman, tidak mengejek, dan meminta bantuan guru saat terjadi konflik.',
+            'status' => 'submitted',
+        ]);
+
         $this->actingAs($counselor)->patch(route('staff.discipline.tasks.review', [$suspension, $task]), [
             'review_feedback' => 'Jawaban diterima. Pertahankan komitmen perilaku positif.',
         ])->assertRedirect(route('staff.discipline.show', $studentModel));
