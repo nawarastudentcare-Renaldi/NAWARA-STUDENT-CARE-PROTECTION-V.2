@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\OfficialReport;
 use App\Models\StudentParentSummons;
 use App\Models\StudentSuspension;
@@ -264,7 +265,7 @@ class StudentDisciplineTest extends TestCase
             'student_response' => $responseText,
             'status' => 'pending_verification',
         ]);
-        $audit = \\App\\Models\\AuditLog::query()
+        $audit = AuditLog::query()
             ->where('event', 'student.violation_response_submitted')
             ->where('subject_id', $violation->id)
             ->firstOrFail();
