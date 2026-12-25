@@ -317,6 +317,51 @@ class StudentDisciplineTest extends TestCase
     }
 
 
+    public function test_suspension_task_submission_audit_keeps_student_answer_private(): void
+    {
+        $student = $this->student('murid-audit-tugas');
+        $counselor = $this->counselor('bk-audit-tugas');
+        $suspension = StudentSuspension::create([
+            'student_id' => $student->student->id,
+            'created_by_user_id' => $counselor->id,
+            'starts_on' => now()->toDateString(),
+            'ends_on' => now()->addDays(2)->toDateString(),
+            'internal_reason' => 'Alasan internal yang tetap rahasia.',
+            'status' => 'active',
+        ]);
+        $task = $suspension->tasks()->create([
+            'created_by_user_id' => $counselor->id,
+            'title' => 'Tugas refleksi',
+            'instructions' => 'Tuliskan refleksi perilaku dan rencana perbaikan diri.',
+            'status' => 'assigned',
+        ]);
+        $responseText = 'SENTINEL_JAWABAN_MURID_PRIVAT_NAWARA_4862';
+
+        $this->actingAs($student)->post(route('student.suspension-tasks.submit', $task), [
+            'student_response' => $responseText,
+        ])->assertRedirect(route('student.suspension-tasks.index'));
+
+        $audit = AuditLog::query()
+            ->where('event', 'student.suspension_task_submitted')
+            ->where('subject_id', $task->id)
+            ->latest('id')
+            ->firstOrFail();
+
+        $auditValues = json_encode([
+            'old_values' => $audit->old_values,
+            'new_values' => $audit->new_values,
+        ], JSON_THROW_ON_ERROR);
+
+        $this->assertStringNotContainsString($responseText, $auditValues);
+        $this->assertDatabaseHas('suspension_tasks', [
+            'id' => $task->id,
+            'student_response' => $responseText,
+            'status' => 'submitted',
+        ]);
+        $this->assertSame('assigned', $audit->old_values['status'] ?? null);
+        $this->assertSame('submitted', $audit->new_values['status'] ?? null);
+    }
+
     public function test_suspension_task_deadline_cannot_extend_beyond_suspension_end_date(): void
     {
         $student = $this->student('murid-batas-tugas-skors');
